@@ -54,11 +54,28 @@ export async function POST(request: NextRequest) {
     }
 
     if (!authUserId) {
-      return NextResponse.json({ success: false, error: 'No Supabase Auth account was found for this email.' }, { status: 404 });
+      // Some legacy profiles were created before Supabase Auth registration was
+      // enforced. OTP ownership has already been verified, so create the missing
+      // Auth identity with the newly chosen password and link it to the profile.
+      const { data: createdAuth, error: createAuthError } = await admin.auth.admin.createUser({
+        email: cleanEmail,
+        password,
+        email_confirm: true,
+        user_metadata: {
+          full_name: cleanEmail.split('@')[0],
+          role: 'user'
+        }
+      });
+      if (createAuthError) throw createAuthError;
+      authUserId = createdAuth.user?.id;
+    } else {
+      const { error: authError } = await admin.auth.admin.updateUserById(authUserId, { password });
+      if (authError) throw authError;
     }
 
-    const { error: authError } = await admin.auth.admin.updateUserById(authUserId, { password });
-    if (authError) throw authError;
+    if (!authUserId) {
+      throw new Error('Could not create or locate the Supabase Auth account.');
+    }
 
     const { error: updateError } = await admin.from('profiles').update({
       auth_user_id: authUserId,
