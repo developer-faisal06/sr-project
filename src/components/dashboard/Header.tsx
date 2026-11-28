@@ -31,8 +31,6 @@ export default function Header({
   }, [lastY]);
   const initials = (user.name || 'User').split(/\s+/).filter(Boolean).slice(0, 2).map((part) => part[0]).join('').toUpperCase();
   const avatarUrl = user.avatar_url || user.avatarUrl;
-  const userStatus = user?.status || 'Active';
-  const isUserActive = userStatus.toLowerCase() === 'active';
 
   return (
     <div className="sticky top-2 sm:top-3 z-40 px-2 sm:px-4 lg:px-6 w-full">
@@ -46,19 +44,6 @@ export default function Header({
         </div>
 
         <div className="flex items-center gap-2 sm:gap-3.5 shrink-0">
-          {/* Account Status Badge from Database - positioned to the left of Notification */}
-          <div 
-            className={`flex items-center gap-1.5 px-2.5 sm:px-3 py-1 rounded-full border text-[10px] sm:text-[11px] font-black tracking-wide shadow-sm select-none transition ${
-              isUserActive 
-                ? 'bg-emerald-500/15 border-emerald-500/40 text-emerald-300 shadow-emerald-500/10' 
-                : 'bg-rose-500/15 border-rose-500/40 text-rose-300 shadow-rose-500/10'
-            }`}
-            title={`Account Status: ${userStatus}`}
-          >
-            <span className={`w-2 h-2 rounded-full shrink-0 ${isUserActive ? 'bg-emerald-400 animate-pulse' : 'bg-rose-400'}`} />
-            <span className="capitalize">{userStatus}</span>
-          </div>
-
           <div className="btn-neu-clay rounded-full">
             <NotificationCenter userId={user?.id} isAdmin={user?.role === 'admin'} onNavigate={onOpenSupport} />
           </div>
@@ -118,11 +103,6 @@ export default function Header({
             )}
           </div>
 
-          {/* Active Pill Badge */}
-          <div className="btn-neu-clay px-3 py-1 rounded-full bg-cyan-500/10 border border-cyan-400/40 text-cyan-300 text-xs font-black flex items-center space-x-1.5 shadow">
-            <div className="w-2 h-2 rounded-full bg-cyan-400 animate-pulse"></div>
-            <span>Active</span>
-          </div>
         </div>
       </header>
     </div>
