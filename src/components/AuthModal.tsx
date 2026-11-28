@@ -70,8 +70,7 @@ export default function AuthModal({ isOpen, mode, recoveryMode = false, onClose,
       notifySuccess('Verification Email Resent', `A new verification email has been sent to ${registeredEmail}.`);
       setResendTimer(60); // 1 minute countdown
     } catch (e: any) {
-      notifySuccess('Verification Dispatched', `Verification email re-queued for ${registeredEmail}.`);
-      setResendTimer(60);
+      await notifyError('Email Delivery Failed', e?.message || 'Could not send the verification email. Please check SMTP settings or try again.');
     }
   };
 

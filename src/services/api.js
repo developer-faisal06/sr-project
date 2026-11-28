@@ -1835,10 +1835,14 @@ export async function dispatchApprovalEmail(type, payload) {
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ type, payload })
     });
-    return await res.json();
+    const result = await res.json().catch(() => ({}));
+    if (!res.ok || !result?.success) {
+      return { success: false, error: result?.error || `Email server returned ${res.status}` };
+    }
+    return result;
   } catch (err) {
     console.warn('Dispatch email warning:', err);
-    return { success: false, error: err?.message };
+    return { success: false, error: err?.message || 'Email service unavailable' };
   }
 }
 
@@ -1856,32 +1860,21 @@ export async function sendEmailVerificationOtp(email, purpose = 'Email Verificat
 
   if (!otp) {
     otp = String(Math.floor(100000 + Math.random() * 900000));
-    try {
-      await supabase.from('profiles').update({
-        email_otp: otp,
-        email_otp_expires_at: new Date(Date.now() + 15 * 60 * 1000).toISOString()
-      }).eq('email', cleanEmail);
-    } catch (e) {}
+    const { error: otpSaveError } = await supabase.from('profiles').update({
+      email_otp: otp,
+      email_otp_expires_at: new Date(Date.now() + 15 * 60 * 1000).toISOString()
+    }).eq('email', cleanEmail);
+    if (otpSaveError) throw new Error(`Could not save verification code: ${otpSaveError.message}`);
   }
 
-  // 1. Send via Supabase built-in OTP mailer as standard default fallback
-  try {
-    await supabase.auth.signInWithOtp({
-      email: cleanEmail,
-      options: { shouldCreateUser: false }
-    });
-  } catch (supaErr) {
-    console.warn('Supabase auth.signInWithOtp notice:', supaErr?.message);
+  // Send the database-backed OTP through the server SMTP route. Do not report
+  // success when the route cannot actually deliver the message.
+  const emailResult = await dispatchApprovalEmail('OTP', { email: cleanEmail, otp, purpose });
+  if (!emailResult?.success || emailResult?.simulated) {
+    throw new Error(emailResult?.error || emailResult?.message || 'OTP email could not be delivered.');
   }
 
-  // 2. Also send via Custom SMTP / Server-Side Nodemailer
-  try {
-    await dispatchApprovalEmail('OTP', { email: cleanEmail, otp, purpose });
-  } catch (smtpErr) {
-    console.warn('Custom SMTP OTP dispatch notice:', smtpErr?.message);
-  }
-
-  return { success: true, otp, email: cleanEmail, message: `OTP verification code sent to ${cleanEmail}` };
+  return { success: true, email: cleanEmail, message: `OTP verification code sent to ${cleanEmail}` };
 }
 
 export async function verifyEmailOtp(otp, email = '') {

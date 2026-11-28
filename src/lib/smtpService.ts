@@ -166,16 +166,11 @@ export async function sendEmail({ to, subject, html }: { to: string; subject: st
   const { smtp: config } = await getEmailSettings();
 
   if (!config.user || !config.pass) {
-    console.warn(`[Default Fallback Mode] SMTP credentials pending in Admin Panel. Simulated send to ${to}`);
-    return {
-      success: true,
-      simulated: true,
-      message: `[Default Mode] Email queued for ${to}`,
-      configUsed: { host: config.host, port: config.port, user: config.user }
-    };
+    throw new Error('SMTP is not configured. Add SMTP user and app password in Admin > System Configuration before sending OTP emails.');
   }
 
   const transporter = createMailerTransport(config);
+  await transporter.verify();
   const info = await transporter.sendMail({
     from: `"${config.fromName}" <${config.fromEmail}>`,
     to,
