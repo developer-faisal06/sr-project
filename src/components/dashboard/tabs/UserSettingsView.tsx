@@ -5,30 +5,30 @@ import { supabase } from '../../../lib/supabaseClient';
 import { sendPhoneVerificationOtp, verifyPhoneOtp, sendEmailVerificationOtp, verifyEmailOtp } from '../../../services/api';
 
 
-export default function UserSettingsView({ user, onSaveProfile, settings }: any) {
-  const [name, setName] = useState(user.name || "");
-  const [phone, setPhone] = useState(user.phone || "");
-  const [country, setCountry] = useState(user.country || "");
+export default function UserSettingsView({ user = {}, onSaveProfile, settings }: any) {
+  const [name, setName] = useState(user?.name || "");
+  const [phone, setPhone] = useState(user?.phone || "");
+  const [country, setCountry] = useState(user?.country || "");
   const [twoFA, setTwoFA] = useState(false);
   const [emailNotif, setEmailNotif] = useState(true);
   const [profitNotif, setProfitNotif] = useState(true);
   const [withdrawNotif, setWithdrawNotif] = useState(true);
   const [depositNotif, setDepositNotif] = useState(true);
   const [referralNotif, setReferralNotif] = useState(true);
-  const [timezone, setTimezone] = useState(user.timezone || "Asia/Dhaka");
-  const [currency, setCurrency] = useState(user.currency || "USD");
-  const [avatarUrl, setAvatarUrl] = useState(user.avatar_url || "");
+  const [timezone, setTimezone] = useState(user?.timezone || "Asia/Dhaka");
+  const [currency, setCurrency] = useState(user?.currency || "USD");
+  const [avatarUrl, setAvatarUrl] = useState(user?.avatar_url || "");
   const [oldPass, setOldPass] = useState("");
   const [newPass, setNewPass] = useState("");
   const [confPass, setConfPass] = useState("");
 
   React.useEffect(() => {
-    if (user?.name) setName(user.name);
-    if (user?.phone) setPhone(user.phone);
-    if (user?.country !== undefined) setCountry(user.country);
+    if (user?.name !== undefined) setName(user.name || "");
+    if (user?.phone !== undefined) setPhone(user.phone || "");
+    if (user?.country !== undefined) setCountry(user.country || "");
     if (user?.timezone) setTimezone(user.timezone);
     if (user?.currency) setCurrency(user.currency);
-    if (user?.avatar_url !== undefined) setAvatarUrl(user.avatar_url);
+    if (user?.avatar_url !== undefined) setAvatarUrl(user.avatar_url || "");
   }, [user?.name, user?.phone, user?.country, user?.timezone, user?.currency, user?.avatar_url]);
 
   const handleAvatarFile = (event) => {
