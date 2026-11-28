@@ -81,8 +81,8 @@ export async function getEmailSettings() {
   const smtp: SmtpConfig = {
     host: dbSettings?.smtp_config?.host || parsedFallback.smtp_config?.host || dbSettings?.email_host || process.env.SMTP_HOST || 'smtp.gmail.com',
     port: Number(dbSettings?.smtp_config?.port || parsedFallback.smtp_config?.port || dbSettings?.email_port || process.env.SMTP_PORT || 587),
-    user: dbSettings?.smtp_config?.user || parsedFallback.smtp_config?.user || dbSettings?.email_from_email || process.env.SMTP_USER || '',
-    pass: dbSettings?.smtp_config?.pass || parsedFallback.smtp_config?.pass || dbSettings?.email_provider_secret_name || process.env.SMTP_PASS || '',
+    user: String(dbSettings?.smtp_config?.user || parsedFallback.smtp_config?.user || dbSettings?.email_from_email || process.env.SMTP_USER || '').trim(),
+    pass: String(dbSettings?.smtp_config?.pass || parsedFallback.smtp_config?.pass || dbSettings?.email_provider_secret_name || process.env.SMTP_PASS || '').replace(/\s+/g, ''),
     fromEmail: dbSettings?.smtp_config?.fromEmail || parsedFallback.smtp_config?.fromEmail || dbSettings?.email_from_email || 'no-reply@srinvestment.com',
     fromName: dbSettings?.smtp_config?.fromName || parsedFallback.smtp_config?.fromName || dbSettings?.email_from_name || 'SR Investment'
   };
@@ -170,15 +170,30 @@ export async function sendEmail({ to, subject, html }: { to: string; subject: st
   }
 
   const transporter = createMailerTransport(config);
-  await transporter.verify();
-  const info = await transporter.sendMail({
-    from: `"${config.fromName}" <${config.fromEmail}>`,
-    to,
-    subject,
-    html: baseTemplate(html)
-  });
-
-  return { success: true, messageId: info.messageId, response: info.response };
+  try {
+    await transporter.verify();
+  } catch (error: any) {
+    const message = String(error?.message || 'SMTP verification failed');
+    if (message.includes('535') || /badcredentials|username and password not accepted/i.test(message)) {
+      throw new Error('Gmail rejected the SMTP login. Enable 2-Step Verification and use a 16-character Google App Password (not your regular Gmail password).');
+    }
+    throw error;
+  }
+  try {
+    const info = await transporter.sendMail({
+      from: `"${config.fromName}" <${config.fromEmail}>`,
+      to,
+      subject,
+      html: baseTemplate(html)
+    });
+    return { success: true, messageId: info.messageId, response: info.response };
+  } catch (error: any) {
+    const message = String(error?.message || 'SMTP delivery failed');
+    if (message.includes('535') || /badcredentials|username and password not accepted/i.test(message)) {
+      throw new Error('Gmail rejected the SMTP login. Enable 2-Step Verification and use a 16-character Google App Password (not your regular Gmail password).');
+    }
+    throw error;
+  }
 }
 
 // 1. Email OTP

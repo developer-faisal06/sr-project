@@ -8,7 +8,7 @@ export const defaultSettings = {
   email_encryption: 'TLS',
   email_from_name: 'SR INVESTMENT',
   email_from_email: 'no-reply@srinvestment.com',
-  email_provider_secret_name: 'demo-app-pass-1234',
+  email_provider_secret_name: '',
   sms_provider: 'vonage',
   sms_sender_id: 'SRGlobal',
   sms_provider_secret_name: 'demo_vonage_api_key_8849:demo_vonage_secret_992182',

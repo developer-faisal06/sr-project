@@ -70,8 +70,8 @@ export default function SystemConfig({ settings = defaultSettings, onSaveSetting
   const [smtp, setSmtp] = useState(settings?.smtp_config || {
     host: settings?.email_host || 'smtp.gmail.com',
     port: settings?.email_port || 587,
-    user: settings?.email_from_email || 'demo.srinvestment@gmail.com',
-    pass: settings?.email_provider_secret_name || 'demo-app-pass-1234',
+    user: settings?.email_from_email || '',
+    pass: settings?.email_provider_secret_name || '',
     fromEmail: settings?.email_from_email || 'no-reply@srinvestment.com',
     fromName: settings?.email_from_name || 'SR INVESTMENT'
   });
