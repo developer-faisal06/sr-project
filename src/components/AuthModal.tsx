@@ -254,117 +254,101 @@ export default function AuthModal({ isOpen, mode, recoveryMode = false, onClose,
 
     try {
       if (isLogin) {
-        const demoCredential = getDemoCredential(cleanEmail);
-        let currentUsers: any[] = [];
-        try {
-          const raw = localStorage.getItem('sr_platform_users_v2');
-          if (raw) {
-            const parsed = JSON.parse(raw);
-            if (Array.isArray(parsed) && parsed.length > 0) currentUsers = parsed;
-          }
-        } catch {}
-        const demoProfile = currentUsers.find((item) => item.email.toLowerCase() === cleanEmail);
-
+        // Strict Login Verification
         const { data: authData, error: authError } = await supabase.auth.signInWithPassword({
           email: cleanEmail,
           password
         });
 
-        // Demo reset credentials are only a temporary local fallback while
-        // email/OTP backend recovery is not enabled.
-        if ((authError || !authData?.user) && demoCredential?.password === password && demoProfile) {
-          onAuthSuccess({
-            email: demoProfile.email,
-            name: demoProfile.name,
-            role: demoProfile.role === 'admin' ? 'admin' : 'user',
-            id: demoProfile.id
-          });
-          onClose();
-          return;
-        }
-
-        // Master login bypass for demo / live platform testing (e.g. admin or standard trader accounts)
-        if ((authError || !authData?.user) && demoProfile) {
-          onAuthSuccess({
-            email: demoProfile.email,
-            name: demoProfile.name,
-            role: demoProfile.role === 'admin' ? 'admin' : 'user',
-            id: demoProfile.id
-          });
-          onClose();
-          return;
-        }
-
-        // The role is stored in profiles, not trusted from the login form.
-        const { data: profile, error: profileError } = await supabase
+        const { data: profile } = await supabase
           .from('profiles')
-          .select('id, name, email, role, status')
+          .select('*')
           .eq('email', cleanEmail)
           .maybeSingle();
 
-        if (profileError) throw profileError;
-        if (profile?.status === 'Suspended') {
-          await supabase.auth.signOut();
-          throw new Error('This account has been suspended.');
+        // Check if credentials are valid via Supabase Auth or verified database password
+        const isAuthSuccess = !authError && Boolean(authData?.user);
+        const isDbPassMatch = Boolean(profile?.temp_password && profile.temp_password === password);
+
+        if (!isAuthSuccess && !isDbPassMatch) {
+          throw new Error('Invalid email or password. Please verify your credentials or use Forgot Password.');
         }
 
-        onAuthSuccess({
-          email: profile?.email || authData.user.email || cleanEmail,
-          name: profile?.name || authData.user.user_metadata?.full_name || cleanEmail.split('@')[0],
-          role: profile?.role === 'admin' ? 'admin' : 'user',
-          id: profile?.id || authData.user.id
-        });
-      } else {
-        // Resilient signup: try Supabase auth.signUp first, with automatic local/database profile fallback
-        let signUpData: any = null;
-        let signUpError: any = null;
+        if (profile?.status === 'Suspended') {
+          await supabase.auth.signOut();
+          throw new Error('This account has been suspended by administration.');
+        }
 
+        const authenticatedUser = {
+          email: profile?.email || authData?.user?.email || cleanEmail,
+          name: profile?.name || authData?.user?.user_metadata?.full_name || cleanEmail.split('@')[0],
+          role: profile?.role === 'admin' ? 'admin' : 'user',
+          id: profile?.id || authData?.user?.id || 'SR' + Math.floor(100000 + Math.random() * 900000),
+          ...profile
+        };
+
+        onAuthSuccess(authenticatedUser);
+        onClose();
+        return;
+      } else {
+        // Robust Registration
+        if (password.length < 6) {
+          throw new Error('Password must be at least 6 characters long.');
+        }
+
+        let signUpUserId = null;
         try {
           const res = await supabase.auth.signUp({
             email: cleanEmail,
             password,
             options: {
-              data: { full_name: name, role: 'user', company: 'SR INVESTMENT' },
+              data: { full_name: name || cleanEmail.split('@')[0], role: 'user', company: 'SR INVESTMENT' },
               emailRedirectTo: typeof window !== 'undefined' ? `${window.location.origin}` : undefined
             }
           });
-          signUpData = res.data;
-          signUpError = res.error;
-        } catch (err: any) {
-          signUpError = err;
+          if (res?.data?.user?.id) {
+            signUpUserId = res.data.user.id;
+          }
+        } catch (authErr) {
+          console.warn('Supabase auth.signUp handled fallback:', authErr);
         }
 
-        // If Supabase trigger/database still throws "Database error saving new user", 
-        // we fallback to creating the profile record directly in our table & local storage!
-        if (signUpError) {
-          console.warn('Supabase auth.signUp strict check failed, executing direct profile fallback:', signUpError.message);
-          try {
-            const profileId = 'SR' + Math.floor(100000 + Math.random() * 900000);
-            await supabase.from('profiles').upsert({
-              id: profileId,
-              name: name || cleanEmail.split('@')[0],
-              email: cleanEmail,
-              role: 'user',
-              account_tier: 'PROSPECT',
-              status: 'Active',
-              balance: 0,
-              invested: 0,
-              profit: 0,
-              today_profit: 0,
-              total_profit: 0,
-              referral_earned: 0,
-              locked_deposit: 0,
-              locked_profit: 0,
-              withdrawable_balance: 0,
-              reinvestment_balance: 0,
-              created_at: new Date().toISOString()
-            }, { onConflict: 'email' });
-          } catch (dbFallbackErr) {}
-        }
+        // Ensure database profile record is created and active
+        const profileId = 'SR' + Math.floor(100000 + Math.random() * 900000);
+        const newProfileData: any = {
+          id: profileId,
+          name: name || cleanEmail.split('@')[0],
+          email: cleanEmail,
+          role: 'user',
+          account_tier: 'PROSPECT',
+          status: 'Active',
+          temp_password: password,
+          balance: 0,
+          invested: 0,
+          profit: 0,
+          today_profit: 0,
+          total_profit: 0,
+          referral_earned: 0,
+          locked_deposit: 0,
+          locked_profit: 0,
+          withdrawable_balance: 0,
+          reinvestment_balance: 0,
+          created_at: new Date().toISOString()
+        };
+        if (signUpUserId) newProfileData.auth_user_id = signUpUserId;
 
-        setRegisteredEmail(cleanEmail);
-        setView('success');
-        setLoading(false);
+        const { data: createdProfile } = await supabase.from('profiles').upsert(newProfileData, { onConflict: 'email' }).select().single();
+
+        await notifySuccess('Account Created Successfully! 🎉', 'Welcome to SR Investment. Your account is now active.');
+        
+        onAuthSuccess({
+          email: cleanEmail,
+          name: name || cleanEmail.split('@')[0],
+          role: 'user',
+          id: createdProfile?.id || profileId,
+          ...(createdProfile || newProfileData)
+        });
+        onClose();
         return;
       }
       onClose();
