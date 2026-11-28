@@ -1952,27 +1952,23 @@ export async function verifyPasswordResetOtp(email, otp) {
   return { success: false, message: 'Invalid or expired OTP code.' };
 }
 
-export async function updateUserPasswordInDatabase(email, newPassword) {
+export async function updateUserPasswordInDatabase(email, newPassword, otp) {
   const cleanEmail = String(email || '').trim().toLowerCase();
-  if (!cleanEmail || !newPassword) throw new Error('Email and password required');
+  const cleanOtp = String(otp || '').trim();
+  if (!cleanEmail || !newPassword || !/^\d{6}$/.test(cleanOtp)) {
+    throw new Error('Email, 6-digit OTP, and password are required');
+  }
 
-  const { data, error } = await supabase
-    .from('profiles')
-    .update({
-      temp_password: newPassword,
-      updated_at: new Date().toISOString()
-    })
-    .eq('email', cleanEmail)
-    .select('id, name, email, role')
-    .single();
-
-  if (error) throw error;
-
-  try {
-    await supabase.auth.updateUser({ password: newPassword });
-  } catch (e) {}
-
-  return data;
+  const response = await fetch('/api/auth/reset-password', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ email: cleanEmail, otp: cleanOtp, newPassword })
+  });
+  const result = await response.json().catch(() => ({}));
+  if (!response.ok || !result?.success) {
+    throw new Error(result?.error || 'Could not update password.');
+  }
+  return result;
 }
 
 

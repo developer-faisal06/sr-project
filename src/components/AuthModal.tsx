@@ -225,9 +225,9 @@ export default function AuthModal({ isOpen, mode, recoveryMode = false, onClose,
     setLoading(true);
     const cleanEmail = email.trim().toLowerCase();
     try {
-      // Update password in database + Supabase Auth
-      await updateUserPasswordInDatabase(cleanEmail, newPassword);
-      saveDemoCredential({ email: cleanEmail, password: newPassword, savedAt: Date.now() });
+      // OTP-authorized server reset updates the real Supabase Auth credential.
+      await updateUserPasswordInDatabase(cleanEmail, newPassword, otp);
+      try { localStorage.removeItem(DEMO_CREDENTIAL_KEY); } catch {}
       await notifySuccess('Password Updated', 'Your new password has been saved. You can now sign in with your new password.');
       setNewPassword('');
       setConfirmPassword('');
