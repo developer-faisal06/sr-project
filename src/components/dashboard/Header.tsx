@@ -44,6 +44,25 @@ export default function Header({
         </div>
 
         <div className="flex items-center gap-2 sm:gap-3.5 shrink-0">
+          {/* Live account status from the database, positioned immediately left of notifications */}
+          {(() => {
+            const accountStatus = String(user?.status ?? 'Active');
+            const isActive = accountStatus.toLowerCase() === 'active';
+            return (
+              <div
+                className={`flex items-center gap-1.5 px-2.5 sm:px-3 py-1 rounded-full border text-[10px] sm:text-[11px] font-black tracking-wide shadow-sm select-none ${
+                  isActive
+                    ? 'bg-emerald-500/15 border-emerald-500/40 text-emerald-300'
+                    : 'bg-rose-500/15 border-rose-500/40 text-rose-300'
+                }`}
+                title={`Account Status: ${accountStatus}`}
+              >
+                <span className={`w-2 h-2 rounded-full shrink-0 ${isActive ? 'bg-emerald-400 animate-pulse' : 'bg-rose-400'}`} />
+                <span className="capitalize">{accountStatus}</span>
+              </div>
+            );
+          })()}
+
           <div className="btn-neu-clay rounded-full">
             <NotificationCenter userId={user?.id} isAdmin={user?.role === 'admin'} onNavigate={onOpenSupport} />
           </div>
