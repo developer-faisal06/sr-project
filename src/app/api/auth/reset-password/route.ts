@@ -53,29 +53,17 @@ export async function POST(request: NextRequest) {
       }
     }
 
+    // Password reset must never create a new account. It can only update an
+    // already-existing Supabase Auth identity.
     if (!authUserId) {
-      // Some legacy profiles were created before Supabase Auth registration was
-      // enforced. OTP ownership has already been verified, so create the missing
-      // Auth identity with the newly chosen password and link it to the profile.
-      const { data: createdAuth, error: createAuthError } = await admin.auth.admin.createUser({
-        email: cleanEmail,
-        password,
-        email_confirm: true,
-        user_metadata: {
-          full_name: cleanEmail.split('@')[0],
-          role: 'user'
-        }
-      });
-      if (createAuthError) throw createAuthError;
-      authUserId = createdAuth.user?.id;
-    } else {
-      const { error: authError } = await admin.auth.admin.updateUserById(authUserId, { password });
-      if (authError) throw authError;
+      return NextResponse.json({
+        success: false,
+        error: 'This email has no existing Supabase Auth account. Please use the original registered account or ask an administrator to link it first.'
+      }, { status: 404 });
     }
 
-    if (!authUserId) {
-      throw new Error('Could not create or locate the Supabase Auth account.');
-    }
+    const { error: authError } = await admin.auth.admin.updateUserById(authUserId, { password });
+    if (authError) throw authError;
 
     const { error: updateError } = await admin.from('profiles').update({
       auth_user_id: authUserId,
