@@ -289,40 +289,24 @@ export default function App() {
       const cached = ga();
       const sessionUser = session?.user;
       if (!sessionUser) {
+        // A cached profile is not an authentication credential. Without a live
+        // Supabase session, always clear it and keep the app logged out.
         if (mounted) {
           setAuthLoading(false);
-          if (cached) {
-            const stored = loadStoredUsers();
-            const match = stored.find((u: any) => 
-              (cached.id && u.id === cached.id) || 
-              (cached.email && u.email?.toLowerCase() === cached.email?.toLowerCase())
-            );
-            const activeU = match ? { ...cached, ...match, name: match.name || cached.name } : cached;
-            setAuthUser(activeU);
-            setUserData((prev: any) => ({ ...prev, ...activeU }));
-            sa(activeU);
-          }
+          setAuthUser(null);
+          sa(null);
+          setActivePage('home');
         }
         return;
       }
 
       const email = sessionUser.email?.trim().toLowerCase();
 
-      // If cached session belongs to a different user, keep cached active user to prevent account flip on refresh
+      // A Supabase session for a different email must never inherit the cached
+      // client profile. Clear the cache and let the current session be verified.
       if (cached?.email && email && cached.email.toLowerCase() !== email) {
-        if (mounted) {
-          setAuthLoading(false);
-          const stored = loadStoredUsers();
-          const match = stored.find((u: any) => 
-            (cached.id && u.id === cached.id) || 
-            (cached.email && u.email?.toLowerCase() === cached.email?.toLowerCase())
-          );
-          const activeU = match ? { ...cached, ...match, name: match.name || cached.name } : cached;
-          setAuthUser(activeU);
-          setUserData((prev: any) => ({ ...prev, ...activeU }));
-          sa(activeU);
-        }
-        return;
+        sa(null);
+        if (mounted) setAuthUser(null);
       }
 
       const { data: profile, error } = await supabase
@@ -331,14 +315,18 @@ export default function App() {
         .eq('auth_user_id', sessionUser.id)
         .maybeSingle();
 
-      if (error) {
-        console.warn('Profile restore delayed; keeping the existing session:', error.message);
-        if (mounted) setAuthLoading(false);
-        return;
-      }
-      if (!profile) {
-        console.warn('No profile found yet; keeping the authenticated session for retry.');
-        if (mounted) setAuthLoading(false);
+      if (error || !profile) {
+        // Do not allow a cached/local profile to act as an authenticated user
+        // when the database profile cannot be verified for this Auth session.
+        console.warn(error ? 'Profile verification failed:' : 'No profile found for authenticated user.');
+        await supabase.auth.signOut();
+        if (mounted) {
+          setAuthLoading(false);
+          setAuthUser(null);
+          setUserData((prev: any) => ({ ...prev, id: '', email: '' }));
+          setActivePage('home');
+          sa(null);
+        }
         return;
       }
       if (profile.status === 'Suspended') {

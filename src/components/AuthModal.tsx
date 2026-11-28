@@ -260,19 +260,17 @@ export default function AuthModal({ isOpen, mode, recoveryMode = false, onClose,
           password
         });
 
+        // Supabase Auth is the only password authority. Never authenticate from
+        // profile/temp_password or any client-side/local fallback.
+        if (authError || !authData?.user) {
+          throw new Error('Invalid email or password. Please verify your credentials or use Forgot Password.');
+        }
+
         const { data: profile } = await supabase
           .from('profiles')
           .select('*')
           .eq('email', cleanEmail)
           .maybeSingle();
-
-        // Check if credentials are valid via Supabase Auth or verified database password
-        const isAuthSuccess = !authError && Boolean(authData?.user);
-        const isDbPassMatch = Boolean(profile?.temp_password && profile.temp_password === password);
-
-        if (!isAuthSuccess && !isDbPassMatch) {
-          throw new Error('Invalid email or password. Please verify your credentials or use Forgot Password.');
-        }
 
         if (profile?.status === 'Suspended') {
           await supabase.auth.signOut();
