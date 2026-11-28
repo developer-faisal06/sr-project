@@ -81,16 +81,6 @@ export default function HeroBanner({ user, onDeposit, onWithdraw }) {
 
         {/* Right Column: Visual illustration matching photo */}
         <div className="relative flex items-center justify-center w-full lg:w-auto">
-          <div className="absolute -top-3 right-0 sm:right-4 z-20 flex items-center space-x-2 bg-[#05173d]/90 border border-emerald-500/60 px-3 py-1.5 rounded-2xl shadow-xl">
-            <div className="w-6 h-6 rounded-full bg-emerald-500/20 border border-emerald-400 flex items-center justify-center">
-              <CheckCircle2 className="w-4 h-4 text-emerald-400" />
-            </div>
-            <div className="text-left leading-none">
-              <span className="text-[9px] text-slate-400 uppercase font-semibold block">Account Status:</span>
-              <span className="text-xs font-black text-emerald-400">Active</span>
-            </div>
-          </div>
-
           <div className="relative w-64 sm:w-72 h-44 flex items-center justify-center">
             <div className="w-32 h-32 rounded-full bg-gradient-to-tr from-blue-700 via-cyan-500 to-indigo-800 opacity-80 blur-sm absolute left-10 top-3"></div>
             <svg className="absolute inset-0 w-full h-full pointer-events-none" viewBox="0 0 280 180" fill="none">

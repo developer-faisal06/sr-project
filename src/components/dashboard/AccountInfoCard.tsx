@@ -44,10 +44,6 @@ export default function AccountInfoCard({ user, onEditProfile }) {
         </div>
 
         <div className="col-span-5 flex flex-col justify-center space-y-2 text-[10px] font-bold">
-          <div className="flex items-center space-x-1 text-emerald-400 bg-emerald-500/10 px-2 py-1 rounded-lg border border-emerald-500/20">
-            <CheckCircle2 className="w-3 h-3 text-emerald-400" />
-            <span>Account Status: {status}</span>
-          </div>
           <StatusRow ok={emailVerified}>{emailVerified ? 'Email Verified' : 'Email Unverified'}</StatusRow>
           <StatusRow ok={phoneVerified}>{phoneVerified ? 'Phone Verified' : 'Phone Unverified'}</StatusRow>
         </div>
