@@ -154,11 +154,16 @@ export default function AuthModal({ isOpen, mode, recoveryMode = false, onClose,
           if (profile && profile.email_otp === cleanOtp) {
             const notExpired = !profile.email_otp_expires_at || new Date() <= new Date(profile.email_otp_expires_at);
             if (notExpired) {
-              await supabase.from('profiles').update({
-                email_otp: null,
-                email_otp_expires_at: null,
-                email_verified: true
-              }).eq('id', profile.id);
+              // Keep the OTP for the password-reset API. It is cleared only
+              // after the new password is successfully written to Supabase Auth.
+              if (view === 'register-otp') {
+                const { error: clearOtpError } = await supabase.from('profiles').update({
+                  email_otp: null,
+                  email_otp_expires_at: null,
+                  email_verified: true
+                }).eq('id', profile.id);
+                if (clearOtpError) throw clearOtpError;
+              }
               verified = true;
             } else {
               throw new Error('OTP code has expired. Please click Resend to get a new code.');
