@@ -196,7 +196,7 @@ export default function UserSettingsView({ user, onSaveProfile, settings }: any)
                 <div>
                   <label className="text-xs font-semibold text-slate-300 block mb-1">Currency</label>
                   <select 
-                    value={currency} 
+                    value={(currency ?? 'USD')} 
                     onChange={(e) => setCurrency(e.target.value)} 
                     className="w-full px-3 py-2.5 bg-[#030c1f] border border-[#173a78] rounded-xl text-white text-xs focus:outline-none focus:border-amber-400"
                   >
@@ -238,12 +238,12 @@ export default function UserSettingsView({ user, onSaveProfile, settings }: any)
                   </select>
                 </div>
                 <div><label className="text-xs font-semibold text-slate-300 block mb-1">Timezone</label>
-                  <select value={timezone} onChange={(e) => setTimezone(e.target.value)} className="w-full px-3 py-2.5 bg-[#030c1f] border border-[#173a78] rounded-xl text-white text-xs"><option value="Asia/Dhaka">Dhaka</option><option value="Asia/Kolkata">Kolkata</option><option value="UTC">UTC</option></select></div>
+                  <select value={(timezone ?? 'Asia/Dhaka')} onChange={(e) => setTimezone(e.target.value)} className="w-full px-3 py-2.5 bg-[#030c1f] border border-[#173a78] rounded-xl text-white text-xs"><option value="Asia/Dhaka">Dhaka</option><option value="Asia/Kolkata">Kolkata</option><option value="UTC">UTC</option></select></div>
               </div>
               <div className="grid grid-cols-2 gap-3">
                 <div>
                   <label className="text-xs font-semibold text-slate-300 block mb-1">Country</label>
-                  <input type="text" value={country} onChange={(e) => setCountry(e.target.value)} placeholder="e.g. Bangladesh" className="w-full px-4 py-2.5 bg-[#030c1f] border border-[#173a78] rounded-xl text-white text-xs focus:outline-none focus:border-amber-400" />
+                  <input type="text" value={(country ?? '')} onChange={(e) => setCountry(e.target.value)} placeholder="e.g. Bangladesh" className="w-full px-4 py-2.5 bg-[#030c1f] border border-[#173a78] rounded-xl text-white text-xs focus:outline-none focus:border-amber-400" />
                 </div>
                 <div>
                   <label className="text-xs font-semibold text-slate-300 block mb-1">User ID</label>

@@ -75,7 +75,7 @@ export default function RoiCalculator({ onInvest, onOpenAuth }: any) {
                 <span className="text-base font-black text-amber-400">${amount.toLocaleString()}</span>
               </div>
               <input 
-                type="range" min="200" max="25000" step="100" value={amount} 
+                type="range" min="200" max="25000" step="100" value={(amount ?? 0)} 
                 onChange={(e) => setAmount(Number(e.target.value))}
                 className="w-full accent-amber-400 bg-slate-950 cursor-pointer h-2 rounded-lg"
               />
@@ -87,7 +87,7 @@ export default function RoiCalculator({ onInvest, onOpenAuth }: any) {
                 <span className="text-base font-black text-cyan-400">{months} Months</span>
               </div>
               <input 
-                type="range" min="1" max="12" step="1" value={months} 
+                type="range" min="1" max="12" step="1" value={(months ?? 1)} 
                 onChange={(e) => setMonths(Number(e.target.value))}
                 className="w-full accent-cyan-400 bg-slate-950 cursor-pointer h-2 rounded-lg"
               />

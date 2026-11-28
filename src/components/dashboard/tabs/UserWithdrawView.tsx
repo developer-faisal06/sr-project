@@ -324,7 +324,7 @@ export default function UserWithdrawView({ user, fmt, cur, settings = {} }) {
                             Custom Gateway / Provider Name <span className="text-rose-400">*</span>
                           </label>
                           <input
-                            value={customGatewayName}
+                            value={(customGatewayName ?? '')}
                             onChange={(e) => setCustomGatewayName(e.target.value)}
                             placeholder="e.g. Bank Wire, TRON Wallet, Wise, Crypto..."
                             className="w-full px-3 py-2 rounded-xl bg-[#071738] border border-[#173b7d] text-white text-xs focus:border-amber-400 outline-none"
@@ -337,7 +337,7 @@ export default function UserWithdrawView({ user, fmt, cur, settings = {} }) {
                           Account Label / Title <span className="text-rose-400">*</span>
                         </label>
                         <input
-                          value={newAccountName}
+                          value={(newAccountName ?? '')}
                           onChange={(e) => setNewAccountName(e.target.value)}
                           placeholder="e.g. My Primary Account / Personal Wallet"
                           className="w-full px-3 py-2 rounded-xl bg-[#071738] border border-[#173b7d] text-white text-xs focus:border-amber-400 outline-none"
@@ -378,7 +378,7 @@ export default function UserWithdrawView({ user, fmt, cur, settings = {} }) {
                         <div>
                           <label className="text-[10px] text-slate-300 block mb-1 font-bold">Touch 'n Go Account Holder Name</label>
                           <input
-                            value={newAccountHolder}
+                            value={(newAccountHolder ?? '')}
                             onChange={(e) => setNewAccountHolder(e.target.value)}
                             placeholder="Full Name as registered with Touch 'n Go"
                             className="w-full px-2.5 py-2 rounded-xl bg-[#071738] border border-[#173b7d] text-white text-xs focus:border-amber-400 outline-none"
@@ -394,7 +394,7 @@ export default function UserWithdrawView({ user, fmt, cur, settings = {} }) {
                             <div>
                               <label className="text-[10px] text-slate-400 block mb-1 font-semibold">Bank Name <span className="text-rose-400">*</span></label>
                               <input
-                                value={newBankName}
+                                value={(newBankName ?? '')}
                                 onChange={(e) => setNewBankName(e.target.value)}
                                 placeholder="e.g. Dutch Bangla Bank, City Bank..."
                                 className="w-full px-2.5 py-2 rounded-lg bg-[#030c1f] border border-[#173b7d] text-white text-xs focus:border-amber-400 outline-none"
@@ -414,7 +414,7 @@ export default function UserWithdrawView({ user, fmt, cur, settings = {} }) {
                             <div>
                               <label className="text-[10px] text-slate-400 block mb-1 font-semibold">Branch Name</label>
                               <input
-                                value={newBranchName}
+                                value={(newBranchName ?? '')}
                                 onChange={(e) => setNewBranchName(e.target.value)}
                                 placeholder="e.g. Motijheel Branch, Gulshan..."
                                 className="w-full px-2.5 py-2 rounded-lg bg-[#030c1f] border border-[#173b7d] text-white text-xs focus:border-amber-400 outline-none"
@@ -423,7 +423,7 @@ export default function UserWithdrawView({ user, fmt, cur, settings = {} }) {
                             <div>
                               <label className="text-[10px] text-slate-400 block mb-1 font-semibold">Routing Number</label>
                               <input
-                                value={newRoutingNumber}
+                                value={(newRoutingNumber ?? '')}
                                 onChange={(e) => setNewRoutingNumber(e.target.value)}
                                 placeholder="e.g. 090271822"
                                 className="w-full px-2.5 py-2 rounded-lg bg-[#030c1f] border border-[#173b7d] text-white text-xs focus:border-amber-400 outline-none"
@@ -448,7 +448,7 @@ export default function UserWithdrawView({ user, fmt, cur, settings = {} }) {
                           <span className="text-rose-400">*</span>
                         </label>
                         <input
-                          value={newAccountNumber}
+                          value={(newAccountNumber ?? '')}
                           onChange={(e) => setNewAccountNumber(e.target.value)}
                           placeholder={
                             newGatewayCode.toLowerCase().includes('binance')
@@ -492,14 +492,14 @@ export default function UserWithdrawView({ user, fmt, cur, settings = {} }) {
                             <input
                               type="text"
                               placeholder="Field Name"
-                              value={field.label}
+                              value={(field.label ?? '')}
                               onChange={(e) => updateCustomField(idx, 'label', e.target.value)}
                               className="w-2/5 px-2.5 py-1.5 rounded-lg bg-[#071738] border border-[#173b7d] text-white text-xs outline-none focus:border-amber-400"
                             />
                             <input
                               type="text"
                               placeholder="Field Value"
-                              value={field.value}
+                              value={(field.value ?? '')}
                               onChange={(e) => updateCustomField(idx, 'value', e.target.value)}
                               className="w-3/5 px-2.5 py-1.5 rounded-lg bg-[#071738] border border-[#173b7d] text-white text-xs outline-none focus:border-amber-400"
                             />

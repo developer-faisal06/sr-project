@@ -96,7 +96,7 @@ export default function ContactPage({ onBackHome }) {
               <label className="block text-xs font-bold text-slate-300 mb-1">Message</label>
               <textarea 
                 rows={3} required placeholder="Your inquiry or partnership proposal..."
-                value={message} onChange={(e) => setMessage(e.target.value)}
+                value={(message ?? '')} onChange={(e) => setMessage(e.target.value)}
                 className="w-full px-4 py-2.5 rounded-xl bg-[#030a1a] border border-[#173b7d] text-sm text-white focus:outline-none focus:border-amber-400"
               ></textarea>
             </div>
