@@ -254,6 +254,20 @@ export async function fetchDatabaseUserLedger() {
   return null;
 }
 
+export async function repairAuthLink(profileId) {
+  const { data: sessionData } = await supabase.auth.getSession();
+  const accessToken = sessionData?.session?.access_token;
+  if (!accessToken) throw new Error('Admin authentication required.');
+  const response = await fetch('/api/admin/repair-auth-link', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${accessToken}` },
+    body: JSON.stringify({ profileId })
+  });
+  const result = await response.json().catch(() => ({}));
+  if (!response.ok || !result?.success) throw new Error(result?.error || 'Could not repair Auth link.');
+  return result;
+}
+
 export async function fetchAdminUsers() {
   try {
     const { data, error } = await supabase.from('profiles').select('*').order('created_at', { ascending: false });

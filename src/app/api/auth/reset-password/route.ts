@@ -40,15 +40,19 @@ export async function POST(request: NextRequest) {
     }
 
     let authUserId = profile.auth_user_id;
+    if (authUserId) {
+      const { data: linkedUser, error: linkedUserError } = await admin.auth.admin.getUserById(authUserId);
+      if (linkedUserError || linkedUser?.user?.email?.trim().toLowerCase() !== cleanEmail) authUserId = null;
+    }
     if (!authUserId) {
       let page = 1;
       while (!authUserId) {
         const { data: usersPage, error: usersError } = await admin.auth.admin.listUsers({ page, perPage: 1000 });
         if (usersError) throw usersError;
         const users = (usersPage as any)?.users || [];
-        const match = users.find((user: any) => user.email?.toLowerCase() === cleanEmail);
+        const match = users.find((user: any) => user.email?.trim().toLowerCase() === cleanEmail);
         authUserId = match?.id;
-        if (authUserId || usersPage.users.length < 1000) break;
+        if (authUserId || users.length < 1000) break;
         page += 1;
       }
     }

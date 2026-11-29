@@ -2,6 +2,7 @@
 import { UserPlus, Search, Eye, X, Edit3, Trash2, Shield, Mail, Phone, Lock, DollarSign, Award, Upload, Camera, Globe, Calendar, Clock, RefreshCw, CheckCircle2 } from 'lucide-react';
 import { notifyWarning, notifySuccess, notifyConfirm } from '../../lib/notify';
 import { supabase } from '../../lib/supabaseClient';
+import { repairAuthLink } from '../../services/api';
 
 export default function UserManagement({ users = [], onToggleRole, onToggleStatus, onCreateUser, onUpdateUser, onDeleteUser }: any) {
   const [showForm, setShowForm] = useState(false);
@@ -704,6 +705,26 @@ export default function UserManagement({ users = [], onToggleRole, onToggleStatu
                   <div className="bg-[#040d24] p-3 rounded-2xl border border-[#1b3f8a] space-y-1 shadow">
                     <span className="text-slate-400 block text-[10px] uppercase font-bold flex items-center gap-1"><RefreshCw className="w-3 h-3 text-cyan-400" /> Live DB Sync</span>
                     <span className="font-bold text-cyan-300">{fetchingLive ? 'Syncing...' : 'Live Connected'}</span>
+                  </div>
+                  <div className="bg-[#040d24] p-3 rounded-2xl border border-[#1b3f8a] space-y-2 shadow">
+                    <span className="text-slate-400 block text-[10px] uppercase font-bold">Supabase Auth Link</span>
+                    <span className={`font-bold text-[11px] ${selectedUser.auth_user_id ? 'text-emerald-400' : 'text-amber-300'}`}>
+                      {selectedUser.auth_user_id ? 'Linked' : 'Not Linked'}
+                    </span>
+                    {!selectedUser.auth_user_id && (
+                      <button type="button" onClick={async () => {
+                        try {
+                          const result = await repairAuthLink(selectedUser.id);
+                          setSelectedUser((prev: any) => ({ ...prev, auth_user_id: result.auth_user_id }));
+                          setLiveUsers((rows) => rows.map((row) => row.id === selectedUser.id ? { ...row, auth_user_id: result.auth_user_id } : row));
+                          notifySuccess('Auth Link Repaired', 'The existing Supabase Auth account is now linked.');
+                        } catch (error: any) {
+                          notifyWarning('Auth Link Not Found', error?.message || 'No existing Auth account matches this email. No account was created.');
+                        }
+                      }} className="w-full px-2 py-1.5 rounded-lg bg-amber-400/20 border border-amber-400/40 text-amber-300 font-bold text-[10px] hover:bg-amber-400/30">
+                        Repair Existing Auth Link
+                      </button>
+                    )}
                   </div>
                 </div>
                 <div className="bg-[#040d24] p-5 rounded-3xl border border-[#1b3f8a] space-y-4 shadow-xl">
