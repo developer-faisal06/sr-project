@@ -97,6 +97,12 @@ export default function AuthModal({ isOpen, mode, recoveryMode = false, onClose,
         return;
       }
 
+      const accountCheck = await fetch(`/api/auth/reset-password?email=${encodeURIComponent(cleanEmail)}`);
+      const accountResult = await accountCheck.json().catch(() => ({}));
+      if (!accountCheck.ok || !accountResult?.exists) {
+        throw new Error(accountResult?.error || 'This email does not have a Supabase login account. Please contact an administrator.');
+      }
+
       const res = await sendEmailVerificationOtp(cleanEmail, 'Password Reset');
       if (res?.otp) setServerOtp(String(res.otp));
 

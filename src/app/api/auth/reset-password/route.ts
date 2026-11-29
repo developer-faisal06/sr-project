@@ -4,6 +4,29 @@ import { createClient } from '@supabase/supabase-js';
 export const dynamic = 'force-dynamic';
 export const runtime = 'nodejs';
 
+export async function GET(request: NextRequest) {
+  try {
+    const email = String(new URL(request.url).searchParams.get('email') || '').trim().toLowerCase();
+    const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.SUPABASE_SERVICE_KEY;
+    const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL || process.env.SUPABASE_URL;
+    if (!serviceKey || !supabaseUrl) return NextResponse.json({ success: false, error: 'Password reset service is not configured.' }, { status: 503 });
+    if (!email) return NextResponse.json({ success: false, error: 'Email is required.' }, { status: 400 });
+    const admin = createClient(supabaseUrl, serviceKey, { auth: { autoRefreshToken: false, persistSession: false } });
+    let authUser: any = null;
+    for (let page = 1; !authUser; page += 1) {
+      const { data, error } = await admin.auth.admin.listUsers({ page, perPage: 1000 });
+      if (error) throw error;
+      const users = (data as any)?.users || [];
+      authUser = users.find((user: any) => user.email?.trim().toLowerCase() === email) || null;
+      if (authUser || users.length < 1000) break;
+    }
+    if (!authUser) return NextResponse.json({ success: false, exists: false, error: 'This email does not have a Supabase login account. Please contact an administrator.' }, { status: 404 });
+    return NextResponse.json({ success: true, exists: true });
+  } catch (error: any) {
+    return NextResponse.json({ success: false, error: error?.message || 'Could not verify the login account.' }, { status: 500 });
+  }
+}
+
 export async function POST(request: NextRequest) {
   try {
     const { email, otp, newPassword } = await request.json();
