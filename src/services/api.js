@@ -305,17 +305,20 @@ export async function createProfileRecord(profile) {
     locked_profit: 0,
     status: profile.status || "Active"
   };
-  if (profile.password && profile.password.trim().length >= 6) {
-    payload.temp_password = profile.password.trim();
-    try {
-      const { data: authData } = await supabase.auth.signUp({
-        email: payload.email,
-        password: profile.password.trim(),
-        options: { data: { full_name: payload.name, phone: payload.phone } }
-      });
-      if (authData?.user?.id) payload.auth_user_id = authData.user.id;
-    } catch (e) {}
+  if (!profile.password || profile.password.trim().length < 6) {
+    throw new Error('A valid password is required to create a login account.');
   }
+
+  const { data: authData, error: authError } = await supabase.auth.signUp({
+    email: payload.email,
+    password: profile.password.trim(),
+    options: { data: { full_name: payload.name, phone: payload.phone } }
+  });
+  if (authError || !authData?.user?.id) {
+    throw new Error(authError?.message || 'Could not create the Supabase Auth account. No profile was created.');
+  }
+  payload.auth_user_id = authData.user.id;
+
   const { data, error } = await supabase.from("profiles").upsert(payload, { onConflict: "id" }).select().single();
   if (error) throw error;
 
