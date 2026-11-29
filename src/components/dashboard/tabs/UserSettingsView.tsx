@@ -130,7 +130,7 @@ export default function UserSettingsView({ user = {}, onSaveProfile, settings }:
                           notifySuccess('OTP Sent via SMTP', res.message || `Verification code sent to ${user.email}`);
                           const entered = window.prompt(`[SR INVESTMENT EMAIL VERIFICATION]\nEnter the 6-digit OTP code sent to ${user.email}:`);
                           if (entered) {
-                            const vRes = await verifyEmailOtp(entered);
+                            const vRes = await verifyEmailOtp(entered, user.email);
                             if (vRes.success) {
                               notifySuccess('Email Verified!', 'Your email has been verified via SMTP.');
                               await onSaveProfile?.({ email_verified: true });
@@ -167,7 +167,7 @@ export default function UserSettingsView({ user = {}, onSaveProfile, settings }:
                           notifySuccess('OTP Sent from SR INVESTMENT', res.message || `Verification code sent to ${phone}`);
                           const entered = window.prompt(`[SR INVESTMENT SMS]\nEnter the 6-digit OTP code sent to ${phone}:`);
                           if (entered) {
-                            const vRes = await verifyPhoneOtp(entered);
+                            const vRes = await verifyPhoneOtp(phone, entered);
                             if (vRes.success) {
                               notifySuccess('Phone Verified!', 'Your phone number has been verified.');
                               await onSaveProfile?.({ phone, phone_verified: true });

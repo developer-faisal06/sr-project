@@ -910,6 +910,7 @@ export async function updatePlatformSettings(settings) {
   // Package full templates, triggers, and smtp_config into email_fallback_provider JSON
   const fallbackData = {
     smtp_config: settings.smtp_config,
+    sms_intl_config: settings.sms_intl_config,
     triggers: settings.email_triggers_config,
     templates: settings.email_templates
   };
@@ -928,7 +929,6 @@ export async function updatePlatformSettings(settings) {
   delete payload.smtp_config;
   delete payload.email_templates;
   delete payload.email_triggers_config;
-  delete payload.sms_intl_config;
 
   const { data, error } = await supabase.from('system_settings').upsert(payload).select().single();
   if (error) throw error;
@@ -936,6 +936,7 @@ export async function updatePlatformSettings(settings) {
     ...defaultSettings, 
     ...data, 
     smtp_config: settings.smtp_config, 
+    sms_intl_config: settings.sms_intl_config, 
     email_templates: settings.email_templates, 
     email_triggers_config: settings.email_triggers_config 
   };
@@ -1811,22 +1812,32 @@ export async function creditDailyProfitsAdmin(monthlyRoi = 10) {
 }
 
 export async function sendPhoneVerificationOtp(phone) {
-  try {
-    const { data, error } = await supabase.rpc('send_phone_verification_otp', { target_phone: phone });
-    if (!error && data) return data;
-  } catch (e) {}
-
-  const demoOtp = String(Math.floor(100000 + Math.random() * 900000));
-  return { success: true, otp: demoOtp, phone, message: `OTP sent from SR INVESTMENT to ${phone}` };
+  const normalizedPhone = String(phone || '').replace(/[\s()-]/g, '');
+  if (!/^\+[1-9]\d{7,14}$/.test(normalizedPhone)) throw new Error('Use a valid phone number with country code.');
+  const { data: sessionData } = await supabase.auth.getSession();
+  const accessToken = sessionData?.session?.access_token;
+  const response = await fetch('/api/auth/phone/send-otp', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...(accessToken ? { Authorization: `Bearer ${accessToken}` } : {}) },
+    body: JSON.stringify({ phone: normalizedPhone })
+  });
+  const result = await response.json().catch(() => ({}));
+  if (!response.ok || !result?.success) throw new Error(result?.error || 'SMS OTP could not be sent.');
+  return result;
 }
 
-export async function verifyPhoneOtp(otp) {
-  try {
-    const { data, error } = await supabase.rpc('verify_phone_otp', { target_otp: otp });
-    if (!error && data) return data;
-  } catch (e) {}
-
-  return { success: true, message: 'Phone number verified successfully!' };
+export async function verifyPhoneOtp(phone, otp) {
+  const normalizedPhone = String(phone || '').replace(/[\s()-]/g, '');
+  const { data: sessionData } = await supabase.auth.getSession();
+  const accessToken = sessionData?.session?.access_token;
+  const response = await fetch('/api/auth/phone/verify-otp', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...(accessToken ? { Authorization: `Bearer ${accessToken}` } : {}) },
+    body: JSON.stringify({ phone: normalizedPhone, otp: String(otp || '').trim() })
+  });
+  const result = await response.json().catch(() => ({}));
+  if (!response.ok || !result?.success) throw new Error(result?.error || 'Invalid or expired phone OTP.');
+  return result;
 }
 export async function dispatchApprovalEmail(type, payload) {
   try {

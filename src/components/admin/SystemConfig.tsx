@@ -58,7 +58,8 @@ export const GLOBAL_SMS_PROVIDERS = [
   { id: 'gupshup', name: 'Gupshup Global Conversational SMS' },
   { id: 'vibes', name: 'Vibes Mobile Engagement Platform' },
   { id: 'aircall', name: 'Aircall Business Messaging' },
-  { id: 'fast2sms', name: 'Fast2SMS International Gateway' }
+  { id: 'fast2sms', name: 'Fast2SMS International Gateway' },
+  { id: 'laaffic', name: 'Laaffic SMS / OTP Gateway' }
 ];
 
 export default function SystemConfig({ settings = defaultSettings, onSaveSettings }: any) {
@@ -77,9 +78,11 @@ export default function SystemConfig({ settings = defaultSettings, onSaveSetting
   });
 
   const [smsIntl, setSmsIntl] = useState(settings?.sms_intl_config || {
-    provider: settings?.sms_provider || 'vonage',
-    apiKey: (settings?.sms_provider_secret_name || 'demo_vonage_api_key_8849:demo_vonage_secret_992182').split(':')[0] || 'demo_vonage_api_key_8849',
-    apiSecret: (settings?.sms_provider_secret_name || 'demo_vonage_api_key_8849:demo_vonage_secret_992182').split(':')[1] || 'demo_vonage_secret_992182',
+    provider: settings?.sms_provider || 'laaffic',
+    enabled: false,
+    baseUrl: '',
+    apiKey: '',
+    apiSecret: '',
     senderId: settings?.sms_sender_id || 'SRGlobal'
   });
 
@@ -490,7 +493,13 @@ export default function SystemConfig({ settings = defaultSettings, onSaveSetting
                 ))}
               </select>
             </label>
-            <div className='grid grid-cols-1 sm:grid-cols-3 gap-2 pt-1'>
+            <div className='grid grid-cols-1 sm:grid-cols-2 gap-2 pt-1'>
+              <label className='flex items-center gap-2 text-[10px] text-slate-300 font-bold sm:col-span-2'>
+                <input type='checkbox' checked={Boolean(smsIntl.enabled)} onChange={(e) => setSmsIntl(prev => ({ ...prev, enabled: e.target.checked }))} className='accent-amber-400' /> Enable selected SMS provider
+              </label>
+              <label className='text-[10px] text-slate-400 block'>Provider API URL
+                <input value={(smsIntl.baseUrl ?? '')} onChange={(e) => setSmsIntl(prev => ({ ...prev, baseUrl: e.target.value }))} placeholder='https://provider.example/api/send' className='w-full p-2 mt-1 rounded bg-[#030a1a] text-white text-xs border border-[#173b7d]' />
+              </label>
               <label className='text-[10px] text-slate-400 block'>API Key / Account SID
                 <input value={(smsIntl.apiKey ?? '')} onChange={(e) => setSmsIntl(prev => ({ ...prev, apiKey: e.target.value }))} className='w-full p-2 mt-1 rounded bg-[#030a1a] text-white text-xs border border-[#173b7d]' />
               </label>

@@ -4,6 +4,7 @@ import { fetchNotifications, markAllNotificationsRead, markNotificationRead, mar
 import { supabase } from '../lib/supabaseClient';
 
 const ICONS: Record<string, string> = { SUPPORT: '💬', TICKET: '🎫', DEPOSIT: '💳', WITHDRAWAL: '💸', INVESTMENT: '📈', INBOX: '✉️', ACCOUNT: '👤', SYSTEM: '🔔' };
+const isOtpNotification = (item: any) => ['EMAIL_OTP', 'PHONE_OTP', 'PASSWORD_RESET_OTP', 'VERIFICATION_CODE', 'OTP'].includes(String(item?.event_type || item?.related_type || '').toUpperCase());
 
 export default function NotificationCenter({ userId, isAdmin = false, onNavigate }: any) {
   const [open, setOpen] = useState(false); 
@@ -28,7 +29,7 @@ export default function NotificationCenter({ userId, isAdmin = false, onNavigate
 
   const load = async () => {
     try {
-      const next = await fetchNotifications({ recipientId: userId, isAdmin });
+      const next = (await fetchNotifications({ recipientId: userId, isAdmin })).filter((item: any) => !isOtpNotification(item));
       const incoming = next.filter((item: any) => !known.current.has(item.id) && !item.is_read);
       next.forEach((item: any) => known.current.add(item.id));
       if (initialized.current && incoming.length) {
@@ -51,7 +52,7 @@ export default function NotificationCenter({ userId, isAdmin = false, onNavigate
     const channel = supabase.channel(`notifications-${userId || 'admin'}-${Math.random().toString(36).slice(2, 9)}`)
       .on('postgres_changes', { event: '*', schema: 'public', table: 'notifications', filter }, (payload: any) => {
         if (payload.eventType === 'DELETE') setItems((rows) => rows.filter((row) => row.id !== payload.old.id));
-        else if (payload.eventType === 'INSERT') setItems((rows) => [payload.new, ...rows.filter((row) => row.id !== payload.new.id)]);
+        else if (payload.eventType === 'INSERT' && !isOtpNotification(payload.new)) setItems((rows) => [payload.new, ...rows.filter((row) => row.id !== payload.new.id)]);
         else setItems((rows) => rows.map((row) => row.id === payload.new.id ? payload.new : row).filter((row) => !row.is_seen));
       }).subscribe();
     return () => { supabase.removeChannel(channel); };
@@ -75,6 +76,7 @@ export default function NotificationCenter({ userId, isAdmin = false, onNavigate
 
   return (
     <div className='relative' ref={dropdownRef}>
+      {/* Responsive notification popover: OTP events are excluded at the database layer. */}
       <button type='button' onClick={() => setOpen((value) => !value)} className='relative w-8 h-8 rounded-full bg-[#081d45] border border-[#1b3d7d] flex items-center justify-center text-slate-200 hover:text-white shadow cursor-pointer'>
         <Bell className='w-4 h-4'/>
         {unread > 0 && <span className='absolute -top-1 -right-1 min-w-4 h-4 px-1 bg-rose-500 text-white font-bold text-[9px] rounded-full flex items-center justify-center ring-2 ring-[#040d21]'>{unread > 9 ? '9+' : unread}</span>}

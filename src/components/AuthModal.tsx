@@ -28,6 +28,7 @@ export default function AuthModal({ isOpen, mode, recoveryMode = false, onClose,
   const [view, setView] = useState(recoveryMode ? 'new-password' : 'auth');
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
+  const [phone, setPhone] = useState('');
   const [password, setPassword] = useState('');
   const [serverOtp, setServerOtp] = useState('');
   const [otp, setOtp] = useState('');
@@ -298,57 +299,38 @@ export default function AuthModal({ isOpen, mode, recoveryMode = false, onClose,
           throw new Error('Password must be at least 6 characters long.');
         }
 
-        let signUpUserId = null;
-        try {
-          const res = await supabase.auth.signUp({
-            email: cleanEmail,
-            password,
-            options: {
-              data: { full_name: name || cleanEmail.split('@')[0], role: 'user', company: 'SR INVESTMENT' },
-              emailRedirectTo: typeof window !== 'undefined' ? `${window.location.origin}` : undefined
-            }
-          });
-          if (res?.data?.user?.id) {
-            signUpUserId = res.data.user.id;
-          }
-        } catch (authErr) {
-          console.warn('Supabase auth.signUp handled fallback:', authErr);
+        const normalizedPhone = phone.replace(/[\s()-]/g, '');
+        if (!/^\+[1-9]\d{7,14}$/.test(normalizedPhone)) {
+          throw new Error('Enter a valid phone number with country code, for example +8801700000000.');
         }
 
-        // Ensure database profile record is created and active
-        const profileId = 'SR' + Math.floor(100000 + Math.random() * 900000);
-        const newProfileData: any = {
-          id: profileId,
-          name: name || cleanEmail.split('@')[0],
+        const { data: authData, error: authError } = await supabase.auth.signUp({
           email: cleanEmail,
-          role: 'user',
-          account_tier: 'PROSPECT',
-          status: 'Active',
-          temp_password: password,
-          balance: 0,
-          invested: 0,
-          profit: 0,
-          today_profit: 0,
-          total_profit: 0,
-          referral_earned: 0,
-          locked_deposit: 0,
-          locked_profit: 0,
-          withdrawable_balance: 0,
-          reinvestment_balance: 0,
-          created_at: new Date().toISOString()
-        };
-        if (signUpUserId) newProfileData.auth_user_id = signUpUserId;
+          password,
+          options: {
+            data: { full_name: name || cleanEmail.split('@')[0], phone: normalizedPhone, role: 'user', company: 'SR INVESTMENT' },
+            emailRedirectTo: typeof window !== 'undefined' ? `${window.location.origin}` : undefined
+          }
+        });
+        if (authError || !authData?.user) {
+          throw authError || new Error('Registration could not create the authentication account.');
+        }
 
-        const { data: createdProfile } = await supabase.from('profiles').upsert(newProfileData, { onConflict: 'email' }).select().single();
+        const { data: createdProfile, error: profileError } = await supabase
+          .from('profiles')
+          .update({ phone: normalizedPhone, phone_verified: false, email_verified: false })
+          .eq('auth_user_id', authData.user.id)
+          .select()
+          .maybeSingle();
+        if (profileError) throw profileError;
 
-        await notifySuccess('Account Created Successfully! 🎉', 'Welcome to SR Investment. Your account is now active.');
-        
+        await notifySuccess('Account Created Successfully! 🎉', 'Your account is ready. Please verify your email and phone from your profile.');
         onAuthSuccess({
           email: cleanEmail,
-          name: name || cleanEmail.split('@')[0],
+          name: createdProfile?.name || name || cleanEmail.split('@')[0],
           role: 'user',
-          id: createdProfile?.id || profileId,
-          ...(createdProfile || newProfileData)
+          id: createdProfile?.id || authData.user.id,
+          ...(createdProfile || { phone: normalizedPhone, auth_user_id: authData.user.id })
         });
         onClose();
         return;
@@ -478,6 +460,13 @@ export default function AuthModal({ isOpen, mode, recoveryMode = false, onClose,
                 <label className="block text-xs font-bold text-slate-300 mb-1">Email</label>
                 <input id="sr-modal-email" name="email" autoComplete="username" type="email" required placeholder="yourmail@gmail.com" value={(email ?? '')} onChange={(e) => setEmail(e.target.value)} className="w-full px-3 py-2 rounded-xl bg-[#030a1a] border border-[#173b7d] text-sm text-white" />
               </div>
+              {!isLogin && view === 'auth' && (
+                <div>
+                  <label className="block text-xs font-bold text-slate-300 mb-1">Phone Number</label>
+                  <input id="sr-modal-phone" name="phone" autoComplete="tel" type="tel" required placeholder="+8801700000000" value={(phone ?? '')} onChange={(e) => setPhone(e.target.value)} className="w-full px-3 py-2 rounded-xl bg-[#030a1a] border border-[#173b7d] text-sm text-white" />
+                  <p className="text-[10px] text-slate-500 mt-1">Use country code format. You can verify it from your profile.</p>
+                </div>
+              )}
               {view === 'auth' && (
                 <>
                   <div>
