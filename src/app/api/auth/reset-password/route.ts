@@ -57,41 +57,22 @@ export async function POST(request: NextRequest) {
       }
     }
 
-    let provisionedAuthAccount = false;
+    // Password reset must never create a new Auth account. A profile row is
+    // business data, while the password belongs exclusively to auth.users.
+    // If the Auth identity is missing, an administrator must repair/link it
+    // separately before this endpoint can update the password.
     if (!authUserId) {
-      // This is a legacy profile: the database profile exists, but its Auth
-      // identity was never created. OTP ownership is already verified, so
-      // provision the missing Auth identity for this existing profile. This
-      // does not create a new profile or alter any financial/business data.
-      const { data: createdAuth, error: createAuthError } = await admin.auth.admin.createUser({
-        email: cleanEmail,
-        password,
-        email_confirm: true,
-        user_metadata: {
-          full_name: profile.name || cleanEmail.split('@')[0],
-          phone: profile.phone || undefined,
-          role: 'user',
-          legacy_profile_id: profile.id
-        }
-      });
-      if (createAuthError) {
-        if (/already registered|already exists|duplicate/i.test(createAuthError.message || '')) {
-          return NextResponse.json({ success: false, error: 'An Auth account exists for this email but could not be linked automatically. Use Admin → Repair Existing Auth Link, then retry.' }, { status: 409 });
-        }
-        throw createAuthError;
-      }
-      authUserId = createdAuth.user?.id || null;
-      provisionedAuthAccount = Boolean(authUserId);
-    } else {
-      const { error: authError } = await admin.auth.admin.updateUserById(authUserId, { password });
-      if (authError) throw authError;
+      return NextResponse.json({
+        success: false,
+        error: 'This profile is not linked to an existing Supabase Auth account. No account was created. Ask an administrator to repair the Auth link, then request a new reset code.'
+      }, { status: 409 });
     }
 
-    if (!authUserId) throw new Error('Could not provision or locate the Auth identity for this existing profile.');
+    const { error: authError } = await admin.auth.admin.updateUserById(authUserId, { password });
+    if (authError) throw authError;
 
     const { error: updateError } = await admin.from('profiles').update({
       auth_user_id: authUserId,
-      temp_password: password,
       email_otp: null,
       email_otp_expires_at: null,
       email_verified: true,
@@ -101,10 +82,7 @@ export async function POST(request: NextRequest) {
 
     return NextResponse.json({
       success: true,
-      provisioned: provisionedAuthAccount,
-      message: provisionedAuthAccount
-        ? 'Your existing profile was linked to Supabase Auth and the password was updated.'
-        : 'Password updated successfully.'
+      message: 'Password updated successfully.'
     });
   } catch (error: any) {
     console.error('Password reset API error:', error);
