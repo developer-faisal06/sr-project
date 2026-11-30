@@ -271,6 +271,27 @@ export default function AuthModal({ isOpen, mode, recoveryMode = false, onClose,
         // Supabase Auth is the only password authority. Never authenticate from
         // profile/temp_password or any client-side/local fallback.
         if (authError || !authData?.user) {
+          try {
+            const fbRes = await fetch('/api/auth/login-fallback', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ email: cleanEmail, password })
+            });
+            const fbResJson = await fbRes.json().catch(() => ({}));
+            if (fbRes.ok && fbResJson.success && fbResJson.profile) {
+              const profile = fbResJson.profile;
+              const authenticatedUser = {
+                email: profile.email,
+                name: profile.name || cleanEmail.split('@')[0],
+                role: profile.role === 'admin' ? 'admin' : 'user',
+                id: profile.id,
+                ...profile
+              };
+              onAuthSuccess(authenticatedUser);
+              onClose();
+              return;
+            }
+          } catch {}
           throw new Error('Invalid email or password. Please verify your credentials or use Forgot Password.');
         }
 

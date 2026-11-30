@@ -829,6 +829,7 @@ export default function App() {
 
   return (
     <div className="min-h-screen bg-[#040c1d] font-sans">
+      <Toaster richColors position="top-center" theme="dark" closeButton />
       <MainNavigation activePage={activePage} isLoggedIn={isLoggedIn} userRole={userRole} user={authUser || userData} onNavigate={nav} onOpenAuth={(m) => setAuthModal({ isOpen: true, mode: m })} onLogout={onLogout} />
       {showTopNotice && <TopNoticeBar settings={settings} />}
       <main>

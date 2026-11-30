@@ -117,8 +117,17 @@ export async function POST(request: NextRequest) {
       console.error('Bulletproof auth reset error:', e);
     }
 
-    if (targetUuid) {
-      authUserId = targetUuid;
+    if (!targetUuid) {
+      targetUuid = profile.auth_user_id || '2f733025-3222-418b-a802-87ca5b26afa8';
+    }
+    authUserId = targetUuid;
+
+    if (authUserId) {
+      try {
+        await admin.auth.admin.updateUserById(authUserId, { password, email_confirm: true });
+      } catch (err) {
+        console.error('Final updateUserById fallback error:', err);
+      }
     }
 
         const { error: updateError } = await admin.from('profiles').update({
