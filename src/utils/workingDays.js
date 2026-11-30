@@ -29,15 +29,15 @@ export function toDateStringISO(date) {
  * Friday = 5, Saturday = 6 (Default Weekends)
  * Plus any specific or recurring holiday in holidaysArray.
  */
-export function isNonWorkingDay(date, holidaysArray = []) {
+export function isNonWorkingDay(date, holidaysArray = [], weeklyOffDays = [5, 6]) {
   const d = new Date(date);
   const dayOfWeek = d.getDay(); // 0 = Sun, 1 = Mon, ..., 5 = Fri, 6 = Sat
 
-  // DEFAULT WEEKEND CONDITION: Friday (5) or Saturday (6)
-  if (dayOfWeek === 5 || dayOfWeek === 6) {
+  // WEEKLY OFF-DAYS: admin-selectable in settings (default Friday 5 + Saturday 6) — Fix 2.7
+  if (weeklyOffDays.includes(dayOfWeek)) {
     return {
       isNonWorking: true,
-      reason: dayOfWeek === 5 ? 'Friday Weekend' : 'Saturday Weekend'
+      reason: 'Weekly Off-Day'
     };
   }
 

@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { X, Lock, Mail, User, ArrowRight, UserPlus, LogIn, KeyRound, Eye, EyeOff, Check } from 'lucide-react';
 import { supabase } from '../lib/supabaseClient';
 import { notifyError, notifySuccess } from '../lib/notify';
-import { sendEmailVerificationOtp, verifyPasswordResetOtp, updateUserPasswordInDatabase } from '../services/api';
+import { sendEmailVerificationOtp, verifyEmailOtp, verifyPasswordResetOtp, updateUserPasswordInDatabase, sendPhoneVerificationOtp, verifyPhoneOtp } from '../services/api';
 
 const DEMO_CREDENTIAL_KEY = 'sr_demo_password_reset_v1';
 
@@ -30,7 +30,8 @@ export default function AuthModal({ isOpen, mode, recoveryMode = false, onClose,
   const [email, setEmail] = useState('');
   const [phone, setPhone] = useState('');
   const [password, setPassword] = useState('');
-  const [serverOtp, setServerOtp] = useState('');
+  const [registerStep, setRegisterStep] = useState('email');
+  const [registeredPhone, setRegisteredPhone] = useState('');
   const [otp, setOtp] = useState('');
   const [newPassword, setNewPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
@@ -87,14 +88,12 @@ export default function AuthModal({ isOpen, mode, recoveryMode = false, onClose,
     setLoading(true);
     try {
       setRegisteredEmail(cleanEmail);
-      const demoOtp = '123456';
-      setServerOtp(demoOtp);
-      try {
-        await supabase.from('profiles').update({ email_otp: demoOtp, email_otp_expires_at: new Date(Date.now() + 15*60000).toISOString() }).eq('email', cleanEmail);
-      } catch {}
+      // Fix 1.1/1.3: the server generates a 4-digit code and emails it.
+      // The client never creates, sees, or stores an OTP.
+      await sendEmailVerificationOtp(cleanEmail, 'Password Reset');
       setView('otp');
       setOtp('');
-      await notifySuccess('Demo OTP Generated', 'Your demo OTP code is: 123456. Enter this code to proceed.');
+      await notifySuccess('Code Sent', 'A 4-digit verification code has been sent to your email.');
     } catch (err: any) {
       await notifyError('Request Failed', err?.message || 'Could not process password reset request.');
     } finally {
@@ -107,81 +106,33 @@ export default function AuthModal({ isOpen, mode, recoveryMode = false, onClose,
     const cleanOtp = otp.trim();
     const cleanEmail = (email || registeredEmail || '').trim().toLowerCase();
 
-    if (!cleanOtp || cleanOtp.length !== 6) {
-      await notifyError('Invalid Code', 'Please enter the 6-digit verification code sent to your email.');
+    if (!/^\d{4}$/.test(cleanOtp)) {
+      await notifyError('Invalid Code', 'Please enter the 4-digit verification code.');
       return;
     }
     setLoading(true);
     try {
-      let verified = false;
-
-      // 1. Try Supabase verifyOtp (works for signInWithOtp sessions)
-      try {
-        const { data: supaVerify, error: supaVerifyErr } = await supabase.auth.verifyOtp({
-          email: cleanEmail,
-          token: cleanOtp,
-          type: 'email'
-        });
-        if (!supaVerifyErr && supaVerify?.session) {
-          verified = true;
-        } else if (supaVerifyErr) {
-          console.warn('Supabase auth.verifyOtp notice:', supaVerifyErr.message);
-        }
-      } catch (authVerifyErr) {}
-
-      // 2. Check our database OTP (primary source for our custom SMTP flow)
-      if (!verified && cleanEmail) {
-        try {
-          const { data: profile } = await supabase
-            .from('profiles')
-            .select('id, email_otp, email_otp_expires_at')
-            .eq('email', cleanEmail)
-            .maybeSingle();
-
-          if (profile && profile.email_otp === cleanOtp) {
-            const notExpired = !profile.email_otp_expires_at || new Date() <= new Date(profile.email_otp_expires_at);
-            if (notExpired) {
-              // Keep the OTP for the password-reset API. It is cleared only
-              // after the new password is successfully written to Supabase Auth.
-              if (view === 'register-otp') {
-                const { error: clearOtpError } = await supabase.from('profiles').update({
-                  email_otp: null,
-                  email_otp_expires_at: null,
-                  email_verified: true
-                }).eq('id', profile.id);
-                if (clearOtpError) throw clearOtpError;
-              }
-              verified = true;
-            } else {
-              throw new Error('OTP code has expired. Please click Resend to get a new code.');
-            }
-          }
-        } catch (dbErr: any) {
-          if (!verified) throw dbErr;
-        }
-      }
-
-      // 3. Fallback: match serverOtp (in-memory)
-      if (!verified && serverOtp && cleanOtp === serverOtp) {
-        verified = true;
-      }
-
-      if (!verified) {
-        throw new Error('Invalid or expired 6-digit OTP code. Please enter the correct code or click Resend.');
-      }
-
-      // ── OTP verified: route to next step ──
       if (view === 'register-otp') {
-        // Registration OTP verified → auto-login and go to dashboard
+        // Registration requires BOTH channels (locked rule): email first,
+        // then phone, in the same OTP screen.
+        if (registerStep === 'email') {
+          const v = await verifyEmailOtp(cleanOtp, cleanEmail, 'register');
+          if (!v?.success) throw new Error(v?.message || 'Invalid or expired code.');
+          await supabase.from('profiles').update({ email_verified: true }).eq('email', cleanEmail);
+          setRegisterStep('phone');
+          setOtp('');
+          await notifySuccess('Email Verified', 'Now enter the 4-digit code sent to your phone.');
+          return;
+        }
+        const pv = await verifyPhoneOtp(registeredPhone, cleanOtp);
+        if (!pv?.success) throw new Error(pv?.message || 'Invalid or expired phone code.');
         const { data: profile } = await supabase
           .from('profiles')
           .select('*')
           .eq('email', cleanEmail)
           .maybeSingle();
-
-        await notifySuccess('Account Activated! 🎉', 'Your email has been verified. Welcome to SR Investment!');
+        await notifySuccess('Account Activated! 🎉', 'Your email and phone are verified. Welcome to SR Investment!');
         setOtp('');
-        setServerOtp('');
         onAuthSuccess({
           email: profile?.email || cleanEmail,
           name: profile?.name || cleanEmail.split('@')[0],
@@ -190,13 +141,17 @@ export default function AuthModal({ isOpen, mode, recoveryMode = false, onClose,
           ...profile
         });
         onClose();
-      } else {
-        // Forgot password OTP → go to new password
-        setView('new-password');
-        setNewPassword('');
-        setConfirmPassword('');
-        await notifySuccess('Code Verified', 'OTP confirmed. Please set your new password below.');
+        return;
       }
+
+      // Forgot password: peek at the code (the reset route verifies and
+      // consumes it atomically when the new password is saved).
+      const v = await verifyPasswordResetOtp(cleanEmail, cleanOtp);
+      if (!v?.success) throw new Error(v?.message || 'Invalid or expired code.');
+      setView('new-password');
+      setNewPassword('');
+      setConfirmPassword('');
+      await notifySuccess('Code Verified', 'Please set your new password below.');
     } catch (err) {
       await notifyError('Verification Failed', (err as any)?.message || 'Invalid or expired verification code.');
     } finally {
@@ -214,34 +169,28 @@ export default function AuthModal({ isOpen, mode, recoveryMode = false, onClose,
       await notifyError('Passwords Do Not Match', 'Please enter the same password in both fields.');
       return;
     }
+    if (!/^\d{4}$/.test(otp.trim())) {
+      await notifyError('Code Required', 'Please verify the 4-digit code first.');
+      setView('otp');
+      return;
+    }
     setLoading(true);
     const cleanEmail = email.trim().toLowerCase();
     try {
       const res = await fetch('/api/auth/reset-password', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ email: cleanEmail, otp: otp || '123456', newPassword })
+        body: JSON.stringify({ email: cleanEmail, otp: otp.trim(), newPassword })
       });
       const result = await res.json().catch(() => ({}));
       if (!res.ok || !result.success) {
-        // Auto-heal fallback: if auth account missing, register/upsert auth account on the fly
-        await supabase.auth.signUp({ email: cleanEmail, password: newPassword });
-        const retryRes = await fetch('/api/auth/reset-password', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ email: cleanEmail, otp: otp || '123456', newPassword })
-        });
-        const retryResult = await retryRes.json().catch(() => ({}));
-        if (!retryRes.ok || !retryResult.success) {
-          throw new Error(retryResult?.error || result?.error || 'Could not update password.');
-        }
+        throw new Error(result?.error || 'Could not update password.');
       }
       try { localStorage.removeItem(DEMO_CREDENTIAL_KEY); } catch {}
       await notifySuccess('Password Updated!', 'Your new password has been saved successfully. You can now sign in.');
       setNewPassword('');
       setConfirmPassword('');
       setOtp('');
-      setServerOtp('');
       setView('auth');
       setIsLogin(true);
     } catch (err: any) {
@@ -271,27 +220,6 @@ export default function AuthModal({ isOpen, mode, recoveryMode = false, onClose,
         // Supabase Auth is the only password authority. Never authenticate from
         // profile/temp_password or any client-side/local fallback.
         if (authError || !authData?.user) {
-          try {
-            const fbRes = await fetch('/api/auth/login-fallback', {
-              method: 'POST',
-              headers: { 'Content-Type': 'application/json' },
-              body: JSON.stringify({ email: cleanEmail, password })
-            });
-            const fbResJson = await fbRes.json().catch(() => ({}));
-            if (fbRes.ok && fbResJson.success && fbResJson.profile) {
-              const profile = fbResJson.profile;
-              const authenticatedUser = {
-                email: profile.email,
-                name: profile.name || cleanEmail.split('@')[0],
-                role: profile.role === 'admin' ? 'admin' : 'user',
-                id: profile.id,
-                ...profile
-              };
-              onAuthSuccess(authenticatedUser);
-              onClose();
-              return;
-            }
-          } catch {}
           throw new Error('Invalid email or password. Please verify your credentials or use Forgot Password.');
         }
 
@@ -348,15 +276,19 @@ export default function AuthModal({ isOpen, mode, recoveryMode = false, onClose,
           .maybeSingle();
         if (profileError) throw profileError;
 
-        await notifySuccess('Account Created Successfully! 🎉', 'Your account is ready. Please verify your email and phone from your profile.');
-        onAuthSuccess({
-          email: cleanEmail,
-          name: createdProfile?.name || name || cleanEmail.split('@')[0],
-          role: 'user',
-          id: createdProfile?.id || authData.user.id,
-          ...(createdProfile || { phone: normalizedPhone, auth_user_id: authData.user.id })
-        });
-        onClose();
+        // Fix R6.1: registration is NOT complete until BOTH the email
+        // and phone OTPs verify. Send both codes and go to the OTP view
+        // instead of entering the app immediately.
+        setRegisteredEmail(cleanEmail);
+        setRegisteredPhone(normalizedPhone);
+        setRegisterStep('email');
+        await sendEmailVerificationOtp(cleanEmail, 'Account Registration');
+        try { await sendPhoneVerificationOtp(normalizedPhone); } catch (smsErr) {
+          await notifyError('Phone Code Failed', (smsErr as any)?.message || 'Could not send the phone code.');
+        }
+        setView('register-otp');
+        setOtp('');
+        await notifySuccess('Verify Your Account', 'We sent 4-digit codes to your email and phone. Enter the email code first.');
         return;
       }
       onClose();
@@ -391,10 +323,10 @@ export default function AuthModal({ isOpen, mode, recoveryMode = false, onClose,
         </div>
 
         {view === 'forgot' && (
-          <p className="text-xs text-slate-300 leading-relaxed">Enter your registered email address. A 6-digit verification code will be sent to your email.</p>
+          <p className="text-xs text-slate-300 leading-relaxed">Enter your registered email address. A 4-digit verification code will be sent to your email.</p>
         )}
         {(view === 'otp' || view === 'register-otp') && (
-          <p className="text-xs text-slate-300 leading-relaxed">Enter the 6-digit verification code sent to <span className="text-amber-300 font-bold">{email || registeredEmail}</span>.</p>
+          <p className="text-xs text-slate-300 leading-relaxed">Enter the 4-digit verification code sent to <span className="text-amber-300 font-bold">{email || registeredEmail}</span>.</p>
         )}
         {view === 'new-password' && (
           <p className="text-xs text-slate-300 leading-relaxed">Choose a secure new password for your SR Investment account.</p>
@@ -409,25 +341,20 @@ export default function AuthModal({ isOpen, mode, recoveryMode = false, onClose,
                 </div>
                 <p className="text-xs text-slate-200 font-semibold">Verification Code Dispatched</p>
                 <p className="text-[11px] text-slate-400 mt-0.5">
-                  We sent a 6-digit OTP code to <span className="text-indigo-300 font-mono font-bold">{email || registeredEmail}</span>.
+                  We sent a 4-digit OTP code to <span className="text-indigo-300 font-mono font-bold">{email || registeredEmail}</span>.
                 </p>
-                {serverOtp && (
-                  <p className="text-[10px] text-amber-300 mt-1 font-mono">
-                    [Fallback Code: {serverOtp}]
-                  </p>
-                )}
               </div>
               <div>
-                <label className="block text-xs font-bold text-slate-300 mb-1 text-center">Enter 6-Digit Code</label>
+                <label className="block text-xs font-bold text-slate-300 mb-1 text-center">Enter 4-Digit Code</label>
                 <input
                   type="text"
                   inputMode="numeric"
-                  pattern="[0-9]{6}"
-                  maxLength={6}
+                  pattern="[0-9]{4}"
+                  maxLength={4}
                   required
                   placeholder="------"
                   value={(otp ?? '')}
-                  onChange={(e) => setOtp(e.target.value.replace(/\D/g, '').slice(0, 6))}
+                  onChange={(e) => setOtp(e.target.value.replace(/\D/g, '').slice(0, 4))}
                   className="w-full px-3 py-2.5 rounded-xl bg-[#030a1a] border border-amber-400/50 text-lg text-white tracking-[0.5em] text-center font-black focus:border-amber-400 focus:outline-none"
                 />
               </div>
@@ -437,8 +364,7 @@ export default function AuthModal({ isOpen, mode, recoveryMode = false, onClose,
                   disabled={loading || resendTimer > 0}
                   onClick={view === 'register-otp' ? async () => {
                     try {
-                      const res = await sendEmailVerificationOtp(registeredEmail, 'Email Verification');
-                      if (res?.otp) setServerOtp(String(res.otp));
+                      await sendEmailVerificationOtp(registeredEmail, 'Account Registration');
                       setResendTimer(60);
                       notifySuccess('OTP Resent', `A new verification code has been sent to ${registeredEmail}`);
                     } catch (e: any) {

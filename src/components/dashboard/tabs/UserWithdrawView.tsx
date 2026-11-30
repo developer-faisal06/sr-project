@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { Wallet, Plus, Trash2, Check, Clock, ShieldCheck, Loader2, ArrowRight, AlertCircle, Landmark, Smartphone } from 'lucide-react';
 import { notifySuccess, notifyWarning, notifyError } from '../../../lib/notify';
+import { supabase } from '../../../lib/supabaseClient';
 import { fetchUserPayoutAccounts, saveUserPayoutAccount, deleteUserPayoutAccount, fetchPaymentGateways, fetchWithdrawalEligibility, submitWithdrawal, defaultPaymentGateways } from '../../../services/api';
 
 export default function UserWithdrawView({ user, fmt, cur, settings = {} }) {
@@ -27,6 +28,51 @@ export default function UserWithdrawView({ user, fmt, cur, settings = {} }) {
 
   const [selectedAccountId, setSelectedAccountId] = useState('');
   const [amount, setAmount] = useState('');
+  // Withdrawal OTP gate (Fix 2.4): fresh 4-digit codes on BOTH channels.
+  const [wdEmailCode, setWdEmailCode] = useState('');
+  const [wdPhoneCode, setWdPhoneCode] = useState('');
+  const [wdOtpSent, setWdOtpSent] = useState(false);
+  const [wdOtpReady, setWdOtpReady] = useState(false);
+  const [wdOtpBusy, setWdOtpBusy] = useState(false);
+  const minWithdrawal = Number(settings?.min_withdrawal || 20);
+
+  const wdAuthHeaders = async () => {
+    const { data } = await supabase.auth.getSession();
+    const t = data?.session?.access_token;
+    return { 'Content-Type': 'application/json', ...(t ? { Authorization: `Bearer ${t}` } : {}) };
+  };
+  const sendWdCodes = async () => {
+    setWdOtpBusy(true);
+    try {
+      const headers = await wdAuthHeaders();
+      for (const [channel, target] of [['email', user?.email], ['phone', user?.phone]] as const) {
+        if (!target) throw new Error(`No ${channel} on your profile. Add it in Settings first.`);
+        const res = await fetch('/api/auth/otp/send', { method: 'POST', headers, body: JSON.stringify({ channel, target, purpose: 'withdrawal' }) });
+        const j = await res.json().catch(() => ({}));
+        if (!res.ok || !j.success) throw new Error(j.error || `Could not send the ${channel} code.`);
+      }
+      setWdOtpSent(true);
+      notifySuccess('Codes Sent', '4-digit codes were sent to your email and phone.');
+    } catch (e: any) { notifyError('OTP Failed', e?.message || 'Could not send codes.'); }
+    finally { setWdOtpBusy(false); }
+  };
+  const verifyWdCodes = async () => {
+    setWdOtpBusy(true);
+    try {
+      const headers = await wdAuthHeaders();
+      let ready = false;
+      for (const [channel, target, code] of [['email', user?.email, wdEmailCode], ['phone', user?.phone, wdPhoneCode]] as const) {
+        const res = await fetch('/api/auth/otp/verify', { method: 'POST', headers, body: JSON.stringify({ channel, target, purpose: 'withdrawal', code }) });
+        const j = await res.json().catch(() => ({}));
+        if (!res.ok || !j.success) throw new Error(j.error || `Invalid ${channel} code.`);
+        if (j.withdrawalReady) ready = true;
+      }
+      setWdOtpReady(ready);
+      if (ready) notifySuccess('Verified', 'Both codes verified — you can submit the withdrawal now.');
+      else notifyWarning('Almost There', 'Both codes must verify before submitting.');
+    } catch (e: any) { notifyError('Verification Failed', e?.message || 'Invalid code.'); }
+    finally { setWdOtpBusy(false); }
+  };
 
   useEffect(() => {
     Promise.all([
@@ -154,6 +200,8 @@ export default function UserWithdrawView({ user, fmt, cur, settings = {} }) {
     const value = Number(amount);
     if (!selectedAccount) { notifyWarning('Select Account', 'Select a saved payout account first.'); return; }
     if (!value || value <= 0) { notifyWarning('Invalid Amount', 'Enter a valid withdrawal amount.'); return; }
+    if (value < minWithdrawal) { notifyWarning('Below Minimum', `Minimum withdrawal is ${fmt(minWithdrawal)}.`); return; }
+    if (!wdOtpReady) { notifyWarning('Verification Required', 'Verify the fresh email AND phone codes first — withdrawals always require both.'); return; }
     if (value > availableBalance) { notifyWarning('Insufficient Balance', `Your available balance is ${fmt(availableBalance)}. You cannot withdraw more.`); return; }
     if (!selectedGateway) { notifyWarning('Gateway Unavailable', 'The selected payment method is not available for withdrawals.'); return; }
     setSubmitting(true);
@@ -638,13 +686,29 @@ export default function UserWithdrawView({ user, fmt, cur, settings = {} }) {
                     </div>
                     <input
                       type="number"
-                      min="0"
+                      min={minWithdrawal}
                       max={availableBalance}
                       value={(amount ?? '')}
                       onChange={(e) => setAmount(e.target.value)}
                       placeholder={`Enter amount (max ${fmt(availableBalance)})`}
                       className="w-full px-4 py-2.5 bg-[#030c1f] border border-[#173a78] rounded-xl text-white font-bold text-sm focus:outline-none focus:border-amber-400"
                     />
+                  </div>
+
+                  {/* Withdrawal OTP verification (Fix 2.4) */}
+                  <div className="p-3.5 rounded-xl bg-[#030c1f] border border-[#173a78] space-y-2.5">
+                    <p className="text-xs font-bold text-slate-200 flex items-center gap-2"><ShieldCheck className="w-4 h-4 text-amber-400" /> Security Verification — required for every withdrawal</p>
+                    {!wdOtpSent ? (
+                      <button type="button" onClick={sendWdCodes} disabled={wdOtpBusy} className="w-full py-2 rounded-lg bg-amber-400 text-slate-950 text-xs font-black disabled:opacity-50">{wdOtpBusy ? 'Sending…' : 'Send 4-Digit Codes to My Email & Phone'}</button>
+                    ) : (
+                      <>
+                        <div className="grid grid-cols-2 gap-2">
+                          <input value={wdEmailCode} onChange={(e) => setWdEmailCode(e.target.value.replace(/\D/g, '').slice(0, 4))} placeholder="Email code" inputMode="numeric" className="px-3 py-2 rounded-lg bg-[#071738] border border-[#173a78] text-white text-sm font-bold text-center tracking-[0.3em]" />
+                          <input value={wdPhoneCode} onChange={(e) => setWdPhoneCode(e.target.value.replace(/\D/g, '').slice(0, 4))} placeholder="Phone code" inputMode="numeric" className="px-3 py-2 rounded-lg bg-[#071738] border border-[#173a78] text-white text-sm font-bold text-center tracking-[0.3em]" />
+                        </div>
+                        <button type="button" onClick={verifyWdCodes} disabled={wdOtpBusy || wdOtpReady} className="w-full py-2 rounded-lg bg-emerald-600 text-white text-xs font-black disabled:opacity-50">{wdOtpReady ? '✓ Both Codes Verified' : wdOtpBusy ? 'Verifying…' : 'Verify Both Codes'}</button>
+                      </>
+                    )}
                   </div>
 
                   {/* Info box */}
@@ -656,7 +720,7 @@ export default function UserWithdrawView({ user, fmt, cur, settings = {} }) {
                   {/* Submit */}
                   <button
                     type="submit"
-                    disabled={submitting || !amount || Number(amount) <= 0}
+                    disabled={submitting || !amount || Number(amount) <= 0 || !wdOtpReady}
                     className="w-full py-3 rounded-xl bg-gradient-to-r from-emerald-600 to-green-600 hover:brightness-110 text-white font-black text-sm shadow-xl transition flex items-center justify-center gap-2 disabled:opacity-50"
                   >
                     {submitting ? <Loader2 className="w-4 h-4 animate-spin" /> : <ArrowRight className="w-4 h-4" />}

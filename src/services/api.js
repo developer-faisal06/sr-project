@@ -11,13 +11,13 @@ export const defaultSettings = {
   email_provider_secret_name: '',
   sms_provider: 'vonage',
   sms_sender_id: 'SRGlobal',
-  sms_provider_secret_name: 'demo_vonage_api_key_8849:demo_vonage_secret_992182',
+  sms_provider_secret_name: '', // secrets live ONLY in server env vars (Fix 1.4)
   sms_country_code: 'US',
   sms_rate_limit_per_day: 50,
   notice_badge: 'DEMO MODE ONLY',
   notice_theme: 'gold',
   notice_visible: true,
-  withdraw_warning_text: 'Notice: First approved deposit and accrued profits require 30 completed working days before withdrawal eligibility. Referral commissions require 45 working days. Weekends (Friday & Saturday) and institutional holidays are excluded.',
+  withdraw_warning_text: 'Notice: First approved deposit and accrued profits require 30 completed working days before withdrawal eligibility. Referral commissions require 30 working days. Weekends (Friday & Saturday) and institutional holidays are excluded.',
   invest_warning_text: 'Notice: Please confirm recipient gateway addresses and network identifiers accurately before confirming deposit proofs.',
   global_notice_text: 'Institutional Gold & Commodity trading operates 24/5. Weekend settlements (Friday & Saturday) are paused for audit rebalancing.',
   global_notice_visible: true,
@@ -30,8 +30,8 @@ export const defaultSettings = {
   maintenance_mode: false,
   ai_chatbot_enabled: true,
   deposit_lock_working_days: 30,
-  referral_lock_working_days: 45,
-  lock_timezone: 'UTC',
+  referral_lock_working_days: 30,
+  lock_timezone: 'Asia/Dhaka',
   lock_policy_enabled: true,
   ai_guest_access_enabled: true,
   ai_logged_in_access_enabled: true,
@@ -72,10 +72,10 @@ export const defaultPlans = [
     badgeColor: 'bg-blue-600',
     btnColor: 'bg-blue-600 hover:bg-blue-700',
     amount: '$200',
-    roi: '~ 8%',
+    roi: '~ 6%',
     min_amount: 200,
     max_amount: 499,
-    return_rate: 8,
+    return_rate: 6,
     is_custom_amount: false,
     popular: false,
     sort_order: 1
@@ -86,10 +86,10 @@ export const defaultPlans = [
     badgeColor: 'bg-emerald-600',
     btnColor: 'bg-emerald-600 hover:bg-emerald-700',
     amount: '$500',
-    roi: '~ 10%',
+    roi: '~ 8%',
     min_amount: 500,
     max_amount: 999,
-    return_rate: 10,
+    return_rate: 8,
     is_custom_amount: false,
     popular: true,
     sort_order: 2
@@ -100,10 +100,10 @@ export const defaultPlans = [
     badgeColor: 'bg-purple-700',
     btnColor: 'bg-purple-700 hover:bg-purple-800',
     amount: '$1,000',
-    roi: '~ 12%',
+    roi: '~ 10%',
     min_amount: 1000,
     max_amount: 50000,
-    return_rate: 12,
+    return_rate: 10,
     is_custom_amount: false,
     popular: false,
     sort_order: 3
@@ -113,11 +113,11 @@ export const defaultPlans = [
     name: 'Custom Amount',
     badgeColor: 'bg-cyan-600',
     btnColor: 'bg-cyan-600 hover:bg-cyan-700',
-    amount: '$100 - $100,000',
-    roi: '~ 8-15%',
-    min_amount: 100,
+    amount: '$200 - $100,000',
+    roi: '~ 6-12%',
+    min_amount: 200,
     max_amount: 100000,
-    return_rate: 10,
+    return_rate: 6,
     is_custom_amount: true,
     popular: false,
     sort_order: 4
@@ -216,6 +216,9 @@ export async function updateUserRole(userId, role) {
     const { data, error } = await supabase.rpc('admin_set_user_role', { target_user_id: userId, next_role: nextRole });
     if (!error) return data;
   } catch (e) {}
+  // Fallback: direct update — permitted ONLY for admins by the RLS
+  // admin_all policy (migration 20261201000000); for anyone else the
+  // database rejects it. No silent success.
   const { data, error } = await supabase.from('profiles').update({ role: nextRole }).eq('id', userId).select().single();
   if (error) throw error;
   return data;
@@ -231,16 +234,11 @@ export async function updateUserStatus(userId, status) {
   return data;
 }
 
-// Persistent unified user sync using Supabase database
+// Fix 2.6: user data must NEVER be stored inside settings.ai_system_prompt
+// (that column is the AI prompt only). Profiles in Supabase are the single
+// user system, so this legacy sync is intentionally a no-op.
 export async function syncDatabaseUserLedger(userList) {
-  try {
-    if (!Array.isArray(userList) || userList.length === 0) return;
-    await supabase.from('system_settings').upsert({
-      id: 'global_users_ledger',
-      ai_system_prompt: JSON.stringify(userList),
-      updated_at: new Date().toISOString()
-    }, { onConflict: 'id' });
-  } catch (e) {}
+  return;
 }
 
 export async function fetchDatabaseUserLedger() {
@@ -411,8 +409,8 @@ export async function fetchPaymentGateways(enabledOnly = false) {
     let query = supabase.from('payment_gateways').select('*').order('sort_order', { ascending: true });
     const { data, error } = await query;
     if (!error && Array.isArray(data) && data.length > 0) {
-      // Exclude legacy mobile gateways (bkash, nagad, rocket)
-      const cleanData = data.filter(g => !['bkash', 'nagad', 'rocket'].includes(g.code?.toLowerCase()));
+      // Fix R9.3: ALL admin-configured gateways are shown, including bKash/Nagad/Rocket.
+      const cleanData = data;
       if (enabledOnly) {
         return cleanData.filter(g => Boolean(g.enabled) && g.deposit_enabled !== false);
       }
@@ -421,7 +419,7 @@ export async function fetchPaymentGateways(enabledOnly = false) {
   } catch (e) {}
 
   // Fallback ONLY if table doesn't exist yet or network error
-  const fallback = defaultPaymentGateways.filter(g => !['bkash', 'nagad', 'rocket'].includes(g.code?.toLowerCase()));
+  const fallback = defaultPaymentGateways;
   return enabledOnly ? fallback.filter(g => Boolean(g.enabled) && g.deposit_enabled !== false) : fallback;
 }
 
@@ -481,148 +479,21 @@ export async function createPaymentProof(proof) {
 }
 
 export async function approveInvestmentOrder(orderId, reviewNote = '') {
-  let approvedData = null;
-  try {
-    const { data, error } = await supabase.rpc('admin_approve_investment_order', { target_order_id: orderId, review_note: reviewNote || null });
-    if (!error && data) approvedData = data;
-  } catch (e) {}
-
-  if (!approvedData) {
-    const { data, error } = await supabase.from('investment_orders')
-      .update({ status: 'Approved', approved_at: new Date().toISOString(), admin_note: reviewNote || null })
-      .eq('id', orderId)
-      .select()
-      .single();
-    if (error) throw error;
-    approvedData = data;
-  }
-
-  // Ensure active_investments entry and user capital metrics are updated in database
-  try {
-    const orderUserId = approvedData?.user_id;
-    const orderAmount = Number(approvedData?.amount || 0);
-    const orderPlanId = approvedData?.plan_id || 'popular';
-
-    if (orderUserId && orderAmount > 0) {
-      // 1. Create active_investments row so it appears instantly in My Investments
-      await supabase.from('active_investments').insert({
-        user_id: orderUserId,
-        plan_id: orderPlanId,
-        invested_amount: orderAmount,
-        monthly_roi: '10%',
-        status: 'Active',
-        start_date: new Date().toISOString(),
-        expiry_date: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString()
-      });
-
-      // 2. Increment profile invested, active_capital, active_investment & total_deposited
-      const { data: curProf } = await supabase.from('profiles').select('invested, active_capital, active_investment, total_deposited').eq('id', orderUserId).maybeSingle();
-      if (curProf) {
-        await supabase.from('profiles').update({
-          invested: Number((Number(curProf.invested || 0) + orderAmount).toFixed(2)),
-          active_capital: Number((Number(curProf.active_capital || 0) + orderAmount).toFixed(2)),
-          active_investment: Number((Number(curProf.active_investment || curProf.invested || 0) + orderAmount).toFixed(2)),
-          total_deposited: Number((Number(curProf.total_deposited || 0) + orderAmount).toFixed(2))
-        }).eq('id', orderUserId);
-      }
-
-      // 3. Send User In-App Notification
-      await supabase.from('notifications').insert({
-        recipient_id: orderUserId,
-        recipient_type: 'USER',
-        category: 'DEPOSIT',
-        event_type: 'DEPOSIT_APPROVED',
-        title: 'Deposit Approved! 🎉',
-        message: `Your deposit of $${orderAmount} has been verified and your ${orderPlanId} investment is now active.`,
-        related_id: String(orderId),
-        related_type: 'DEPOSIT',
-        is_read: false,
-        is_seen: false,
-        created_at: new Date().toISOString()
-      });
-    }
-  } catch (syncErr) {
-    console.error('Error syncing active investment upon approval:', syncErr);
-  }
-
-  // Real-time Referral Commission Credit
-  try {
-    let refCode = approvedData?.referral_id;
-    const orderUserId = approvedData?.user_id;
-    const orderAmount = Number(approvedData?.amount || 0);
-
-    if (!refCode) {
-      const { data: ord } = await supabase.from('investment_orders').select('referral_id, admin_note').eq('id', orderId).maybeSingle();
-      refCode = ord?.referral_id || null;
-      if (!refCode && ord?.admin_note) {
-        if (ord.admin_note.includes('[Ref: ')) {
-          const m = ord.admin_note.match(/\[Ref:\s*([^\]]+)\]/);
-          if (m) refCode = m[1].trim();
-        } else if (ord.admin_note.startsWith('Ref: ')) {
-          refCode = ord.admin_note.replace('Ref: ', '').trim();
-        }
-      }
-    }
-
-    if (refCode && refCode !== orderUserId && orderAmount > 0) {
-      const { data: referrer } = await supabase.from('profiles')
-        .select('id, name, email, referral_earned, balance')
-        .or(`id.eq.${refCode},email.eq.${refCode}`)
-        .maybeSingle();
-
-      if (referrer && referrer.id !== orderUserId) {
-        let commissionPct = 15;
-        try {
-          const { data: st } = await supabase.from('system_settings').select('lvl1_commission').eq('id', 'global_config').maybeSingle();
-          if (st?.lvl1_commission) commissionPct = Number(st.lvl1_commission);
-        } catch {}
-
-        const commissionAmount = Number(((orderAmount * commissionPct) / 100).toFixed(2));
-
-        if (commissionAmount > 0) {
-          // Increment referrer's referral earnings and balance
-          await supabase.from('profiles').update({
-            referral_earned: Number((Number(referrer.referral_earned || 0) + commissionAmount).toFixed(2)),
-            balance: Number((Number(referrer.balance || 0) + commissionAmount).toFixed(2))
-          }).eq('id', referrer.id);
-
-          // Insert into financial_ledger for transparent audit trail in user panel
-          await supabase.from('financial_ledger').insert({
-            user_id: referrer.id,
-            event_type: 'REFERRAL_COMMISSION',
-            amount: commissionAmount,
-            currency: approvedData.currency || 'USD',
-            reference_id: `REF-DEP-${orderId}`,
-            reason: `Level 1 (${commissionPct}%) referral reward from partner ${orderUserId}`,
-            created_at: new Date().toISOString()
-          });
-
-          // Insert into referral_network
-          await supabase.from('referral_network').insert({
-            referrer_id: referrer.id,
-            referred_id: orderUserId,
-            level: 1,
-            commission_earned: commissionAmount,
-            created_at: new Date().toISOString()
-          });
-
-          // Record in referral_commission_locks
-          await supabase.from('referral_commission_locks').insert({
-            referrer_id: referrer.id,
-            referred_user_id: orderUserId,
-            referral_id: refCode,
-            commission_amount: commissionAmount,
-            status: 'COMPLETED',
-            created_at: new Date().toISOString()
-          });
-        }
-      }
-    }
-  } catch (refErr) {
-    console.error('Referral crediting error:', refErr);
-  }
-
-  return approvedData;
+  // Fix R1 / 2.2: approval is a SINGLE server-side operation.
+  // The admin_approve_investment_order RPC does everything exactly once:
+  // profile totals, the active_investments row with the plan-% snapshot,
+  // the 30-working-day lock, the ledger entry, the notification, and the
+  // 4-level LOCKED referral commissions. The previous client-side sync
+  // block re-did all of it (double-counted capital, referral paid twice,
+  // instantly and unlocked) and the direct-update fallback bypassed the
+  // money logic entirely — both are removed. If the RPC fails, the
+  // approval has NOT happened and the admin sees the error.
+  const { data, error } = await supabase.rpc('admin_approve_investment_order', {
+    target_order_id: orderId,
+    review_note: reviewNote || null
+  });
+  if (error) throw error;
+  return data;
 }
 
 export async function fetchInvestmentOrdersForAdmin({ status = null, limit = 200 } = {}) {
@@ -874,8 +745,8 @@ export async function updatePaymentGateway(gateway) {
     if (!error && data) return data;
   } catch (e) {}
 
-  // If database upsert/RPC fails due to schema cache or table missing, return local payload gracefully
-  return { ...gateway, ...payload };
+  // Fix R8: never pretend a failed save succeeded.
+  throw new Error('Could not save the payment gateway. Check your connection and admin permissions.');
 }
 
 export async function reviewWithdrawal(withdrawalId, decision, reason = '', payoutReference = '') {
@@ -884,8 +755,10 @@ export async function reviewWithdrawal(withdrawalId, decision, reason = '', payo
     if (!error && data) return data;
   } catch (e) {}
 
-  // Direct table update fallback
-  const nextStatus = (decision === 'APPROVED' || decision === 'PAID') ? 'Approved' : 'Rejected';
+  // Fix R2: NO direct-table fallback — the RPC performs the balance
+  // hold/release and state-transition checks. If it fails, the review
+  // has not happened and the admin must see the error.
+  throw new Error('Withdrawal review RPC failed');
   const { data, error } = await supabase.from('withdrawals')
     .update({ 
       status: nextStatus,
@@ -912,7 +785,7 @@ export async function createReferralCommissionLock({ referrerId, referredUserId,
     referred_user_id: referredUserId,
     referral_id: referralId,
     commission_amount: Number(amount),
-    lock_days: 45,
+    lock_days: 30,
     status: 'Locked',
     created_at: new Date().toISOString()
   };
@@ -1858,9 +1731,11 @@ export async function verifyPhoneOtp(phone, otp) {
 }
 export async function dispatchApprovalEmail(type, payload) {
   try {
+    const { data: sessionData } = await supabase.auth.getSession();
+    const accessToken = sessionData?.session?.access_token;
     const res = await fetch('/api/send-email', {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: { 'Content-Type': 'application/json', ...(accessToken ? { Authorization: `Bearer ${accessToken}` } : {}) },
       body: JSON.stringify({ type, payload })
     });
     const result = await res.json().catch(() => ({}));
@@ -1874,110 +1749,59 @@ export async function dispatchApprovalEmail(type, payload) {
   }
 }
 
+export function mapOtpPurpose(purpose = '') {
+  const p = String(purpose).toLowerCase();
+  if (p.includes('regist')) return 'register';
+  if (p.includes('password') || p.includes('reset') || p.includes('forgot')) return 'password_reset';
+  if (p.includes('withdraw')) return 'withdrawal';
+  if (p.includes('login')) return 'login';
+  if (p.includes('setting')) return 'settings';
+  return 'verification';
+}
+
 export async function sendEmailVerificationOtp(email, purpose = 'Email Verification & Login') {
   const cleanEmail = (email || '').trim().toLowerCase();
   if (!cleanEmail) throw new Error('Email address is required');
-
-  let otp = '';
-  try {
-    const { data: rpcData, error: rpcErr } = await supabase.rpc('send_email_verification_otp', { target_email: cleanEmail });
-    if (!rpcErr && rpcData?.otp) {
-      otp = String(rpcData.otp);
-    }
-  } catch (e) {}
-
-  if (!otp) {
-    otp = String(Math.floor(100000 + Math.random() * 900000));
-    const { error: otpSaveError } = await supabase.from('profiles').update({
-      email_otp: otp,
-      email_otp_expires_at: new Date(Date.now() + 15 * 60 * 1000).toISOString()
-    }).eq('email', cleanEmail);
-    if (otpSaveError) throw new Error(`Could not save verification code: ${otpSaveError.message}`);
-  }
-
-  // Send the database-backed OTP through the server SMTP route. Do not report
-  // success when the route cannot actually deliver the message.
-  const emailResult = await dispatchApprovalEmail('OTP', { email: cleanEmail, otp, purpose });
-  if (!emailResult?.success || emailResult?.simulated) {
-    throw new Error(emailResult?.error || emailResult?.message || 'OTP email could not be delivered.');
-  }
-
+  const { data: sessionData } = await supabase.auth.getSession();
+  const accessToken = sessionData?.session?.access_token;
+  const response = await fetch('/api/auth/otp/send', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...(accessToken ? { Authorization: `Bearer ${accessToken}` } : {}) },
+    body: JSON.stringify({ channel: 'email', target: cleanEmail, purpose: mapOtpPurpose(purpose) })
+  });
+  const result = await response.json().catch(() => ({}));
+  if (!response.ok || !result?.success) throw new Error(result?.error || 'OTP email could not be delivered.');
   return { success: true, email: cleanEmail, message: `OTP verification code sent to ${cleanEmail}` };
 }
 
-export async function verifyEmailOtp(otp, email = '') {
+export async function verifyEmailOtp(otp, email = '', purpose = 'verification') {
   const cleanOtp = String(otp || '').trim();
   const cleanEmail = String(email || '').trim().toLowerCase();
-
-  // 1. Try Supabase RPC if exists
-  try {
-    const { data, error } = await supabase.rpc('verify_email_otp', { target_otp: cleanOtp });
-    if (!error && data?.success) return data;
-  } catch (e) {}
-
-  // 2. Verify directly against database profiles table
-  if (cleanEmail) {
-    try {
-      const { data: profile } = await supabase
-        .from('profiles')
-        .select('id, email_otp, email_otp_expires_at')
-        .eq('email', cleanEmail)
-        .maybeSingle();
-
-      if (profile) {
-        const isNotExpired = !profile.email_otp_expires_at || new Date() <= new Date(profile.email_otp_expires_at);
-        if (profile.email_otp && profile.email_otp === cleanOtp && isNotExpired) {
-          await supabase.from('profiles').update({
-            email_otp: null,
-            email_otp_expires_at: null,
-            email_verified: true
-          }).eq('id', profile.id);
-          return { success: true, message: 'Email verified successfully!' };
-        }
-      }
-    } catch (e) {}
-  }
-
-  return { success: false, message: 'Invalid or expired OTP code' };
+  if (!cleanEmail || !/^\d{4}$/.test(cleanOtp)) return { success: false, message: 'Invalid or expired OTP code' };
+  const { data: sessionData } = await supabase.auth.getSession();
+  const accessToken = sessionData?.session?.access_token;
+  const response = await fetch('/api/auth/otp/verify', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...(accessToken ? { Authorization: `Bearer ${accessToken}` } : {}) },
+    body: JSON.stringify({ channel: 'email', target: cleanEmail, purpose: mapOtpPurpose(purpose), code: cleanOtp })
+  });
+  const result = await response.json().catch(() => ({}));
+  if (!response.ok || !result?.success) return { success: false, message: result?.error || 'Invalid or expired OTP code' };
+  return { success: true, message: 'Email verified successfully!' };
 }
 
 export async function verifyPasswordResetOtp(email, otp) {
   const cleanEmail = String(email || '').trim().toLowerCase();
   const cleanOtp = String(otp || '').trim();
-
-  // 1. Try RPC
-  try {
-    const { data, error } = await supabase.rpc('verify_password_reset_otp', {
-      target_email: cleanEmail,
-      target_otp: cleanOtp
-    });
-    if (!error && data?.success) return data;
-  } catch (e) {}
-
-  // 2. Direct database verify
-  try {
-    const { data: profile } = await supabase
-      .from('profiles')
-      .select('id, email_otp, email_otp_expires_at')
-      .eq('email', cleanEmail)
-      .maybeSingle();
-
-    if (!profile) {
-      return { success: false, message: 'No account found with this email address.' };
-    }
-
-    const isNotExpired = !profile.email_otp_expires_at || new Date() <= new Date(profile.email_otp_expires_at);
-    if (profile.email_otp && profile.email_otp === cleanOtp && isNotExpired) {
-      await supabase.from('profiles').update({
-        email_otp: null,
-        email_otp_expires_at: null,
-        email_verified: true
-      }).eq('id', profile.id);
-      return { success: true, message: 'OTP verified successfully.' };
-    }
-  } catch (e) {}
-
-  return { success: false, message: 'Invalid or expired OTP code.' };
+  if (!cleanEmail || !/^\d{4}$/.test(cleanOtp)) return { success: false, message: 'Invalid or expired OTP code.' };
+  const response = await fetch('/api/auth/otp/verify', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ channel: 'email', target: cleanEmail, purpose: 'password_reset', code: cleanOtp, peek: true })
+  });
+  const result = await response.json().catch(() => ({}));
+  if (!response.ok || !result?.success) return { success: false, message: result?.error || 'Invalid or expired OTP code.' };
+  return { success: true, message: 'OTP verified successfully.' };
 }
 
 export async function updateUserPasswordInDatabase(email, newPassword, otp) {

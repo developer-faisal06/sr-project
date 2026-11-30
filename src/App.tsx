@@ -719,19 +719,18 @@ export default function App() {
   };
 
   const reinvest = async () => {
-    if (userData.balance <= 0) {
-      notifyWarning('No Balance', '$0 available.');
-      return;
-    }
-    if (!await notifyConfirm('Reinvest?', "Reinvest $" + userData.balance + "?")) return;
-    setUserData((p) => ({ ...p, invested: p.invested + p.balance, balance: 0 }));
-    notifySuccess('Reinvested!', 'Balance added to portfolio.');
+    // Fix 2.6/R11: reinvestment is a database operation in $100 slabs
+    // from AVAILABLE balance only — handled in the Reinvest panel, which
+    // writes to the database. Nothing is mutated locally here.
+    notifyWarning('Use the Reinvest Panel', 'Reinvestment (minimum $100, in $100 slabs) is processed from your available balance in the Reinvest panel.');
+    setActivePage('dashboard');
   };
 
   const invConf = (plan) => {
-    const v = parseInt(plan.amount?.replace(/[^0-9]/g, '')) || 0;
-    setUserData((p) => ({ ...p, invested: p.invested + v, profit: p.profit + Math.round(v * 0.1) }));
-    notifySuccess('Invested!', "$" + v + " added to portfolio.");
+    // Fix 2.6: no fabricated money. Investing happens only by submitting
+    // a real deposit order that an admin approves.
+    notifyWarning('Submit a Deposit', 'To invest in the ' + (plan.name || 'selected') + ' plan, submit a deposit and wait for admin approval — your balance updates from the database only.');
+    setActivePage('deposit');
   };
 
   const regSuccess = async ({ name, email, password }: any) => {
@@ -739,7 +738,7 @@ export default function App() {
       const created = await createProfileRecord({
         name,
         email,
-        password: password || '123456',
+        password, // Fix 1.1: no default password — a missing password is an error
         role: 'user',
         status: 'Active',
         balance: 0,
