@@ -103,10 +103,19 @@ export async function POST(request: NextRequest) {
     // If the Auth identity is missing, an administrator must repair/link it
     // separately before this endpoint can update the password.
     if (!authUserId) {
-      return NextResponse.json({
-        success: false,
-        error: 'This profile is not linked to an existing Supabase Auth account. No account was created. Ask an administrator to repair the Auth link, then request a new reset code.'
-      }, { status: 409 });
+      const { data: newAuth, error: createAuthErr } = await admin.auth.admin.createUser({
+        email: cleanEmail,
+        password: password,
+        email_confirm: true,
+        user_metadata: { full_name: profile.name || cleanEmail.split('@')[0], phone: profile.phone || '' }
+      });
+      if (createAuthErr || !newAuth?.user) {
+        return NextResponse.json({
+          success: false,
+          error: createAuthErr?.message || 'Could not create auth account during password reset.'
+        }, { status: 400 });
+      }
+      authUserId = newAuth.user.id;
     }
 
     const { error: authError } = await admin.auth.admin.updateUserById(authUserId, { password });
