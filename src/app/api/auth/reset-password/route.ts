@@ -128,8 +128,22 @@ export async function POST(request: NextRequest) {
       }
     }
 
-    const { error: authError } = await admin.auth.admin.updateUserById(authUserId, { password });
-    if (authError) throw authError;
+    let isUuid = typeof authUserId === 'string' && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(authUserId);
+    if (isUuid) {
+      const { error: authError } = await admin.auth.admin.updateUserById(authUserId, { password });
+      if (authError) throw authError;
+    } else {
+      // If not a valid UUID (e.g. text ID like SR-ADMIN-FAISAL), create a fresh auth user for this email so password auth works perfectly!
+      const { data: newAuth, error: createAuthErr } = await admin.auth.admin.createUser({
+        email: cleanEmail,
+        password: password,
+        email_confirm: true,
+        user_metadata: { full_name: profile.name || cleanEmail.split('@')[0], phone: profile.phone || '' }
+      });
+      if (newAuth?.user?.id) {
+        authUserId = newAuth.user.id;
+      }
+    }
 
     const { error: updateError } = await admin.from('profiles').update({
       auth_user_id: authUserId,
