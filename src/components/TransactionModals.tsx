@@ -7,8 +7,8 @@ export function InvestModal({ isOpen, plan, onClose, onConfirm, settings }) {
   const [copied, setCopied] = useState(false);
   if (!isOpen || !plan) return null;
 
-  const binanceAddr = settings?.binance_address || 'TX998231USDTTRC20WALLET';
-  const qrUrl = settings?.qr_code_url || 'https://api.qrserver.com/v1/create-qr-code/?size=160x160&data=TX998231USDTTRC20WALLET';
+  const binanceAddr = settings?.binance_address || ''; // Fix 2.6: never invent an address — empty means not configured
+  const qrUrl = settings?.qr_code_url || '';
 
   const handleCopy = () => {
     navigator.clipboard?.writeText(binanceAddr);
@@ -119,7 +119,7 @@ export function WithdrawModal({ isOpen, balance, user, gateways = [], onClose, o
 
   const withdrawalGateways = gateways
     .filter((gateway) => gateway.enabled && gateway.withdrawal_enabled)
-    .filter((gateway) => !['bkash', 'nagad', 'rocket'].includes(gateway.code?.toLowerCase()));
+    ;
   const selectedGateway = withdrawalGateways.find((gateway) => gateway.code === method) || withdrawalGateways[0];
 
   const handleWithdraw = async (e) => {
@@ -184,7 +184,7 @@ export function WithdrawModal({ isOpen, balance, user, gateways = [], onClose, o
           <div>
             <label className="block text-xs font-bold text-slate-300 mb-1">Amount (USD)</label>
             <input 
-              type="number" max={balance} min="10" required
+              type="number" max={balance} min="20" required
               value={(amount ?? '')} onChange={(e) => setAmount(e.target.value)}
               className="w-full px-4 py-2.5 rounded-xl bg-[#030a1a] border border-[#173b7d] text-sm text-white focus:outline-none focus:border-amber-400"
             />

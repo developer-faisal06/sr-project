@@ -3,25 +3,57 @@ import { TrendingUp } from 'lucide-react';
 
 export default function ProfitChart({ user, fmt }) {
   const [chartRange, setChartRange] = useState('6M');
+  // Fix R7.1: the chart plots REAL per-period profit from
+  // daily_profit_logs (the user's own rows) — the previous hard-coded
+  // series showed invented numbers to every user.
+  const [logs, setLogs] = useState<any[]>([]);
+  React.useEffect(() => {
+    if (!user?.id) return;
+    import('../../lib/supabaseClient').then(({ supabase }) =>
+      supabase.from('daily_profit_logs')
+        .select('daily_profit_amount, profit_date, credited_at')
+        .eq('user_id', user.id)
+        .order('credited_at', { ascending: true })
+        .then(({ data }) => setLogs(data || []))
+        .catch(() => setLogs([]))
+    ).catch(() => {});
+  }, [user?.id]);
 
-  const chartPoints = {
-    '7D': [{ m: 'Mon', v: 240 }, { m: 'Tue', v: 260 }, { m: 'Wed', v: 255 }, { m: 'Thu', v: 280 }, { m: 'Fri', v: 300 }, { m: 'Sat', v: 310 }, { m: 'Sun', v: 315 }],
-    '30D': [{ m: 'W1', v: 220 }, { m: 'W2', v: 250 }, { m: 'W3', v: 285 }, { m: 'W4', v: 315 }],
-    '3M': [{ m: 'Aug', v: 280 }, { m: 'Sep', v: 260 }, { m: 'Oct', v: 315 }],
-    '6M': [{ m: 'May', v: 100 }, { m: 'Jun', v: 250 }, { m: 'Jul', v: 230 }, { m: 'Aug', v: 280 }, { m: 'Sep', v: 260 }, { m: 'Oct', v: 315 }],
-    '1Y': [{ m: 'Nov', v: 80 }, { m: 'Jan', v: 140 }, { m: 'Mar', v: 190 }, { m: 'May', v: 220 }, { m: 'Jul', v: 260 }, { m: 'Oct', v: 315 }],
-    'All': [{ m: '2023', v: 50 }, { m: '2024 Q1', v: 140 }, { m: '2024 Q2', v: 220 }, { m: '2024 Q3', v: 270 }, { m: '2024 Q4', v: 315 }]
+  const rangeDays = { '7D': 7, '30D': 30, '3M': 92, '6M': 184, '1Y': 365, 'All': 36500 }[chartRange] || 184;
+  const cutoff = Date.now() - rangeDays * 86400000;
+  const inRange = logs.filter((l) => {
+    const t = new Date(l.profit_date || l.credited_at).getTime();
+    return !isNaN(t) && t >= cutoff;
+  });
+  const bucketize = () => {
+    if (chartRange === '7D' || chartRange === '30D') {
+      const days = chartRange === '7D' ? 7 : 30;
+      const step = chartRange === '7D' ? 1 : 7;
+      const out = [];
+      for (let i = days - step; i >= 0; i -= step) {
+        const start = Date.now() - (i + step) * 86400000;
+        const end = Date.now() - i * 86400000;
+        const v = inRange.filter((l) => { const t = new Date(l.profit_date || l.credited_at).getTime(); return t > start && t <= end; })
+          .reduce((sum, l) => sum + Number(l.daily_profit_amount || 0), 0);
+        out.push({ m: new Date(end).toLocaleDateString('en-US', { month: 'short', day: 'numeric' }), v: Math.round(v * 100) / 100 });
+      }
+      return out;
+    }
+    const months = { '3M': 3, '6M': 6, '1Y': 12, 'All': 24 }[chartRange] || 6;
+    const out = [];
+    const nowD = new Date();
+    for (let i = months - 1; i >= 0; i--) {
+      const d = new Date(nowD.getFullYear(), nowD.getMonth() - i, 1);
+      const v = inRange.filter((l) => { const t = new Date(l.profit_date || l.credited_at); return t.getFullYear() === d.getFullYear() && t.getMonth() === d.getMonth(); })
+        .reduce((sum, l) => sum + Number(l.daily_profit_amount || 0), 0);
+      out.push({ m: d.toLocaleDateString('en-US', { month: 'short' }), v: Math.round(v * 100) / 100 });
+    }
+    return out;
   };
-
-  const hasProfit = Number(user?.total_profit || user?.profit || user?.monthly_profit || 0) > 0;
-  const rawPoints = chartPoints[chartRange] || chartPoints['6M'];
-  const activePoints = rawPoints.map(pt => ({
-    ...pt,
-    v: hasProfit ? pt.v : 0
-  }));
+  const activePoints = bucketize();
   const svgW = 440;
   const svgH = 150;
-  const maxV = 400;
+  const maxV = Math.max(10, ...activePoints.map((p) => p.v)) * 1.2;
 
   const points = activePoints.map((pt, i) => {
     const x = 32 + (i * (svgW - 55)) / (activePoints.length - 1);

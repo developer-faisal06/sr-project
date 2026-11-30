@@ -1,4 +1,4 @@
-﻿-- ==========================================================
+-- ==========================================================
 -- SR INVESTMENT — 26-TABLE ULTIMATE ENTERPRISE SUPABASE SCHEMA
 -- ==========================================================
 
@@ -9,24 +9,24 @@ CREATE TABLE IF NOT EXISTS public.system_settings (
   notice_badge TEXT DEFAULT 'DEMO MODE ONLY',
   notice_theme TEXT DEFAULT 'gold',
   notice_visible BOOLEAN DEFAULT TRUE,
-  min_deposit NUMERIC DEFAULT 100,
+  min_deposit NUMERIC DEFAULT 200,
   min_referral_withdrawal NUMERIC DEFAULT 20,
   lvl1_commission NUMERIC DEFAULT 15,
   lvl2_commission NUMERIC DEFAULT 10,
   lvl3_commission NUMERIC DEFAULT 5,
   lvl4_commission NUMERIC DEFAULT 1,
-  binance_address TEXT DEFAULT 'TX998231USDTTRC20WALLET',
-  usdt_address TEXT DEFAULT '0x71C...9821',
-  qr_code_url TEXT DEFAULT 'https://api.qrserver.com/v1/create-qr-code/?size=150x150&data=SR_INVESTMENT_DEMO',
+  binance_address TEXT DEFAULT NULL,
+  usdt_address TEXT DEFAULT NULL,
+  qr_code_url TEXT DEFAULT NULL,
   office_address TEXT DEFAULT 'Financial District, Institutional Demo Hub',
-  support_email TEXT DEFAULT 'support@srinvestment-demo.com',
+  support_email TEXT DEFAULT NULL,
   trading_hours TEXT DEFAULT 'London & New York Sessions',
   maintenance_mode BOOLEAN DEFAULT FALSE,
   updated_at TIMESTAMPTZ DEFAULT NOW()
 );
 
 INSERT INTO public.system_settings (id, notice_text, min_deposit, min_referral_withdrawal)
-VALUES ('global_config', 'Demo mode only. No real deposits, investments, profit payments or withdrawals are processed.', 100, 20)
+VALUES ('global_config', '', 200, 20)
 ON CONFLICT (id) DO NOTHING;
 
 -- 2. Investment Plans Table
@@ -44,9 +44,10 @@ CREATE TABLE IF NOT EXISTS public.investment_plans (
 
 INSERT INTO public.investment_plans (id, name, amount, roi, badge_color, btn_color, popular, sort_order)
 VALUES 
-  ('starter', 'Starter Plan', '$200', '~ 8%', 'bg-blue-600', 'bg-blue-600 hover:bg-blue-700', FALSE, 1),
-  ('popular', 'Popular Plan', '$500', '~ 10%', 'bg-emerald-600', 'bg-emerald-600 hover:bg-emerald-700', TRUE, 2),
-  ('premium', 'Premium Plan', '$1,000', '~ 12%', 'bg-purple-700', 'bg-purple-700 hover:bg-purple-800', FALSE, 3)
+  ('starter', 'Starter Plan', '$200', '~ 6%', 'bg-blue-600', 'bg-blue-600 hover:bg-blue-700', FALSE, 1),
+  ('popular', 'Popular Plan', '$500', '~ 8%', 'bg-emerald-600', 'bg-emerald-600 hover:bg-emerald-700', TRUE, 2),
+  ('premium', 'Premium Plan', '$1,000', '~ 10%', 'bg-purple-700', 'bg-purple-700 hover:bg-purple-800', FALSE, 3),
+  ('custom', 'Custom Plan', '$200 - $100,000', '~ 6-12%', 'bg-amber-600', 'bg-amber-600 hover:bg-amber-700', FALSE, 4)
 ON CONFLICT (id) DO NOTHING;
 
 -- 3. Profiles Table (Guest / Active Investor / Admin)
@@ -66,16 +67,9 @@ CREATE TABLE IF NOT EXISTS public.profiles (
   created_at TIMESTAMPTZ DEFAULT NOW()
 );
 
-INSERT INTO public.profiles (id, name, email, role, account_tier, invested, profit, referral_earned, balance, status)
-VALUES
-  ('SR-ADMIN-FAISAL', 'Faisal (Master Admin)', 'mrfaisal795@gmail.com', 'admin', 'VIP_INSTITUTIONAL', 0, 0, 0, 0, 'Active'),
-  ('SR100245', 'Md. Rahman', 'trader@srinvestment.com', 'user', 'PROSPECT', 0, 0, 0, 0, 'Active'),
-  ('SR100892', 'Tanvir Ahmed 2', 'tanvir@gmail.com', 'user', 'PROSPECT', 0, 0, 0, 0, 'Active')
-ON CONFLICT (id) DO UPDATE SET
-  invested = 0,
-  profit = 0,
-  referral_earned = 0,
-  balance = 0;
+-- Seeded demo profiles removed (Fix R4.5/R4.7): a fresh setup has NO users.
+-- Create the first admin by registering normally, then run:
+--   update public.profiles set role = 'admin' where email = '<owner email>';
 
 -- 4. Active Investments Table (Active & Expired Plans Tracker)
 CREATE TABLE IF NOT EXISTS public.active_investments (

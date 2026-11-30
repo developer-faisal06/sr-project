@@ -1,117 +1,72 @@
-import React from 'react';
-import { Activity, ShieldCheck, TrendingUp, BarChart3, Globe } from 'lucide-react';
+import React, { useEffect, useState } from 'react';
+import { ShieldCheck, BarChart3 } from 'lucide-react';
+import { supabase } from '../../lib/supabaseClient';
 
+// Fix R7.4: this panel previously displayed invented gold/silver
+// trading exposure ($240,500 "open long volume", "85% hedged", etc.).
+// It now shows the platform's REAL liability, computed from the
+// database: what the company actually owes its users.
 export default function ExposureMonitor() {
+  const [stats, setStats] = useState<any>(null);
+  const [error, setError] = useState('');
+
+  useEffect(() => {
+    (async () => {
+      try {
+        const [profiles, withdrawals, locks] = await Promise.all([
+          supabase.from('profiles').select('active_capital, locked_balance, withdrawable_balance, total_profit').eq('role', 'user'),
+          supabase.from('withdrawals').select('amount, status').eq('status', 'Pending'),
+          supabase.from('referral_commission_locks').select('commission_amount').eq('status', 'LOCKED')
+        ]);
+        if (profiles.error) throw profiles.error;
+        const sum = (rows: any[] = [], key: string) => rows.reduce((a, r) => a + Number(r?.[key] || 0), 0);
+        setStats({
+          activeCapital: sum(profiles.data, 'active_capital'),
+          locked: sum(profiles.data, 'locked_balance'),
+          withdrawable: sum(profiles.data, 'withdrawable_balance'),
+          totalProfit: sum(profiles.data, 'total_profit'),
+          pendingWithdrawals: sum(withdrawals.data || [], 'amount'),
+          pendingCount: (withdrawals.data || []).length,
+          lockedReferral: sum(locks.data || [], 'commission_amount')
+        });
+      } catch (e: any) {
+        setError(e?.message || 'Could not load exposure data.');
+      }
+    })();
+  }, []);
+
+  const fmt = (n: number) => '$' + Number(n || 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+
+  if (error) return <div className="bg-[#071738] border border-red-500/40 rounded-2xl p-6 text-red-300 text-sm">{error}</div>;
+  if (!stats) return <div className="bg-[#071738] border border-[#173b7d] rounded-2xl p-6 text-slate-300 text-sm">Loading real exposure data…</div>;
+
+  const cards = [
+    { label: 'Active Capital (user principal at work)', value: stats.activeCapital },
+    { label: 'Total Locked Balance (deposits + profit + referral)', value: stats.locked },
+    { label: 'Withdrawable Now (immediate liability)', value: stats.withdrawable },
+    { label: 'Total Profit Credited to Users', value: stats.totalProfit },
+    { label: `Pending Withdrawals (${stats.pendingCount} requests)`, value: stats.pendingWithdrawals },
+    { label: 'Locked Referral Commissions', value: stats.lockedReferral }
+  ];
+
   return (
     <div className="space-y-6">
-      
-      {/* 2 Column Exposure Cards */}
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-        
-        {/* Gold Exposure */}
-        <div className="bg-[#071738] border border-amber-400/40 rounded-2xl p-6 shadow-xl space-y-4">
-          <div className="flex justify-between items-center">
-            <div className="flex items-center space-x-2">
-              <span className="w-8 h-8 rounded-lg bg-amber-400/20 text-amber-300 flex items-center justify-center font-black text-sm">
-                Au
-              </span>
-              <div>
-                <h4 className="font-black text-white text-base">XAUUSD Spot Gold Exposure</h4>
-                <p className="text-xs text-slate-400">London &amp; NY Institutional Hedging</p>
-              </div>
-            </div>
-            <span className="px-2.5 py-1 rounded-full bg-emerald-500/20 text-emerald-400 text-xs font-bold">
-              Low Risk (1.2x)
-            </span>
-          </div>
-
-          <div className="grid grid-cols-2 gap-3 bg-[#030a1a] p-4 rounded-xl border border-[#173b7d] text-center">
-            <div>
-              <span className="text-[11px] text-slate-400 font-bold block">Open Long Volume</span>
-              <span className="text-lg font-black text-emerald-400 mt-0.5">$240,500</span>
-            </div>
-            <div>
-              <span className="text-[11px] text-slate-400 font-bold block">Open Short Hedged</span>
-              <span className="text-lg font-black text-amber-400 mt-0.5">$180,200</span>
-            </div>
-          </div>
-
-          <div className="space-y-1.5 text-xs text-slate-300">
-            <div className="flex justify-between font-bold">
-              <span>Hedge Ratio</span>
-              <span className="text-amber-400">85% Hedged (Neutral Market Risk)</span>
-            </div>
-            <div className="w-full bg-[#030a1a] rounded-full h-2 overflow-hidden border border-[#173b7d]">
-              <div className="bg-gradient-to-r from-amber-400 to-emerald-400 h-full rounded-full" style={{ width: '85%' }}></div>
-            </div>
-          </div>
-        </div>
-
-        {/* Silver Exposure */}
-        <div className="bg-[#071738] border border-cyan-400/40 rounded-2xl p-6 shadow-xl space-y-4">
-          <div className="flex justify-between items-center">
-            <div className="flex items-center space-x-2">
-              <span className="w-8 h-8 rounded-lg bg-cyan-400/20 text-cyan-300 flex items-center justify-center font-black text-sm">
-                Ag
-              </span>
-              <div>
-                <h4 className="font-black text-white text-base">XAGUSD Spot Silver Exposure</h4>
-                <p className="text-xs text-slate-400">High Volatility Swing Liquidity</p>
-              </div>
-            </div>
-            <span className="px-2.5 py-1 rounded-full bg-blue-500/20 text-blue-300 text-xs font-bold">
-              Stable Buffer
-            </span>
-          </div>
-
-          <div className="grid grid-cols-2 gap-3 bg-[#030a1a] p-4 rounded-xl border border-[#173b7d] text-center">
-            <div>
-              <span className="text-[11px] text-slate-400 font-bold block">Open Net Volume</span>
-              <span className="text-lg font-black text-cyan-400 mt-0.5">$92,300</span>
-            </div>
-            <div>
-              <span className="text-[11px] text-slate-400 font-bold block">Liquidity Depth</span>
-              <span className="text-lg font-black text-white mt-0.5">Tier 1 LPs</span>
-            </div>
-          </div>
-
-          <div className="space-y-1.5 text-xs text-slate-300">
-            <div className="flex justify-between font-bold">
-              <span>Volatility Reserve</span>
-              <span className="text-cyan-400">92% Capital Solvency</span>
-            </div>
-            <div className="w-full bg-[#030a1a] rounded-full h-2 overflow-hidden border border-[#173b7d]">
-              <div className="bg-gradient-to-r from-cyan-400 to-blue-500 h-full rounded-full" style={{ width: '92%' }}></div>
-            </div>
-          </div>
-        </div>
-
+      <div className="flex items-center gap-2 text-white font-black">
+        <BarChart3 className="w-5 h-5 text-amber-400" />
+        Platform Liability — Real Database Figures
       </div>
-
-      {/* Institutional Liquidity Providers */}
-      <div className="bg-[#071738] border border-[#173b7d] rounded-2xl p-6 shadow-xl space-y-3">
-        <h4 className="font-bold text-white text-sm flex items-center space-x-2">
-          <Globe className="w-4 h-4 text-amber-400" />
-          <span>Active Institutional Session Status</span>
-        </h4>
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs">
-          <div className="bg-[#030a1a] p-3 rounded-xl border border-[#173b7d] flex items-center justify-between">
-            <div>
-              <span className="font-bold text-white block">London Fix Session (LSE / LBMA)</span>
-              <span className="text-slate-400">Spread: 0.12 pips (Tight Institutional)</span>
-            </div>
-            <span className="w-2.5 h-2.5 rounded-full bg-emerald-400 animate-ping"></span>
+      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+        {cards.map((c) => (
+          <div key={c.label} className="bg-[#071738] border border-amber-400/30 rounded-2xl p-5 shadow-xl">
+            <span className="text-[11px] text-slate-400 font-bold block">{c.label}</span>
+            <span className="text-xl font-black text-amber-300 mt-1 block">{fmt(c.value)}</span>
           </div>
-          <div className="bg-[#030a1a] p-3 rounded-xl border border-[#173b7d] flex items-center justify-between">
-            <div>
-              <span className="font-bold text-white block">New York COMEX / NYMEX Session</span>
-              <span className="text-slate-400">Spread: 0.14 pips (Deep Order Book)</span>
-            </div>
-            <span className="w-2.5 h-2.5 rounded-full bg-emerald-400"></span>
-          </div>
-        </div>
+        ))}
       </div>
-
+      <p className="text-xs text-slate-400 flex items-center gap-2">
+        <ShieldCheck className="w-4 h-4 text-emerald-400" />
+        These numbers are computed live from user accounts. SR Investment does not publish trading-exposure figures it cannot verify.
+      </p>
     </div>
   );
 }

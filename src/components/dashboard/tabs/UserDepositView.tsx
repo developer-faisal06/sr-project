@@ -22,8 +22,7 @@ export default function UserDepositView({ user, fmt, cur, plans = [], initialPla
       const items = await fetchPaymentGateways(true);
       const activeDepositGateways = (items || []).filter(g => 
         g.enabled && 
-        g.deposit_enabled !== false &&
-        !['bkash', 'nagad', 'rocket'].includes(g.code?.toLowerCase())
+        g.deposit_enabled !== false
       );
       setGateways(activeDepositGateways);
       setMethod(prev => {
