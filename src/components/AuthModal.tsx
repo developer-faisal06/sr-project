@@ -236,7 +236,7 @@ export default function AuthModal({ isOpen, mode, recoveryMode = false, onClose,
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-    if (view === 'forgot') return handlePasswordResetRequest(e);
+    if (view === 'forgot') return handleForgotPasswordRequest(e);
     if (view === 'otp') return handleOtpVerification(e);
     if (view === 'new-password') return handleNewPassword(e);
     setLoading(true);
