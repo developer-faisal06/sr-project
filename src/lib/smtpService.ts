@@ -22,7 +22,7 @@ export const defaultEmailTriggers: Record<string, boolean> = {
 
 export const defaultEmailTemplates: Record<string, { subject: string; heading: string; body: string }> = {
   otp: {
-    subject: '[SR Investment] Your Security Verification Code: {{otp}}',
+    subject: '[SR Investment] Security Verification Code',
     heading: 'Security Verification Code',
     body: 'Your one-time security code for {{purpose}} is:'
   },

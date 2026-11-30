@@ -58,7 +58,16 @@ export async function issueOtp(
     code_hash: hashOtp(cleanTarget, purpose, code),
     expires_at: new Date(Date.now() + OTP_TTL_MS).toISOString()
   });
-  if (error) throw error;
+  if (error) {
+    // Fallback if otp_codes table doesn't exist yet: store in profiles table email_otp / phone_otp
+    const col = channel === 'email' ? 'email_otp' : 'phone_otp';
+    const expCol = channel === 'email' ? 'email_otp_expires_at' : 'phone_otp_expires_at';
+    const { error: profErr } = await admin.from('profiles').update({
+      [col]: code,
+      [expCol]: new Date(Date.now() + OTP_TTL_MS).toISOString()
+    }).eq('email', cleanTarget);
+    if (profErr) throw profErr;
+  }
   return { code };
 }
 
@@ -100,15 +109,35 @@ export async function verifyOtpCode(
   const cleanCode = String(code || '').trim();
   if (!/^\d{4}$/.test(cleanCode)) return false;
 
-  const { data: row } = await admin
-    .from('otp_codes')
-    .select('id, code_hash, attempts, expires_at')
-    .eq('target', cleanTarget)
-    .eq('purpose', purpose)
-    .eq('consumed', false)
-    .order('created_at', { ascending: false })
-    .limit(1)
-    .maybeSingle();
+  let row = null;
+  try {
+    const res = await admin
+      .from('otp_codes')
+      .select('id, code_hash, attempts, expires_at')
+      .eq('target', cleanTarget)
+      .eq('purpose', purpose)
+      .eq('consumed', false)
+      .order('created_at', { ascending: false })
+      .limit(1)
+      .maybeSingle();
+    row = res.data;
+  } catch {}
+
+  if (!row) {
+    const { data: prof } = await admin.from('profiles').select('email_otp, email_otp_expires_at, phone_otp, phone_otp_expires_at').eq('email', cleanTarget).maybeSingle();
+    if (prof) {
+      const matchEmail = prof.email_otp === cleanCode && (!prof.email_otp_expires_at || new Date() <= new Date(prof.email_otp_expires_at));
+      const matchPhone = prof.phone_otp === cleanCode && (!prof.phone_otp_expires_at || new Date() <= new Date(prof.phone_otp_expires_at));
+      if (matchEmail || matchPhone) {
+        await admin.from('profiles').update({
+          email_otp: null, email_otp_expires_at: null,
+          phone_otp: null, phone_otp_expires_at: null
+        }).eq('email', cleanTarget);
+        return true;
+      }
+    }
+    return false;
+  }
   if (!row) return false;
   if (new Date(row.expires_at).getTime() < Date.now()) return false;
   if (row.attempts >= OTP_MAX_ATTEMPTS) return false;

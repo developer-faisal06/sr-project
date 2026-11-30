@@ -9,14 +9,18 @@ export default function ProfitChart({ user, fmt }) {
   const [logs, setLogs] = useState<any[]>([]);
   React.useEffect(() => {
     if (!user?.id) return;
-    import('../../lib/supabaseClient').then(({ supabase }) =>
-      supabase.from('daily_profit_logs')
-        .select('daily_profit_amount, profit_date, credited_at')
-        .eq('user_id', user.id)
-        .order('credited_at', { ascending: true })
-        .then(({ data }) => setLogs(data || []))
-        .catch(() => setLogs([]))
-    ).catch(() => {});
+    import('../../lib/supabaseClient').then(async ({ supabase }) => {
+      if (!supabase) return;
+      try {
+        const { data } = await supabase.from('daily_profit_logs')
+          .select('daily_profit_amount, profit_date, credited_at')
+          .eq('user_id', user.id)
+          .order('credited_at', { ascending: true });
+        setLogs(data || []);
+      } catch {
+        setLogs([]);
+      }
+    }).catch(() => {});
   }, [user?.id]);
 
   const rangeDays = { '7D': 7, '30D': 30, '3M': 92, '6M': 184, '1Y': 365, 'All': 36500 }[chartRange] || 184;

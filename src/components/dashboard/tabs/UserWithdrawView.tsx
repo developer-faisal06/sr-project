@@ -34,7 +34,7 @@ export default function UserWithdrawView({ user, fmt, cur, settings = {} }) {
   const [wdOtpSent, setWdOtpSent] = useState(false);
   const [wdOtpReady, setWdOtpReady] = useState(false);
   const [wdOtpBusy, setWdOtpBusy] = useState(false);
-  const minWithdrawal = Number(settings?.min_withdrawal || 20);
+  const minWithdrawal = Number((settings as any)?.min_withdrawal || 20);
 
   const wdAuthHeaders = async () => {
     const { data } = await supabase.auth.getSession();
