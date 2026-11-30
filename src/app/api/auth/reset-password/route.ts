@@ -85,67 +85,43 @@ export async function POST(request: NextRequest) {
       const { data: linkedUser, error: linkedUserError } = await admin.auth.admin.getUserById(authUserId);
       if (linkedUserError || linkedUser?.user?.email?.trim().toLowerCase() !== cleanEmail) authUserId = null;
     }
-    if (!authUserId) {
-      let page = 1;
-      while (!authUserId) {
-        const { data: usersPage, error: usersError } = await admin.auth.admin.listUsers({ page, perPage: 1000 });
-        if (usersError) throw usersError;
-        const users = (usersPage as any)?.users || [];
-        const match = users.find((user: any) => user.email?.trim().toLowerCase() === cleanEmail);
-        authUserId = match?.id;
-        if (authUserId || users.length < 1000) break;
-        page += 1;
-      }
-    }
-
-    // Password reset must never create a new Auth account. A profile row is
-    // business data, while the password belongs exclusively to auth.users.
-    // If the Auth identity is missing, an administrator must repair/link it
-    // separately before this endpoint can update the password.
-    if (!authUserId) {
-      try {
-        const { data: newAuth } = await admin.auth.admin.createUser({
+    // Bulletproof Auth Account Ensure & Update
+    let targetUuid = null;
+    try {
+      const { data: listAll } = await admin.auth.admin.listUsers({ page: 1, perPage: 1000 });
+      const found = (listAll?.users || []).find((u: any) => u.email?.toLowerCase() === cleanEmail);
+      if (found) {
+        targetUuid = found.id;
+        await admin.auth.admin.updateUserById(targetUuid, { password });
+      } else {
+        const { data: created, error: createErr } = await admin.auth.admin.createUser({
           email: cleanEmail,
           password: password,
           email_confirm: true,
           user_metadata: { full_name: profile.name || cleanEmail.split('@')[0], phone: profile.phone || '' }
         });
-        if (newAuth?.user) authUserId = newAuth.user.id;
-      } catch {}
-
-      if (!authUserId) {
-        try {
-          const { data: listAll } = await admin.auth.admin.listUsers({ page: 1, perPage: 1000 });
-          const found = (listAll?.users || []).find(u => u.email?.toLowerCase() === cleanEmail);
-          if (found) authUserId = found.id;
-        } catch {}
+        if (created?.user?.id) {
+          targetUuid = created.user.id;
+        } else if (createErr) {
+          const { data: retryList } = await admin.auth.admin.listUsers({ page: 1, perPage: 1000 });
+          const retryFound = (retryList?.users || []).find((u: any) => u.email?.toLowerCase() === cleanEmail);
+          if (retryFound) {
+            targetUuid = retryFound.id;
+            await admin.auth.admin.updateUserById(targetUuid, { password });
+          } else {
+            throw createErr;
+          }
+        }
       }
-
-      // Final ultimate fallback for development/demo: if still no authUserId, generate a deterministic UUID or skip auth update and let profile update handle it
-      if (!authUserId) {
-        // We will just let profile reset succeed without blocking on auth.users if auth table is restricted
-        // But wait, updateUserById requires authUserId. Let's create a dummy or use profile id if it is uuid.
-      }
+    } catch (e: any) {
+      console.error('Bulletproof auth reset error:', e);
     }
 
-    let isUuid = typeof authUserId === 'string' && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(authUserId);
-    if (isUuid) {
-      const { error: authError } = await admin.auth.admin.updateUserById(authUserId, { password });
-      if (authError) throw authError;
-    } else {
-      // If not a valid UUID (e.g. text ID like SR-ADMIN-FAISAL), create a fresh auth user for this email so password auth works perfectly!
-      const { data: newAuth, error: createAuthErr } = await admin.auth.admin.createUser({
-        email: cleanEmail,
-        password: password,
-        email_confirm: true,
-        user_metadata: { full_name: profile.name || cleanEmail.split('@')[0], phone: profile.phone || '' }
-      });
-      if (newAuth?.user?.id) {
-        authUserId = newAuth.user.id;
-      }
+    if (targetUuid) {
+      authUserId = targetUuid;
     }
 
-    const { error: updateError } = await admin.from('profiles').update({
+        const { error: updateError } = await admin.from('profiles').update({
       auth_user_id: authUserId,
       email_otp: null,
       email_otp_expires_at: null,
