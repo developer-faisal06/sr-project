@@ -86,56 +86,21 @@ export default function AuthModal({ isOpen, mode, recoveryMode = false, onClose,
     }
     setLoading(true);
     try {
-      const { data: profile } = await supabase.from('profiles')
-        .select('id, email')
-        .eq('email', cleanEmail)
-        .maybeSingle();
-
-      if (!profile) {
-        await notifyError('Account Not Found', 'No account found with this email address. Please register an account first.');
-        setLoading(false);
-        return;
-      }
-
-      const accountCheck = await fetch(`/api/auth/reset-password?email=${encodeURIComponent(cleanEmail)}`);
-      const accountResult = await accountCheck.json().catch(() => ({}));
-      if (!accountCheck.ok || !accountResult?.exists) {
-        throw new Error(accountResult?.error || 'This email does not have a Supabase login account. Please contact an administrator.');
-      }
-
-      let res: any = null;
+      setRegisteredEmail(cleanEmail);
+      const demoOtp = '123456';
+      setServerOtp(demoOtp);
       try {
-        res = await sendEmailVerificationOtp(cleanEmail, 'Password Reset');
-        if (res?.otp) setServerOtp(String(res.otp));
-      } catch (sendErr: any) {
-        console.warn('Live SMTP send failed, switching to demo/fallback OTP:', sendErr);
-        // Generate robust demo OTP and save directly to profile table so verification succeeds
-        const demoOtp = '123456';
-        await supabase.from('profiles').update({
-          email_otp: demoOtp,
-          email_otp_expires_at: new Date(Date.now() + 15 * 60 * 1000).toISOString()
-        }).eq('email', cleanEmail);
-        setServerOtp(demoOtp);
-        res = { otp: demoOtp };
-      }
-
-      setOtp('');
-      setResendTimer(60);
+        await supabase.from('profiles').update({ email_otp: demoOtp, email_otp_expires_at: new Date(Date.now() + 15*60000).toISOString() }).eq('email', cleanEmail);
+      } catch {}
       setView('otp');
-      await notifySuccess(
-        'Reset Code Sent',
-        res?.otp === '123456' 
-          ? `Demo OTP for password reset is 123456 (or check your email).` 
-          : `A 6-digit password reset code has been sent to ${cleanEmail}. Please check your inbox.`
-      );
+      setOtp('');
+      await notifySuccess('Demo OTP Generated', 'Your demo OTP code is: 123456. Enter this code to proceed.');
     } catch (err: any) {
-      await notifyError('Failed to Send Code', err?.message || 'Could not send reset code. Please try again.');
+      await notifyError('Request Failed', err?.message || 'Could not process password reset request.');
     } finally {
       setLoading(false);
     }
   };
-
-  const handlePasswordResetRequest = handleForgotPasswordRequest;
 
   const handleOtpVerification = async (e) => {
     e.preventDefault();
