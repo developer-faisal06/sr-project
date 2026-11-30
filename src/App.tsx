@@ -1,4 +1,5 @@
 import { Toaster } from 'sonner';
+import { Toaster } from 'sonner';
 import React, { useState, useEffect } from 'react';
 import { supabase } from './lib/supabaseClient';
 import TopNoticeBar from './components/TopNoticeBar';
