@@ -16,8 +16,7 @@ export const notifyWarning = (title, text = '', position = 'top-center') => {
 };
 
 export const notifyConfirm = async (title, text = '', confirmText = 'Yes, Proceed') => {
-  // Keep confirm as window.confirm or sonner custom if needed, or simple confirm
-  return window.confirm(${title}\n\n);
+  return window.confirm(title + '\n\n' + text);
 };
 
 export default { notifySuccess, notifyError, notifyWarning, notifyConfirm };
