@@ -1,3 +1,4 @@
+import { toast as sonnerToast } from 'sonner';
 import Swal from 'sweetalert2';
 
 // Base customized SweetAlert with Gold & Navy Luxury styling
@@ -15,6 +16,7 @@ const DarkSwal = Swal.mixin({
 });
 
 export const notifySuccess = (title, text = '') => {
+  sonnerToast.success(title, { description: text, position: 'top-center' });
   return DarkSwal.fire({
     icon: 'success',
     title,
@@ -26,6 +28,7 @@ export const notifySuccess = (title, text = '') => {
 };
 
 export const notifyError = (title, text = '') => {
+  sonnerToast.error(title, { description: text, position: 'top-center' });
   return DarkSwal.fire({
     icon: 'error',
     title,
@@ -34,7 +37,8 @@ export const notifyError = (title, text = '') => {
   });
 };
 
-export const notifyWarning = (title, text = '') => {
+export const notifyWarning = (title, text = '', position = 'top-center') => {
+  sonnerToast.warning(title, { description: text, position: 'top-center' });
   return DarkSwal.fire({
     icon: 'warning',
     title,
