@@ -92,7 +92,7 @@ export async function POST(request: NextRequest) {
       const found = (listAll?.users || []).find((u: any) => u.email?.toLowerCase() === cleanEmail);
       if (found) {
         targetUuid = found.id;
-        await admin.auth.admin.updateUserById(targetUuid, { password });
+        await admin.auth.admin.updateUserById(targetUuid, { password, email_confirm: true });
       } else {
         const { data: created, error: createErr } = await admin.auth.admin.createUser({
           email: cleanEmail,
@@ -107,7 +107,7 @@ export async function POST(request: NextRequest) {
           const retryFound = (retryList?.users || []).find((u: any) => u.email?.toLowerCase() === cleanEmail);
           if (retryFound) {
             targetUuid = retryFound.id;
-            await admin.auth.admin.updateUserById(targetUuid, { password });
+            await admin.auth.admin.updateUserById(targetUuid, { password, email_confirm: true });
           } else {
             throw createErr;
           }
