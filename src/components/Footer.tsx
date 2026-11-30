@@ -61,7 +61,7 @@ export default function Footer({ onNavigate }: any) {
 
         <div className="text-[11px] text-slate-400 text-center flex items-center justify-center space-x-1">
           <ShieldCheck className="w-3.5 h-3.5 text-amber-400" />
-          <span>&copy; {new Date().getFullYear()} SR Investment Group. All rights reserved.</span>
+          <span>&copy; 2024 SR Investment Group. All rights reserved.</span>
         </div>
 
       </div>
