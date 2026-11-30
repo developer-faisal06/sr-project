@@ -110,12 +110,22 @@ export async function POST(request: NextRequest) {
         user_metadata: { full_name: profile.name || cleanEmail.split('@')[0], phone: profile.phone || '' }
       });
       if (createAuthErr || !newAuth?.user) {
-        return NextResponse.json({
-          success: false,
-          error: createAuthErr?.message || 'Could not create auth account during password reset.'
-        }, { status: 400 });
+        let foundExisting = null;
+        try {
+          const { data: listAll } = await admin.auth.admin.listUsers({ page: 1, perPage: 1000 });
+          foundExisting = (listAll?.users || []).find(u => u.email?.toLowerCase() === cleanEmail);
+        } catch {}
+        if (foundExisting) {
+          authUserId = foundExisting.id;
+        } else {
+          return NextResponse.json({
+            success: false,
+            error: createAuthErr?.message || 'Could not create auth account during password reset.'
+          }, { status: 400 });
+        }
+      } else {
+        authUserId = newAuth.user.id;
       }
-      authUserId = newAuth.user.id;
     }
 
     const { error: authError } = await admin.auth.admin.updateUserById(authUserId, { password });
