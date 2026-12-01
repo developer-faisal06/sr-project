@@ -1807,8 +1807,8 @@ export async function verifyPasswordResetOtp(email, otp) {
 export async function updateUserPasswordInDatabase(email, newPassword, otp) {
   const cleanEmail = String(email || '').trim().toLowerCase();
   const cleanOtp = String(otp || '').trim();
-  if (!cleanEmail || !newPassword || !/^\d{6}$/.test(cleanOtp)) {
-    throw new Error('Email, 6-digit OTP, and password are required');
+  if (!cleanEmail || !newPassword || !/^\d{4}$/.test(cleanOtp)) {
+    throw new Error('Email, 4-digit OTP, and password are required');
   }
 
   const response = await fetch('/api/auth/reset-password', {

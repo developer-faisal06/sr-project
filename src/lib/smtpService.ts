@@ -204,7 +204,7 @@ export async function sendOtpEmail(to: string, otp: string, purpose = 'Verificat
   }
 
   const tpl = templates.otp || defaultEmailTemplates.otp;
-  const vars = { otp, purpose, email: to, expiry_minutes: 15 };
+  const vars = { otp, purpose, email: to, expiry_minutes: 10 };
   const subject = renderTemplate(tpl.subject, vars);
   const heading = renderTemplate(tpl.heading, vars);
   const bodyText = renderTemplate(tpl.body, vars);
@@ -217,7 +217,7 @@ export async function sendOtpEmail(to: string, otp: string, purpose = 'Verificat
       <div class="otp-code">${otp}</div>
     </div>
     <p style="font-size: 12px; color: #94a3b8;">
-      ⏳ This security code is valid for <strong>15 minutes</strong>. If you did not request this code, please contact support immediately.
+      ⏳ This security code is valid for <strong>10 minutes</strong>. If you did not request this code, please contact support immediately.
     </p>
   `;
   return sendEmail({ to, subject, html });

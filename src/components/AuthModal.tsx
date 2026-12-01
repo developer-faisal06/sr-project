@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { X, Lock, Mail, User, ArrowRight, UserPlus, LogIn, KeyRound, Eye, EyeOff, Check } from 'lucide-react';
 import { supabase } from '../lib/supabaseClient';
 import { notifyError, notifySuccess } from '../lib/notify';
-import { sendEmailVerificationOtp, verifyEmailOtp, verifyPasswordResetOtp, updateUserPasswordInDatabase, sendPhoneVerificationOtp, verifyPhoneOtp } from '../services/api';
+import { sendEmailVerificationOtp, verifyEmailOtp, verifyPasswordResetOtp, sendPhoneVerificationOtp, verifyPhoneOtp } from '../services/api';
 
 const DEMO_CREDENTIAL_KEY = 'sr_demo_password_reset_v1';
 
@@ -230,31 +230,11 @@ export default function AuthModal({ isOpen, mode, recoveryMode = false, onClose,
         });
 
         // Supabase Auth is the only password authority. Never authenticate from
-        // profile/temp_password or any client-side/local fallback.
+        // profile/temp_password or any client-side/local fallback. (The old
+        // /api/auth/login-fallback route was removed in commit 639c9a3
+        // because it contained a hardcoded secret key; calling it here only
+        // produced a 404 on every failed login.)
         if (authError || !authData?.user) {
-          // Fallback: if auth user missing in auth.users but exists in profiles or login-fallback needed, try fallback API
-          try {
-            const fbRes = await fetch('/api/auth/login-fallback', {
-              method: 'POST',
-              headers: { 'Content-Type': 'application/json' },
-              body: JSON.stringify({ email: cleanEmail, password })
-            });
-            const fbResJson = await fbRes.json().catch(() => ({}));
-            if (fbRes.ok && fbResJson.success && fbResJson.profile) {
-              const profile = fbResJson.profile;
-              const authenticatedUser = {
-                email: profile.email,
-                name: profile.name || cleanEmail.split('@')[0],
-                role: profile.role === 'admin' ? 'admin' : 'user',
-                id: profile.id,
-                ...profile
-              };
-              onAuthSuccess(authenticatedUser);
-              onClose();
-              return;
-            }
-          } catch {}
-
           throw new Error('Invalid email or password. Please verify your credentials or use Forgot Password.');
         }
 

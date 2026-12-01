@@ -59,14 +59,13 @@ export async function issueOtp(
     expires_at: new Date(Date.now() + OTP_TTL_MS).toISOString()
   });
   if (error) {
-    // Fallback if otp_codes table doesn't exist yet: store in profiles table email_otp / phone_otp
-    const col = channel === 'email' ? 'email_otp' : 'phone_otp';
-    const expCol = channel === 'email' ? 'email_otp_expires_at' : 'phone_otp_expires_at';
-    const { error: profErr } = await admin.from('profiles').update({
-      [col]: code,
-      [expCol]: new Date(Date.now() + OTP_TTL_MS).toISOString()
-    }).eq('email', cleanTarget);
-    if (profErr) throw profErr;
+    // No plaintext fallback: the legacy profiles.email_otp / phone_otp
+    // columns were dropped by migration 20261201010000_otp_rebuild, and
+    // verifyOtpPeek never checked them — a code stored there could be
+    // emailed successfully yet NEVER verify, silently trapping users in
+    // the forgot-password flow. Fail loudly instead so a missing
+    // otp_codes table (migration not applied) surfaces as a send error.
+    throw error;
   }
   return { code };
 }
@@ -123,21 +122,10 @@ export async function verifyOtpCode(
     row = res.data;
   } catch {}
 
-  if (!row) {
-    const { data: prof } = await admin.from('profiles').select('email_otp, email_otp_expires_at, phone_otp, phone_otp_expires_at').eq('email', cleanTarget).maybeSingle();
-    if (prof) {
-      const matchEmail = prof.email_otp === cleanCode && (!prof.email_otp_expires_at || new Date() <= new Date(prof.email_otp_expires_at));
-      const matchPhone = prof.phone_otp === cleanCode && (!prof.phone_otp_expires_at || new Date() <= new Date(prof.phone_otp_expires_at));
-      if (matchEmail || matchPhone) {
-        await admin.from('profiles').update({
-          email_otp: null, email_otp_expires_at: null,
-          phone_otp: null, phone_otp_expires_at: null
-        }).eq('email', cleanTarget);
-        return true;
-      }
-    }
-    return false;
-  }
+  // otp_codes is the ONLY code store (the plaintext profiles fallback was
+  // removed: it ignored `purpose`, so e.g. a phone code could satisfy an
+  // email password_reset check, and its columns no longer exist after
+  // migration 20261201010000_otp_rebuild).
   if (!row) return false;
   if (new Date(row.expires_at).getTime() < Date.now()) return false;
   if (row.attempts >= OTP_MAX_ATTEMPTS) return false;
