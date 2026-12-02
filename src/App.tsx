@@ -940,7 +940,11 @@ export default function App({ initialSettings }: any = {}) {
       <Toaster richColors position="top-center" theme="dark" closeButton />
       <InAppPromptHost />
       <MainNavigation activePage={activePage} isLoggedIn={isLoggedIn} userRole={userRole} user={authUser || userData} onNavigate={nav} onOpenAuth={(m) => setAuthModal({ isOpen: true, mode: m })} onLogout={onLogout} logoUrl={settingsReady ? (settings?.site_logo_url || '') : null} />
-      {showTopNotice && settingsReady && <TopNoticeBar settings={settings} />}
+      {showTopNotice && settingsReady && (
+        <div className={isUserDashboard ? 'lg:pl-72' : undefined}>
+          <TopNoticeBar settings={settings} />
+        </div>
+      )}
       <main>
         {activePage === 'home' && (
           <>
@@ -1082,7 +1086,9 @@ export default function App({ initialSettings }: any = {}) {
         )}
       </main>
 
-      {!isUserDashboard && <Footer onNavigate={nav} logoUrl={settingsReady ? (settings?.site_logo_url || '') : null} />}
+      <div className={(isUserDashboard || isAdminDashboard) ? 'lg:pl-72' : undefined}>
+        <Footer onNavigate={nav} logoUrl={settingsReady ? (settings?.site_logo_url || '') : null} />
+      </div>
       <AiChatWidget enabled={settings.ai_chatbot_enabled !== false} user={authUser} settings={settings} />
 
       <AuthModal

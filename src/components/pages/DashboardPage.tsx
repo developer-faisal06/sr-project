@@ -379,7 +379,7 @@ export default function DashboardPage({
   return (
     <div className="min-h-screen lg:pl-72 bg-[#030917] text-slate-100 flex font-sans antialiased selection:bg-amber-400 selection:text-slate-950">
 
-      <div className="flex-1 flex flex-col min-w-0 overflow-x-hidden">
+      <div className="flex-1 flex flex-col min-w-0 overflow-x-clip">
         <Header 
           user={user} logoUrl={settingsReady === false ? null : ((settings as any)?.site_logo_url || '')}
           onBackHome={onBackHome}

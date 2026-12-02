@@ -11,31 +11,12 @@ export default function Header({
   logoUrl
 }) {
   const [dropdown, setDropdown] = useState(false);
-  const [showHead, setShowHead] = useState(true);
-  const [lastY, setLastY] = useState(0);
-
-  React.useEffect(() => {
-    const onScroll = () => {
-      const curY = window.scrollY;
-      if (curY < 30) {
-        setShowHead(true);
-      } else if (curY > lastY && curY > 60) {
-        setShowHead(false);
-        setDropdown(false);
-      } else if (curY < lastY) {
-        setShowHead(true);
-      }
-      setLastY(curY);
-    };
-    window.addEventListener('scroll', onScroll, { passive: true });
-    return () => window.removeEventListener('scroll', onScroll);
-  }, [lastY]);
   const initials = (user.name || 'User').split(/\s+/).map((part) => part.replace(/[^A-Za-z]/g, '')).filter(Boolean).slice(0, 2).map((part) => part[0]).join('').toUpperCase();
   const avatarUrl = user.avatar_url || user.avatarUrl;
 
   return (
     <div className="sticky top-2 sm:top-3 z-40 px-2 sm:px-4 lg:px-6 w-full">
-      <header className={`clay-card px-4 sm:px-6 py-2.5 sm:py-3 flex flex-nowrap items-center justify-between gap-2 min-h-14 min-w-0 transition-transform duration-300 ease-in-out border border-cyan-500/20 ${showHead ? 'translate-y-0' : '-translate-y-28'}`}>
+      <header className="clay-card px-4 sm:px-6 py-2.5 sm:py-3 flex flex-nowrap items-center justify-between gap-2 min-h-14 min-w-0 border border-cyan-500/20">
         <div className="flex items-center gap-2 min-w-0">
           {logoUrl === null
             ? <span className="block h-9 w-[104px] shrink-0" aria-hidden="true" />
