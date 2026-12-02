@@ -1,6 +1,6 @@
 import React, { useEffect, useState, useMemo } from 'react';
 import { 
-  Bell, CheckCheck, RefreshCw, ArrowUpRight, Clock, Shield, CreditCard, DollarSign, Users, Headphones, Sparkles, Inbox
+  Bell, CheckCheck, RefreshCw, Clock, Shield, CreditCard, DollarSign, Users, Headphones, Sparkles, Inbox
 } from 'lucide-react';
 import { fetchNotifications, markNotificationRead, markAllNotificationsRead, markNotificationSeen, markBroadcastsRead, withBroadcastReadState } from '../../../services/api';
 import { supabase } from '../../../lib/supabaseClient';
@@ -102,16 +102,6 @@ export default function UserNotificationsView({ user, onNavigateTab, onWithdraw,
   const openDetail = (item) => {
     setSelected(item);
     if (!item.is_read) handleMarkAsRead(item.id);
-  };
-
-  const handleActionClick = (notification) => {
-    handleMarkAsRead(notification.id);
-    const cat = (notification.category || notification.related_type || '').toUpperCase();
-    if (cat === 'DEPOSIT') { if (onDeposit) onDeposit(); else if (onNavigateTab) onNavigateTab('deposit'); }
-    else if (cat === 'WITHDRAWAL') { if (onWithdraw) onWithdraw(); else if (onNavigateTab) onNavigateTab('withdraw'); }
-    else if (cat === 'INVESTMENT') { if (onNavigateTab) onNavigateTab('investments'); }
-    else if (cat === 'REFERRAL') { if (onNavigateTab) onNavigateTab('referral'); }
-    else if (cat === 'SUPPORT' || cat === 'TICKET') { if (onNavigateTab) onNavigateTab('support'); }
   };
 
   const filtered = useMemo(() => {
@@ -232,11 +222,6 @@ export default function UserNotificationsView({ user, onNavigateTab, onWithdraw,
                     </div>
                   </div>
                   <div className="flex items-center gap-2 self-end sm:self-center shrink-0">
-                    {item.related_type && (
-                      <button type="button" onClick={(e) => { e.stopPropagation(); handleActionClick(item); }} className="px-3 py-1.5 rounded-xl bg-amber-400 text-slate-950 font-black text-xs hover:brightness-110 transition flex items-center gap-1 shadow">
-                        <span>View</span><ArrowUpRight className="w-3.5 h-3.5" />
-                      </button>
-                    )}
                     {isUnread && (
                       <button type="button" onClick={(e) => { e.stopPropagation(); handleMarkAsRead(item.id); }} className="px-3 py-1.5 rounded-xl bg-[#030c1f] border border-[#173870] hover:border-amber-400 text-slate-300 hover:text-white text-xs font-bold transition flex items-center gap-1" title="Mark as read">
                         <CheckCheck className="w-3.5 h-3.5 text-emerald-400" /><span>Read</span>
@@ -253,7 +238,6 @@ export default function UserNotificationsView({ user, onNavigateTab, onWithdraw,
         <NotificationDetailModal
           item={selected}
           onClose={() => setSelected(null)}
-          onAction={(item) => handleActionClick(item)}
         />
       )}
     </div>

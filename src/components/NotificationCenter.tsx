@@ -157,13 +157,18 @@ export default function NotificationCenter({ userId, isAdmin = false, onNavigate
               </button>
             ))}
           </div>
+          {!isAdmin && onOpenNotificationsTab && (
+            <button type='button' onClick={() => { setOpen(false); onOpenNotificationsTab(); }} className='w-full py-2.5 text-center text-xs font-black text-amber-300 bg-[#0c265e]/70 hover:bg-[#0c265e] border-t border-[#173a78] cursor-pointer'>
+              View All
+            </button>
+          )}
           </div>
         </>, document.body)}
       {selected && (
         <NotificationDetailModal
           item={selected}
           onClose={() => setSelected(null)}
-          onAction={(item: any) => { if (item.related_type && onNavigate) onNavigate(item.related_type, item.related_id); }}
+          onAction={isAdmin ? (item: any) => { if (item.related_type && onNavigate) onNavigate(item.related_type, item.related_id); } : undefined}
         />
       )}
     </div>

@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Bot, X, Send, Bell, BellOff, Check, CheckCheck, Headset, Sparkles } from 'lucide-react';
+import { Bot, X, Send, Bell, BellOff, Check, CheckCheck, Headset, Sparkles, Loader2 } from 'lucide-react';
 import { notifyError } from '../lib/notify';
 import { createLiveConversation, fetchLiveMessages, fetchUserLiveConversation, getLiveGuestToken, linkGuestConversationToUser, markConversationSeen, saveLiveMessage, requestLiveAi, updateMessageStatus } from '../services/api';
 
@@ -116,33 +116,46 @@ export default function AiChatWidget({ enabled = true, user, settings = {} }) {
     const text = message.trim();
     if (!text || busy) return;
     setBusy(true);
+    // Optimistic send: the user's bubble appears instantly with a
+    // "Sending…" caption — nobody waits on the network to see their
+    // own message. The save runs in the background and the temp
+    // bubble is swapped for the saved row when it lands.
+    const tempId = `temp-${Date.now()}`;
+    setMessages((previous) => [...previous, { id: tempId, role: 'user', text, sender_type: 'USER', message_status: 'SENDING', pending: true }]);
+    setMessage('');
+    stickRef.current = true;
+    let saved = null;
     try {
       const id = await ensureConversation();
-      const saved = await saveLiveMessage({ conversation_id: id, guest_token: user ? null : getLiveGuestToken(), sender_type: 'USER', sender_id: user?.id || null, content: text, message_status: 'SENT' });
-      setMessages((previous) => [...previous, { ...saved, role: 'user', text, message_status: 'SENT' }]); setMessage('');
-      // Ask the AI — carefully. The support server saves its reply to
-      // the database BEFORE responding, and its responses are
-      // intermittently dropped on the way back (measured live).
-      // Blindly re-asking made the bot generate — and save — a
-      // second, third and fourth reply to ONE user message. So after
-      // a failed attempt, first check the conversation for a reply
-      // the server already saved; only ask again when none exists.
-      // The reply is rendered from the database via loadMessages,
-      // never appended locally, so it can only ever appear once.
+      saved = await saveLiveMessage({ conversation_id: id, guest_token: user ? null : getLiveGuestToken(), sender_type: 'USER', sender_id: user?.id || null, content: text, message_status: 'SENT' });
+      if (saved?.id) knownIds.current.add(saved.id);
+      setMessages((previous) => previous.map((item) => item.id === tempId ? { ...saved, role: 'user', text } : item));
+      // Ask the AI. The support server keeps its own model chain
+      // now, so one call normally answers — and it saves its reply
+      // to the database BEFORE responding, while responses are
+      // still intermittently dropped on the way back. If the call
+      // fails, check the conversation for the reply the server
+      // already saved before asking once more (blindly re-asking
+      // used to pile up duplicate replies). The reply is rendered
+      // from the database via loadMessages, never appended locally,
+      // so it can only ever appear once.
       const since = saved?.created_at ? new Date(saved.created_at).getTime() - 2000 : Date.now() - 5000;
+      const replySaved = async () => {
+        try {
+          const rows = await fetchLiveMessages(id);
+          return rows.some((row) => row.sender_type === 'AI' && row.provider !== 'fallback' && new Date(row.created_at).getTime() >= since);
+        } catch { return false; }
+      };
       let answered = false;
       let handoff = false;
-      for (let attempt = 0; attempt < 3 && !answered; attempt += 1) {
+      for (let attempt = 0; attempt < 2 && !answered; attempt += 1) {
         try {
           const ai = await requestLiveAi({ conversationId: id, message: text, userId: user?.id || null });
           if (ai) { answered = true; handoff = !!ai?.handoff_requested; }
         } catch { /* the reply may still have been saved — checked below */ }
         if (!answered) {
-          if (attempt < 2) await new Promise((resolve) => setTimeout(resolve, 1200 * (attempt + 1)));
-          try {
-            const rows = await fetchLiveMessages(id);
-            answered = rows.some((row) => row.sender_type === 'AI' && row.provider !== 'fallback' && new Date(row.created_at).getTime() >= since);
-          } catch { /* keep trying */ }
+          await new Promise((resolve) => setTimeout(resolve, 400));
+          answered = await replySaved();
         }
       }
       if (answered) {
@@ -155,7 +168,13 @@ export default function AiChatWidget({ enabled = true, user, settings = {} }) {
         if (savedFallback?.id) knownIds.current.add(savedFallback.id);
         setMessages((previous) => [...previous, { ...savedFallback, role: 'assistant', text: fallback }]);
       }
-    } catch (error) { notifyError('Live Support Unavailable', error?.message || 'Your message could not be saved.'); }
+    } catch (error) {
+      // The save itself failed: take the optimistic bubble back out
+      // and hand the user their text back so they can retry.
+      setMessages((previous) => previous.filter((item) => item.id !== tempId));
+      if (!saved) setMessage(text);
+      notifyError('Live Support Unavailable', error?.message || 'Your message could not be saved.');
+    }
     finally { setBusy(false); }
   };
 
@@ -172,8 +191,8 @@ export default function AiChatWidget({ enabled = true, user, settings = {} }) {
             <div className="flex items-center gap-2"><div className="relative w-9 h-9 rounded-full bg-[var(--support-accent)] text-slate-950 flex items-center justify-center shrink-0">{(settings as any).support_logo_url || (settings as any).support_agent_avatar_url || (settings as any).support_ai_avatar_url ? <img src={(settings as any).support_logo_url || (settings as any).support_agent_avatar_url || (settings as any).support_ai_avatar_url} alt="Support" className="w-full h-full object-cover rounded-full" /> : <Bot className="w-5 h-5" />}<span className="absolute -bottom-0.5 -right-0.5 w-3 h-3 rounded-full bg-emerald-400 ring-2 ring-[#0e3b91] animate-pulse" /></div><div><p className="text-sm font-black text-white">{(settings as any).live_support_label || 'Live Support'}</p><p className="text-[10px] text-emerald-300 flex items-center gap-1"><span className="inline-block w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />Online · conversation saved</p></div></div>
             <div className="flex items-center gap-2"><button type="button" onClick={toggleSound} title="Toggle notification sound" className="text-slate-300 hover:text-white">{sound ? <Bell className="w-4 h-4" /> : <BellOff className="w-4 h-4" />}</button><button onClick={() => setOpen(false)} className="text-slate-300 hover:text-white"><X className="w-5 h-5" /></button></div>
           </div>
-          <div ref={messageListRef} onScroll={(event) => { const list = event.currentTarget; const near = list.scrollHeight - list.scrollTop - list.clientHeight < 80; stickRef.current = near; if (near) setShowNewMessage(false); }} className="relative flex-1 overflow-y-auto p-3 space-y-3 bg-gradient-to-b from-[#081c42] to-[#050f27]">{showNewMessage && <button type="button" onClick={() => { setShowNewMessage(false); stickRef.current = true; scrollToBottom(true); }} className="sticky top-1 z-10 mx-auto block rounded-full bg-amber-400 px-3 py-1 text-[10px] font-black text-slate-950 shadow-lg">↓ New message</button>}{messages.length === 0 && <p className="text-center text-xs text-slate-400 py-10">Ask anything about SR Investment.</p>}{messages.map((item, index) => <div key={item.id || index} className={`flex gap-2 items-end ${item.role === 'user' ? 'justify-end' : 'justify-start'}`}>{item.role !== 'user' && <div className="w-6 h-6 rounded-full bg-[var(--support-accent)] text-slate-950 flex items-center justify-center shrink-0 overflow-hidden">{(settings as any).support_ai_avatar_url ? <img src={(settings as any).support_ai_avatar_url} alt="" className="w-full h-full object-cover" /> : item.sender_type === 'AGENT' ? <Headset className="w-3.5 h-3.5" /> : <Sparkles className="w-3.5 h-3.5" />}</div>}<div className={`max-w-[85%] min-w-0 break-words rounded-2xl px-3 py-2 text-xs leading-relaxed shadow ${item.role === 'user' ? 'bg-gradient-to-br from-amber-300 to-amber-500 text-slate-950 shadow-amber-500/10' : 'bg-gradient-to-br from-[#16336d] to-[var(--support-agent)] text-slate-100 border border-white/5'}`}>{item.quoted_content && <div className="mb-2 rounded-lg border-l-2 border-amber-300/70 bg-black/15 px-2 py-1.5 text-[10px] leading-snug opacity-80"><span className="block font-black text-amber-200">Replying to your message</span><span className="block truncate">“{item.quoted_content}”</span></div>}{item.role === 'user' && (item.message_status === 'DELIVERED' || item.message_status === 'SEEN' ? <CheckCheck className="inline-block w-3.5 h-3.5 mr-1 align-[-3px] text-emerald-700" /> : <Check className="inline-block w-3.5 h-3.5 mr-1 align-[-3px] text-slate-700" />)}{item.text}{item.role !== 'user' && (item.sender_type === 'AGENT' || item.sender_type === 'AI') && <div className="mt-1 text-[9px] font-semibold tracking-wide text-slate-400">{item.sender_type === 'AGENT' ? 'Agent Support' : 'AI Support'}</div>}</div>{item.role === 'user' && <div className="w-6 h-6 rounded-full bg-[#173a78] text-amber-300 flex items-center justify-center shrink-0 text-[10px] font-black">{(user?.name || 'Guest').trim().charAt(0).toUpperCase()}</div>}</div>)}{busy && <div className="flex gap-2 justify-start items-end"><div className="w-6 h-6 rounded-full bg-[var(--support-accent)] text-slate-950 flex items-center justify-center shrink-0"><Sparkles className="w-3.5 h-3.5" /></div><div className="bg-gradient-to-br from-[#16336d] to-[var(--support-agent)] border border-white/5 rounded-2xl px-3 py-2.5 flex items-center gap-1.5"><span className="w-1.5 h-1.5 rounded-full bg-slate-300 animate-bounce" style={{ animationDelay: '0ms' }} /><span className="w-1.5 h-1.5 rounded-full bg-slate-300 animate-bounce" style={{ animationDelay: '150ms' }} /><span className="w-1.5 h-1.5 rounded-full bg-slate-300 animate-bounce" style={{ animationDelay: '300ms' }} /><span className="ml-1 text-[10px] text-slate-400">Support is typing…</span></div></div>}</div>
-          <form onSubmit={send} className="p-3 border-t border-[#173b7d] flex gap-2"><input value={(message ?? '')} onChange={(e) => setMessage(e.target.value)} disabled={busy} placeholder={busy ? 'Saving...' : 'Ask Live Support...'} className="flex-1 min-w-0 px-3 py-2.5 min-h-[44px] rounded-xl bg-[#030c1f] border border-[#173a78] text-white text-base sm:text-sm" /><button disabled={busy} className="w-11 h-11 shrink-0 rounded-xl bg-amber-400 text-slate-950 flex items-center justify-center"><Send className="w-4 h-4" /></button></form>
+          <div ref={messageListRef} onScroll={(event) => { const list = event.currentTarget; const near = list.scrollHeight - list.scrollTop - list.clientHeight < 80; stickRef.current = near; if (near) setShowNewMessage(false); }} className="relative flex-1 overflow-y-auto p-3 space-y-3 bg-gradient-to-b from-[#081c42] to-[#050f27]">{showNewMessage && <button type="button" onClick={() => { setShowNewMessage(false); stickRef.current = true; scrollToBottom(true); }} className="sticky top-1 z-10 mx-auto block rounded-full bg-amber-400 px-3 py-1 text-[10px] font-black text-slate-950 shadow-lg">↓ New message</button>}{messages.length === 0 && <p className="text-center text-xs text-slate-400 py-10">Ask anything about SR Investment.</p>}{messages.map((item, index) => <div key={item.id || index} className={`flex gap-2 items-end ${item.role === 'user' ? 'justify-end' : 'justify-start'}`}>{item.role !== 'user' && <div className="w-6 h-6 rounded-full bg-[var(--support-accent)] text-slate-950 flex items-center justify-center shrink-0 overflow-hidden">{(settings as any).support_ai_avatar_url ? <img src={(settings as any).support_ai_avatar_url} alt="" className="w-full h-full object-cover" /> : item.sender_type === 'AGENT' ? <Headset className="w-3.5 h-3.5" /> : <Sparkles className="w-3.5 h-3.5" />}</div>}<div className={`max-w-[85%] min-w-0 break-words rounded-2xl px-3 py-2 text-xs leading-relaxed shadow ${item.role === 'user' ? 'bg-gradient-to-br from-amber-300 to-amber-500 text-slate-950 shadow-amber-500/10' : 'bg-gradient-to-br from-[#16336d] to-[var(--support-agent)] text-slate-100 border border-white/5'}`}>{item.quoted_content && <div className="mb-2 rounded-lg border-l-2 border-amber-300/70 bg-black/15 px-2 py-1.5 text-[10px] leading-snug opacity-80"><span className="block font-black text-amber-200">Replying to your message</span><span className="block truncate">“{item.quoted_content}”</span></div>}{item.role === 'user' && !item.pending && (item.message_status === 'DELIVERED' || item.message_status === 'SEEN' ? <CheckCheck className="inline-block w-3.5 h-3.5 mr-1 align-[-3px] text-emerald-700" /> : <Check className="inline-block w-3.5 h-3.5 mr-1 align-[-3px] text-slate-700" />)}{item.text}{item.role === 'user' && item.pending && <span className="mt-1 flex items-center gap-1 text-[9px] font-bold tracking-wide text-slate-700"><Loader2 className="w-2.5 h-2.5 animate-spin" />Sending…</span>}{item.role !== 'user' && (item.sender_type === 'AGENT' || item.sender_type === 'AI') && <div className="mt-1 text-[9px] font-semibold tracking-wide text-slate-400">{item.sender_type === 'AGENT' ? 'Agent Support' : 'AI Support'}</div>}</div>{item.role === 'user' && <div className="w-6 h-6 rounded-full bg-[#173a78] text-amber-300 flex items-center justify-center shrink-0 text-[10px] font-black">{(user?.name || 'Guest').trim().charAt(0).toUpperCase()}</div>}</div>)}{busy && <div className="flex gap-2 justify-start items-end"><div className="w-6 h-6 rounded-full bg-[var(--support-accent)] text-slate-950 flex items-center justify-center shrink-0"><Sparkles className="w-3.5 h-3.5" /></div><div className="bg-gradient-to-br from-[#16336d] to-[var(--support-agent)] border border-white/5 rounded-2xl px-3 py-2.5 flex items-center gap-1.5"><span className="w-1.5 h-1.5 rounded-full bg-slate-300 animate-bounce" style={{ animationDelay: '0ms' }} /><span className="w-1.5 h-1.5 rounded-full bg-slate-300 animate-bounce" style={{ animationDelay: '150ms' }} /><span className="w-1.5 h-1.5 rounded-full bg-slate-300 animate-bounce" style={{ animationDelay: '300ms' }} /><span className="ml-1 text-[10px] text-slate-400">Support is typing…</span></div></div>}</div>
+          <form onSubmit={send} className="p-3 border-t border-[#173b7d] flex gap-2"><input value={(message ?? '')} onChange={(e) => setMessage(e.target.value)} placeholder="Ask Live Support..." className="flex-1 min-w-0 px-3 py-2.5 min-h-[44px] rounded-xl bg-[#030c1f] border border-[#173a78] text-white text-base sm:text-sm" /><button disabled={busy} className="w-11 h-11 shrink-0 rounded-xl bg-amber-400 text-slate-950 flex items-center justify-center"><Send className="w-4 h-4" /></button></form>
         </div>
       )}
       <button type="button" onClick={toggleOpen} className="group relative w-12 h-12 sm:w-14 sm:h-14 rounded-full pointer-events-auto text-slate-950 shadow-2xl flex items-center justify-center hover:scale-105 active:scale-95 transition" style={{ background: `linear-gradient(135deg, ${(settings as any).support_accent_color || '#fbbf24'}, #f97316)` }} aria-label="Open Live Support">{!open && (settings as any).support_button_animation !== 'none' && <span className="absolute inset-0 rounded-full bg-white/25 animate-ping [animation-duration:2.2s]" />}<span className="relative">{open ? <X className="w-6 h-6" /> : <Headset className="w-6 h-6" />}</span>{!open && <span className="hidden sm:block absolute right-full mr-3 whitespace-nowrap rounded-full bg-[#07193d] border border-amber-400/40 px-3 py-1.5 text-xs font-bold text-white shadow-xl opacity-0 translate-x-1 group-hover:opacity-100 group-hover:translate-x-0 transition pointer-events-none">Chat with us</span>}{unread > 0 && <span className="absolute -right-1 -top-1 min-w-5 h-5 px-1 rounded-full bg-rose-600 text-white text-[10px] font-black flex items-center justify-center border-2 border-[#071738] animate-bounce">{unread > 9 ? '9+' : unread}</span>}</button>
