@@ -239,7 +239,7 @@ export default function LockManagement({ users = [], settings = {}, onSaveSettin
   const inputCls = 'w-full p-2.5 rounded-lg bg-[#071738] border border-[#173b7d] text-white outline-none focus:border-amber-400 text-base sm:text-xs';
 
   return (
-    <div className='bg-[#071738] border border-[#173b7d] rounded-2xl p-4 sm:p-5 shadow-xl space-y-4 text-xs'>
+    <div className='bg-[#071738] border border-[#173b7d] rounded-2xl p-3.5 sm:p-5 shadow-xl space-y-4 text-xs w-full min-w-0 overflow-hidden'>
       {/* Header + summary */}
       <div className='flex flex-wrap items-center justify-between gap-3'>
         <div>
@@ -258,22 +258,22 @@ export default function LockManagement({ users = [], settings = {}, onSaveSettin
         </div>
       </div>
       <div className='grid grid-cols-3 gap-2 sm:gap-3'>
-        <div className='rounded-xl bg-[#030a1a] border border-[#173b7d] px-3 py-2.5'>
-          <p className='text-[10px] font-bold text-slate-400 uppercase tracking-wide'>Active locks</p>
-          <p className='text-base sm:text-lg font-black text-white'>{activeLocks.length}</p>
+        <div className='rounded-xl bg-[#030a1a] border border-[#173b7d] px-2.5 sm:px-3 py-2.5 min-w-0'>
+          <p className='text-[9px] sm:text-[10px] font-bold text-slate-400 uppercase tracking-wide truncate'>Active locks</p>
+          <p className='text-sm sm:text-lg font-black text-white truncate'>{activeLocks.length}</p>
         </div>
-        <div className='rounded-xl bg-[#030a1a] border border-[#173b7d] px-3 py-2.5'>
-          <p className='text-[10px] font-bold text-slate-400 uppercase tracking-wide'>Total locked</p>
-          <p className='text-base sm:text-lg font-black text-amber-300'>{money(totalLocked)}</p>
+        <div className='rounded-xl bg-[#030a1a] border border-[#173b7d] px-2.5 sm:px-3 py-2.5 min-w-0'>
+          <p className='text-[9px] sm:text-[10px] font-bold text-slate-400 uppercase tracking-wide truncate'>Total locked</p>
+          <p className='text-sm sm:text-lg font-black text-amber-300 truncate'>{money(totalLocked)}</p>
         </div>
-        <div className='rounded-xl bg-[#030a1a] border border-[#173b7d] px-3 py-2.5'>
-          <p className='text-[10px] font-bold text-slate-400 uppercase tracking-wide'>Next unlock</p>
-          <p className='text-base sm:text-lg font-black text-cyan-300'>{nextUnlock ? fmtDate(nextUnlock) : '—'}</p>
+        <div className='rounded-xl bg-[#030a1a] border border-[#173b7d] px-2.5 sm:px-3 py-2.5 min-w-0'>
+          <p className='text-[9px] sm:text-[10px] font-bold text-slate-400 uppercase tracking-wide truncate'>Next unlock</p>
+          <p className='text-sm sm:text-lg font-black text-cyan-300 truncate'>{nextUnlock ? fmtDate(nextUnlock) : '—'}</p>
         </div>
       </div>
 
       {/* Lock policy */}
-      <section className='rounded-2xl border border-amber-400/40 bg-[#030a1a] p-4 space-y-3'>
+      <section className='rounded-2xl border border-amber-400/40 bg-[#030a1a] p-3.5 sm:p-4 space-y-3 min-w-0'>
         <div className='flex flex-wrap items-center justify-between gap-2'>
           <h4 className='flex items-center gap-2 text-sm font-black text-amber-300'>
             <Clock className='w-4 h-4' /> Working-Day Lock Policy
@@ -281,12 +281,12 @@ export default function LockManagement({ users = [], settings = {}, onSaveSettin
           <span className='px-2.5 py-0.5 rounded text-[10px] font-black uppercase bg-emerald-400/15 text-emerald-300 border border-emerald-400/30'>Live in database</span>
         </div>
         <form onSubmit={handleSaveLockPolicy} className='space-y-3'>
-          <div className='grid grid-cols-2 gap-3'>
-            <div className='space-y-1'>
+          <div className='grid grid-cols-1 min-[480px]:grid-cols-2 gap-3'>
+            <div className='space-y-1 min-w-0'>
               <label className='text-[11px] font-bold text-slate-300 block'>Deposit &amp; profit lock (working days)</label>
               <input type='number' min='0' value={(depositLockDays ?? '')} onChange={(e) => setDepositLockDays(Number(e.target.value))} className={inputCls} required />
             </div>
-            <div className='space-y-1'>
+            <div className='space-y-1 min-w-0'>
               <label className='text-[11px] font-bold text-slate-300 block'>Referral commission lock (working days)</label>
               <input type='number' min='0' value={(referralLockDays ?? '')} onChange={(e) => setReferralLockDays(Number(e.target.value))} className={inputCls} required />
             </div>
@@ -296,8 +296,8 @@ export default function LockManagement({ users = [], settings = {}, onSaveSettin
             Working days are <b className='text-slate-200'>Sunday–Thursday</b>. Weekend is <b className='text-slate-200'>Friday &amp; Saturday</b>, and the day-offs you set below are also skipped — for both daily profit and lock counting. A lock set for N working days unlocks exactly after N working days.
           </p>
           <div className='flex flex-col sm:flex-row sm:items-center gap-3 pt-1'>
-            <label className='flex items-center gap-2 text-[11px] font-bold text-slate-200 cursor-pointer flex-1'>
-              <input type='checkbox' checked={lockPolicyEnabled} onChange={(e) => setLockPolicyEnabled(e.target.checked)} className='rounded accent-amber-400 w-4 h-4 shrink-0' />
+            <label className='flex items-start sm:items-center gap-2 text-[11px] font-bold text-slate-200 cursor-pointer flex-1 min-w-0'>
+              <input type='checkbox' checked={lockPolicyEnabled} onChange={(e) => setLockPolicyEnabled(e.target.checked)} className='rounded accent-amber-400 w-4 h-4 shrink-0 mt-0.5 sm:mt-0' />
               <span>Automatic release when a lock matures (runs nightly). Turn off to release everything manually.</span>
             </label>
             <button type='submit' disabled={savingPolicy} className='px-4 py-2.5 rounded-xl bg-gradient-to-r from-amber-400 to-yellow-400 text-slate-950 font-black shadow-lg hover:brightness-110 transition flex items-center justify-center gap-1.5 cursor-pointer whitespace-nowrap w-full sm:w-auto min-h-[44px]'>
@@ -308,15 +308,15 @@ export default function LockManagement({ users = [], settings = {}, onSaveSettin
       </section>
 
       {/* Day-off calendar */}
-      <section className='rounded-2xl border border-cyan-500/30 bg-[#030a1a] p-4 space-y-4'>
+      <section className='rounded-2xl border border-cyan-500/30 bg-[#030a1a] p-3.5 sm:p-4 space-y-4 min-w-0'>
         <h4 className='flex items-center gap-2 text-sm font-black text-cyan-300'>
           <CalendarDays className='w-4 h-4' /> Day-Off Calendar (Holidays)
         </h4>
         <p className='text-[11px] text-slate-400 -mt-2'>Tap dates on the calendar to select <b className='text-slate-200'>multiple day-offs</b>, give them a title, then save — those exact dates become non-working days for profit and lock counting, straight from the database.</p>
 
-        <div className='grid md:grid-cols-[1fr_260px] gap-4'>
+        <div className='grid md:grid-cols-[minmax(0,1fr)_260px] gap-4'>
           {/* Calendar */}
-          <div className='rounded-xl bg-[#071738] border border-[#173b7d] p-3'>
+          <div className='rounded-xl bg-[#071738] border border-[#173b7d] p-2.5 sm:p-3 min-w-0 w-full'>
             <div className='flex items-center justify-between mb-2'>
               <button type='button' onClick={() => moveMonth(-1)} className='p-2 rounded-lg border border-[#173b7d] text-slate-300 hover:bg-slate-800 cursor-pointer' aria-label='Previous month'><ChevronLeft className='w-4 h-4' /></button>
               <p className='text-sm font-black text-white'>{MONTHS[calCursor.m]} {calCursor.y}</p>
@@ -338,7 +338,7 @@ export default function LockManagement({ users = [], settings = {}, onSaveSettin
                     key={dateStr}
                     type='button'
                     onClick={() => toggleDate(dateStr)}
-                    className={`relative rounded-lg py-2 text-[11px] font-bold transition cursor-pointer min-h-[38px] ${
+                    className={`relative rounded-lg py-1.5 sm:py-2 px-0 text-[11px] font-bold transition cursor-pointer min-h-[34px] sm:min-h-[38px] w-full ${
                       selected ? 'bg-cyan-400 text-slate-950' :
                       holiday ? 'bg-amber-400/90 text-slate-950' :
                       weekend || weeklyOff ? 'bg-slate-800/70 text-slate-500' :
@@ -360,7 +360,7 @@ export default function LockManagement({ users = [], settings = {}, onSaveSettin
           </div>
 
           {/* Selection + save */}
-          <div className='space-y-3'>
+          <div className='space-y-3 min-w-0 w-full'>
             <div>
               <label className='text-[11px] font-bold text-slate-300 block mb-1'>Selected dates ({selectedDates.size})</label>
               <div className='flex flex-wrap gap-1.5 min-h-[34px] rounded-lg bg-[#071738] border border-[#173b7d] p-2'>
@@ -458,7 +458,7 @@ export default function LockManagement({ users = [], settings = {}, onSaveSettin
             const userName = users.find((user) => user.id === lock.user_id)?.name || lock.user_id;
             const due = !closed && lock.unlock_date && lock.unlock_date <= today;
             return (
-              <div key={lock.id} className='rounded-xl bg-[#030a1a] border border-[#173b7d] p-3.5 space-y-2.5'>
+              <div key={lock.id} className='rounded-xl bg-[#030a1a] border border-[#173b7d] p-3.5 space-y-2.5 min-w-0 w-full'>
                 <div className='flex items-start justify-between gap-2'>
                   <div className='min-w-0'>
                     <p className='text-[13px] font-black text-white truncate'>{userName}</p>

@@ -38,6 +38,7 @@ const adminSections = [
       ['home', 'Home', Home],
       ['dashboard', 'Admin Panel', Shield],
       ['withdrawals', 'Withdrawals Queue', Clock],
+      ['notice', 'Notice Bar', Megaphone],
       ['locks', 'Lock & Release Management', Shield],
       ['deposits', 'Deposit Review Queue', CreditCard],
       ['profit-logs', 'Daily Profit Logs', TrendingUp]
@@ -51,7 +52,6 @@ const adminSections = [
       ['kyc-review', 'KYC Review', ShieldCheck],
       ['referral', 'Referral Network', Users],
       ['payments', 'Payment & QR Gateway', Wallet],
-      ['notice', 'Notice Bar', Megaphone],
       ['config', 'System Configuration', Settings]
     ]
   },
