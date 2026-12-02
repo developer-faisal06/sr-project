@@ -130,8 +130,9 @@ export default function AiChatWidget({ enabled = true, user, settings = {} }) {
         }
       } catch {
         const fallback = 'Your message was saved. Live Support is temporarily unavailable; please stay in this conversation for a response.';
-        await saveLiveMessage({ conversation_id: id, guest_token: user ? null : getLiveGuestToken(), sender_type: 'AI', content: fallback, provider: 'fallback', model: 'offline' });
-        setMessages((previous) => [...previous, { role: 'assistant', text: fallback }]);
+        const savedFallback = await saveLiveMessage({ conversation_id: id, guest_token: user ? null : getLiveGuestToken(), sender_type: 'AI', content: fallback, provider: 'fallback', model: 'offline' });
+        if (savedFallback?.id) knownIds.current.add(savedFallback.id);
+        setMessages((previous) => [...previous, { ...savedFallback, role: 'assistant', text: fallback }]);
       }
     } catch (error) { notifyError('Live Support Unavailable', error?.message || 'Your message could not be saved.'); }
     finally { setBusy(false); }
