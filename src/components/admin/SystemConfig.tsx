@@ -198,30 +198,40 @@ export default function SystemConfig({ settings = defaultSettings, onSaveSetting
     }
   }, [settings]);
 
-  const commitSection = (sectionName: string, payload: any) => {
-    onSaveSettings({
-      min_deposit: minDeposit,
-      session_duration_days: sessionDays,
-      base_currency: baseCurrency,
-      exchange_rates: rates,
-      supported_currencies: Object.keys(rates),
-      currency_converter_enabled: true,
-      smtp_config: smtp,
-      sms_intl_config: smsIntl,
-      email_triggers_config: emailTriggers,
-      email_templates: emailTemplates,
-      email_provider: 'smtp',
-      email_host: smtp.host,
-      email_port: smtp.port,
-      email_from_name: smtp.fromName,
-      email_from_email: smtp.fromEmail || smtp.user,
-      email_provider_secret_name: smtp.pass,
-      sms_provider: smsIntl.provider,
-      sms_sender_id: smsIntl.senderId,
-      sms_provider_secret_name: smsIntl.apiKey + ':' + smsIntl.apiSecret,
-      ...toggles,
-      ...payload
-    });
+  const commitSection = async (sectionName: string, payload: any) => {
+    // The success notice may only appear AFTER the database write resolves.
+    // The previous version fired onSaveSettings without awaiting it and
+    // showed "Saved!" unconditionally — so a rejected write (for example an
+    // older cached app version whose save the tightened database rules now
+    // refuse) looked exactly like a successful save while nothing persisted.
+    try {
+      await onSaveSettings({
+        min_deposit: minDeposit,
+        session_duration_days: sessionDays,
+        base_currency: baseCurrency,
+        exchange_rates: rates,
+        supported_currencies: Object.keys(rates),
+        currency_converter_enabled: true,
+        smtp_config: smtp,
+        sms_intl_config: smsIntl,
+        email_triggers_config: emailTriggers,
+        email_templates: emailTemplates,
+        email_provider: 'smtp',
+        email_host: smtp.host,
+        email_port: smtp.port,
+        email_from_name: smtp.fromName,
+        email_from_email: smtp.fromEmail || smtp.user,
+        email_provider_secret_name: smtp.pass,
+        sms_provider: smsIntl.provider,
+        sms_sender_id: smsIntl.senderId,
+        sms_provider_secret_name: smsIntl.apiKey + ':' + smsIntl.apiSecret,
+        ...toggles,
+        ...payload
+      });
+    } catch (e: any) {
+      notifyError('Save failed', (e?.message || 'The settings could not be saved to the database.') + ' Nothing was changed — please try again.');
+      return;
+    }
     setSaved(true);
     notifySuccess('Saved!', String(sectionName) + ' updated successfully in database.');
     setTimeout(() => setSaved(false), 2000);
