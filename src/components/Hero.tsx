@@ -82,12 +82,12 @@ export default function Hero({ onOpenAuth, onWatchVideo, onRegisterSuccess, onEx
           <div className="lg:col-span-5 flex flex-col items-center justify-center gap-3.5 w-full">
             {isLoggedIn ? (
               <div className="w-full max-w-md mx-auto">
-                <div className="bg-gradient-to-r from-amber-500 via-yellow-400 to-amber-500 text-slate-950 px-6 py-3.5 rounded-t-3xl font-black text-sm flex items-center justify-between shadow-lg">
+                <div className="bg-gradient-to-r from-amber-500 via-yellow-400 to-amber-500 text-slate-950 px-6 py-3.5 rounded-t-3xl font-black text-sm flex flex-wrap items-center justify-between gap-2 shadow-lg">
                   <div className="flex items-center space-x-2">
                     <Award className="w-4 h-4 fill-slate-950" />
                     <span className="uppercase tracking-wider">VIP Investor Portal</span>
                   </div>
-                  <span className="bg-slate-950/20 text-slate-950 text-[10px] font-black px-2.5 py-0.5 rounded-full">
+                  <span className="bg-slate-950/20 text-slate-950 text-[10px] font-black px-2.5 py-0.5 rounded-full whitespace-nowrap shrink-0">
                     SESSION ACTIVE
                   </span>
                 </div>

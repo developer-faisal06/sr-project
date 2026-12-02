@@ -52,15 +52,18 @@ export default function ReferralNetwork({ users, settings, onSaveSettings }) {
           <h3 className="font-black text-white text-lg">Referral Network Manager</h3>
           <p className="text-[10px] text-slate-400">Admin control over multi-level referral commission & user earnings.</p>
         </div>
-        <div className="bg-[#030a1a] p-3 rounded-xl border border-[#173b7d] flex flex-col gap-2">
+      </div>
+
+      <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 w-full">
+        <div className="bg-[#030a1a] p-3 rounded-xl border border-[#173b7d] flex flex-col gap-2 min-w-0">
           <span className="font-bold text-amber-400 text-[10px]">Total Registered</span>
           <span className="text-xl font-black text-white">{totalReferrals}</span>
         </div>
-        <div className="bg-[#030a1a] p-3 rounded-xl border border-[#173b7d] flex flex-col gap-2">
+        <div className="bg-[#030a1a] p-3 rounded-xl border border-[#173b7d] flex flex-col gap-2 min-w-0">
           <span className="font-bold text-emerald-400 text-[10px]">Total Referral Earned</span>
           <span className="text-xl font-black text-emerald-400">$ {totalReferralEarnings}</span>
         </div>
-        <div className="bg-[#030a1a] p-3 rounded-xl border border-[#173b7d] flex flex-col gap-2">
+        <div className="bg-[#030a1a] p-3 rounded-xl border border-[#173b7d] flex flex-col gap-2 min-w-0 col-span-2 sm:col-span-1">
           <span className="font-bold text-rose-400 text-[10px]">Available for Withdraw</span>
           <span className="text-xl font-black text-rose-400">$ {totalReferralAvailable}</span>
         </div>

@@ -2,7 +2,7 @@ import React, { useEffect, useState, useCallback } from 'react';
 import { MessagesSquare, Send, RefreshCw, User as UserIcon, Bot, Headset, CircleDot } from 'lucide-react';
 
 function initials(name = 'User') {
-  return name.split(/\s+/).filter(Boolean).slice(0, 2).map((part) => part[0]).join('').toUpperCase() || 'U';
+  return name.split(/\s+/).map((part) => part.replace(/[^A-Za-z]/g, '')).filter(Boolean).slice(0, 2).map((part) => part[0]).join('').toUpperCase() || 'U';
 }
 
 function Avatar({ name, src, className = 'w-8 h-8' }) {
@@ -110,13 +110,13 @@ export default function SupportMessages({ initialConversationId = null, onConver
 
   return (
     <div className="bg-[#071738] border border-[#173b7d] rounded-2xl p-5 shadow-xl space-y-4">
-      <div className="flex items-center justify-between pb-3 border-b border-[#173b7d]">
-        <div className="flex items-center gap-2">
-          <MessagesSquare className="w-5 h-5 text-amber-400" />
+      <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-[#173b7d]">
+        <div className="flex flex-wrap items-center gap-2 min-w-0">
+          <MessagesSquare className="w-5 h-5 text-amber-400 shrink-0" />
           <h3 className="font-black text-white text-sm">Support Messages</h3>
-          <span className="px-2 py-0.5 rounded-full bg-[#030c1f] text-slate-400 text-[10px] font-bold">{conversations.length} conversations</span>
+          <span className="px-2 py-0.5 rounded-full bg-[#030c1f] text-slate-400 text-[10px] font-bold whitespace-nowrap shrink-0">{conversations.length} conversations</span>
         </div>
-        <button onClick={loadConversations} className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#030c1f] border border-[#173b7d] text-slate-300 text-[11px] font-bold hover:text-white">
+        <button onClick={loadConversations} className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#030c1f] border border-[#173b7d] text-slate-300 text-[11px] font-bold hover:text-white whitespace-nowrap shrink-0">
           <RefreshCw className="w-3.5 h-3.5" /> Refresh
         </button>
       </div>
@@ -132,9 +132,9 @@ export default function SupportMessages({ initialConversationId = null, onConver
               <div className="flex items-center gap-2">
                 <Avatar name={conv.display_name} src={conv.display_avatar_url} className="w-8 h-8" />
                 <div className="min-w-0 flex-1">
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="text-xs font-bold text-white truncate">{conv.display_name}</span><span className="px-1.5 py-0.5 rounded text-[8px] font-black bg-slate-700 text-slate-200">{conv.visitor_type === 'LOGGED_USER' || conv.user_id ? 'LOGGED USER' : 'GUEST'}</span>{conv.unread_for_admin > 0 && <span className="px-1.5 py-0.5 rounded-full bg-rose-600 text-white text-[9px] font-black">{conv.unread_for_admin} NEW</span>}
-                    <span className={`px-1.5 py-0.5 rounded-full text-[9px] font-black border ${STATUS_STYLES[conv.status] || STATUS_STYLES.OPEN}`}>{conv.status}</span>
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <span className="text-xs font-bold text-white truncate">{conv.display_name}</span><span className="px-1.5 py-0.5 rounded text-[8px] font-black bg-slate-700 text-slate-200 whitespace-nowrap shrink-0">{conv.visitor_type === 'LOGGED_USER' || conv.user_id ? 'LOGGED USER' : 'GUEST'}</span>{conv.unread_for_admin > 0 && <span className="px-1.5 py-0.5 rounded-full bg-rose-600 text-white text-[9px] font-black whitespace-nowrap shrink-0">{conv.unread_for_admin} NEW</span>}
+                    <span className={`px-1.5 py-0.5 rounded-full text-[9px] font-black border whitespace-nowrap shrink-0 ${STATUS_STYLES[conv.status] || STATUS_STYLES.OPEN}`}>{conv.status}</span>
                   </div>
                   <p className="text-[10px] text-amber-300 truncate">ID: {conv.user_id || (conv.guest_token ? `GUEST-${String(conv.guest_token).slice(0, 8)}` : 'N/A')}</p>
                 </div>

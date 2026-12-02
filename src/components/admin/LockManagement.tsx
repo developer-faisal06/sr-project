@@ -255,7 +255,7 @@ export default function LockManagement({ users = [], settings = {}, onSaveSettin
           ))}
         </div>
         <form onSubmit={saveSettings} className='grid grid-cols-1 md:grid-cols-2 gap-3 border-t border-slate-800 pt-3'>
-          <textarea placeholder='Global notice text' value={(settingsForm as any).global_notice_text} onChange={(e) => updateSetting('global_notice_text', e.target.value)} className='w-full p-2.5 rounded-lg bg-[#071738] border border-[#173b7d] text-white outline-none focus:border-amber-400 md:col-span-2 text-base sm:text-xs' rows={2} />
+          <textarea placeholder='Global notice text' value={(settingsForm as any).global_notice_text} onChange={(e) => updateSetting('global_notice_text', e.target.value)} className='w-full p-2.5 rounded-lg bg-[#071738] border border-[#173b7d] text-white outline-none focus:border-amber-400 md:col-span-2 text-base sm:text-xs leading-normal' rows={2} />
           <select value={(settingsForm as any).global_notice_style} onChange={(e) => updateSetting('global_notice_style', e.target.value)} className='w-full p-2.5 rounded-lg bg-[#071738] border border-[#173b7d] text-white outline-none focus:border-amber-400 text-base sm:text-xs'>
             <option value='info'>Info</option>
             <option value='warning'>Warning</option>
@@ -266,8 +266,8 @@ export default function LockManagement({ users = [], settings = {}, onSaveSettin
           <label className='w-full p-2.5 rounded-lg bg-[#071738] border border-[#173b7d] text-white flex items-center gap-2 cursor-pointer'>
             <input type='checkbox' checked={(settingsForm as any).global_notice_visible} onChange={(e) => updateSetting('global_notice_visible', e.target.checked)} /> Show global notice
           </label>
-          <textarea placeholder='Withdrawal warning text' value={(settingsForm as any).withdraw_warning_text} onChange={(e) => updateSetting('withdraw_warning_text', e.target.value)} className='w-full p-2.5 rounded-lg bg-[#071738] border border-[#173b7d] text-white outline-none focus:border-amber-400 text-base sm:text-xs' rows={2} />
-          <textarea placeholder='Investment warning text' value={(settingsForm as any).invest_warning_text} onChange={(e) => updateSetting('invest_warning_text', e.target.value)} className='w-full p-2.5 rounded-lg bg-[#071738] border border-[#173b7d] text-white outline-none focus:border-amber-400 text-base sm:text-xs' rows={2} />
+          <textarea placeholder='Withdrawal warning text' value={(settingsForm as any).withdraw_warning_text} onChange={(e) => updateSetting('withdraw_warning_text', e.target.value)} className='w-full p-2.5 rounded-lg bg-[#071738] border border-[#173b7d] text-white outline-none focus:border-amber-400 text-base sm:text-xs leading-normal' rows={2} />
+          <textarea placeholder='Investment warning text' value={(settingsForm as any).invest_warning_text} onChange={(e) => updateSetting('invest_warning_text', e.target.value)} className='w-full p-2.5 rounded-lg bg-[#071738] border border-[#173b7d] text-white outline-none focus:border-amber-400 text-base sm:text-xs leading-normal' rows={2} />
           <button className='md:col-span-2 rounded-lg bg-emerald-500 py-2 font-black text-white flex items-center justify-center gap-1 cursor-pointer hover:bg-emerald-400 transition'>
             <Save className='w-3.5 h-3.5' />Save Notice &amp; Warning Settings
           </button>

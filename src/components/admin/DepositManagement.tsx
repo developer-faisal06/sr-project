@@ -46,10 +46,16 @@ export default function DepositManagement() {
     return { icon: Monitor, label: str || 'Desktop / Web Browser', color: 'text-cyan-400', bg: 'bg-cyan-950/40 border-cyan-500/30' };
   };
 
+  const loadedOnce = React.useRef(false);
   const load = async () => {
-    setLoading(true);
+    // Only the very first load shows the full-page spinner. Realtime sync
+    // events fire load() on every orders/transactions change; blanking the
+    // table back to "Loading deposits..." on each one made the queue look
+    // permanently stuck on loading.
+    if (!loadedOnce.current) setLoading(true);
     try {
       setOrders(await fetchInvestmentOrdersForAdmin());
+      loadedOnce.current = true;
     } catch (error) {
       notifyError('Deposit Load Failed', error?.message || 'Could not load deposit orders.');
     } finally {

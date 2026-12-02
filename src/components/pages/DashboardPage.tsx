@@ -364,7 +364,7 @@ export default function DashboardPage({
           onOpenSupport={() => setActiveTab('support')}
         />
 
-        <main className="p-4 sm:p-6 lg:p-7 space-y-6 max-w-[1600px] w-full mx-auto">
+        <main className="p-4 sm:p-6 lg:p-7 pb-24 lg:pb-0 space-y-6 max-w-[1600px] w-full mx-auto">
           {activeTab === 'dashboard' && (
             <>
               <HeroBanner 

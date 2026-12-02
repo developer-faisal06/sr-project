@@ -120,7 +120,7 @@ export default function KycManagement() {
         </div>
       </div>
 
-      <div className="flex items-center gap-1.5 overflow-x-auto pb-1 scrollbar-none border-b border-[#173b7d]/60 pb-3">
+      <div className="flex flex-wrap items-center gap-1.5 border-b border-[#173b7d]/60 pb-3">
         {['ALL', 'SUBMITTED', 'UNDER_REVIEW', 'APPROVED', 'REJECTED'].map((st) => (
           <button
             key={st}

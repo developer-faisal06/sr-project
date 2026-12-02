@@ -124,8 +124,8 @@ export default function PaymentGatewayManager({ gateways = [], onSaveGateway }) 
       <div className="grid grid-cols-1 xl:grid-cols-2 gap-4">
         {gateways.map((gateway) => (
           <section key={gateway.code} className={`rounded-2xl border p-4 transition ${gateway.enabled ? 'border-emerald-400/40 bg-[#061d2d]' : 'border-[#173b7d] bg-[#030a1a]'}`}>
-            <div className="flex items-start justify-between gap-3">
-              <div className="flex items-start gap-3">
+            <div className="flex flex-wrap items-start justify-between gap-3">
+              <div className="flex items-start gap-3 min-w-0 flex-1">
                 {gateway.qr_code_url ? (
                   <img src={gateway.qr_code_url} alt={`${gateway.name} QR`} className="w-10 h-10 rounded-lg border border-[#173b7d] object-contain bg-white shrink-0" />
                 ) : (
@@ -147,10 +147,10 @@ export default function PaymentGatewayManager({ gateways = [], onSaveGateway }) 
                       </span>
                     )}
                   </div>
-                  <p className="text-[10px] text-slate-300 mt-1 truncate max-w-[220px] font-mono">{gateway.account_identifier || 'Setup required'}</p>
+                  <p className="text-[10px] text-slate-300 mt-1 truncate max-w-full font-mono">{gateway.account_identifier || 'Setup required'}</p>
                 </div>
               </div>
-              <div className="flex items-center gap-2 shrink-0">
+              <div className="flex items-center gap-2 shrink-0 ml-auto">
                 <span className={`text-[10px] font-black ${gateway.enabled ? 'text-emerald-400' : 'text-slate-500'}`}>{gateway.enabled ? 'ON' : 'OFF'}</span>
                 <button type="button" onClick={() => toggleGateway(gateway)} disabled={savingCode === gateway.code} className={`relative w-12 h-6 rounded-full transition ${gateway.enabled ? 'bg-emerald-500' : 'bg-slate-700'} disabled:opacity-50`} aria-label={`Toggle ${gateway.name}`}>
                   <span className={`absolute top-1 w-4 h-4 rounded-full bg-white transition ${gateway.enabled ? 'left-7' : 'left-1'}`} />

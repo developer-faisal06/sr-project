@@ -61,7 +61,7 @@ export default function NoticeManager({ settings, onSaveSettings }) {
           <input type="text" required value={(text ?? '')} onChange={(e) => setText(e.target.value)} className="w-full p-2 rounded bg-[#030a1a] border border-[#173b7d] text-white text-base sm:text-xs" />
         </div>
 
-        <div className="grid grid-cols-2 gap-2">
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
           <div>
             <label className="font-bold text-slate-300 block mb-1">Badge Tag</label>
             <input type="text" required value={(badge ?? '')} onChange={(e) => setBadge(e.target.value.toUpperCase())} className="w-full p-2 rounded bg-[#030a1a] border border-[#173b7d] text-white font-mono text-base sm:text-xs" />

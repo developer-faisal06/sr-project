@@ -76,4 +76,6 @@
   .sr-table-wrap table { min-width: 36rem; }
   .sr-table-wrap th, .sr-table-wrap td { white-space: nowrap; }
   .sr-table-wrap td.sr-wrap-cell, .sr-table-wrap th.sr-wrap-cell { white-space: normal; }
+  .sr-table-wrap th, .sr-table-wrap td { padding: 0.5rem 0.6rem; font-size: 11px; }
+  .sr-table-wrap td[colspan] { white-space: normal; }
 }

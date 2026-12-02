@@ -217,7 +217,7 @@ export default function SystemConfig({ settings = defaultSettings, onSaveSetting
               {siteLogoUrl ? <img src={siteLogoUrl} alt='Site logo' className='max-w-full max-h-full object-contain' /> : <span className='text-[9px] text-slate-500 font-bold text-center px-1'>NO LOGO</span>}
             </div>
             <div className='flex-1 min-w-[200px] space-y-2'>
-              <input value={siteLogoUrl?.startsWith('data:') ? '' : (siteLogoUrl || '')} onChange={(e) => setSiteLogoUrl(e.target.value)} placeholder='Logo image URL (or upload below)' className='w-full p-2 rounded bg-[#071738] border border-[#173b7d] text-white text-base sm:text-xs' />
+              <input value={siteLogoUrl?.startsWith('data:') ? '' : (siteLogoUrl || '')} onChange={(e) => setSiteLogoUrl(e.target.value)} placeholder='Logo image URL (or upload)' className='w-full p-2 rounded bg-[#071738] border border-[#173b7d] text-white text-base sm:text-xs' />
               <div className='flex flex-wrap gap-2'>
                 <label className='px-3 py-2 rounded-lg bg-cyan-600 hover:bg-cyan-500 text-white font-bold text-[11px] cursor-pointer'>Upload Logo<input type='file' accept='image/*' className='hidden' onChange={(e) => { const file = e.target.files?.[0]; if (!file || !file.type.startsWith('image/')) return; if (file.size > 1024 * 1024) { notifyWarning('Logo Too Large', 'Please choose an image under 1 MB.'); return; } const reader = new FileReader(); reader.onload = () => setSiteLogoUrl(String(reader.result || '')); reader.readAsDataURL(file); }} /></label>
                 {siteLogoUrl && <button type='button' onClick={() => setSiteLogoUrl('')} className='px-3 py-2 rounded-lg bg-rose-500/20 text-rose-300 font-bold text-[11px] cursor-pointer'>Remove</button>}

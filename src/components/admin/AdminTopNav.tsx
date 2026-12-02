@@ -13,6 +13,7 @@ import { updateProfileRecord } from '../../services/api';
 
 const tabLabels = {
   withdrawals: 'Withdrawals Queue',
+  'profit-logs': 'Daily Profit Logs',
   locks: 'Lock Management',
   deposits: 'Deposit Review Queue',
   plans: 'Plan Management',
@@ -53,7 +54,7 @@ export default function AdminTopNav({
   const currentTabName = tabLabels[activeTab] || 'Overview';
   const adminName = currentUser?.name || adminProfileForm.name;
   const adminEmail = currentUser?.email || adminProfileForm.email;
-  const initials = adminName.split(' ').map(n => n[0]).join('').slice(0, 2).toUpperCase() || 'FA';
+  const initials = adminName.split(/\s+/).map((n) => n.replace(/[^A-Za-z]/g, '')).filter(Boolean).map((n) => n[0]).join('').slice(0, 2).toUpperCase() || 'FA';
   const avatarUrl = currentUser?.avatar_url || currentUser?.avatarUrl;
 
   const handleClearCache = () => {
@@ -139,7 +140,7 @@ export default function AdminTopNav({
           </button>
           
           <ChevronRight className='w-4 h-4 text-slate-500' />
-          <span className='text-slate-400 hidden sm:inline'>Admin Portal</span>
+          <span className='text-slate-400 truncate min-w-0'>Admin Portal</span>
           <ChevronRight className='w-4 h-4 text-slate-500' />
           
           <Badge variant='outline' className='border-cyan-400/40 bg-cyan-500/10 text-cyan-300 font-bold px-2.5 py-0.5 rounded-lg text-[11px] truncate max-w-[38vw] sm:max-w-none'>
@@ -189,7 +190,7 @@ export default function AdminTopNav({
             </div>
 
             {userDropdown && (
-              <div className='absolute right-0 mt-2 w-64 bg-[#051330] border border-[#173870] rounded-2xl p-2.5 z-50 text-xs shadow-2xl animate-fade-in divide-y divide-slate-800'>
+              <div className='fixed inset-x-3 top-24 sm:absolute sm:inset-x-auto sm:right-0 sm:top-full sm:mt-2 sm:w-64 bg-[#051330] border border-[#173870] rounded-2xl p-2.5 z-50 text-xs shadow-2xl animate-fade-in divide-y divide-slate-800'>
                 <div className='px-3 py-2.5 text-left'>
                   <p className='font-black text-white text-sm'>{adminName}</p>
                   <p className='text-[11px] text-slate-400 font-mono truncate'>{adminEmail}</p>

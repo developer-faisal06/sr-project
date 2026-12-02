@@ -30,7 +30,7 @@ export default function DashboardPreviewCard({ onWithdraw, onReinvest, userData 
           <div className="flex items-center space-x-3 min-w-0">
             <div className="w-11 h-11 shrink-0 rounded-full bg-gradient-to-tr from-blue-600 to-indigo-700 flex items-center justify-center text-white shadow-md">
               <span className="font-extrabold text-sm">
-                {(user.name || 'MR').split(' ').map((n: string) => n[0]).join('').slice(0, 2).toUpperCase()}
+                {(user.name || 'MR').split(/\s+/).map((n: string) => n.replace(/[^A-Za-z]/g, '')).filter(Boolean).map((n: string) => n[0]).join('').slice(0, 2).toUpperCase()}
               </span>
             </div>
             <div>

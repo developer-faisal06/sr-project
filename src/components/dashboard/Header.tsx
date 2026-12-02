@@ -30,7 +30,7 @@ export default function Header({
     window.addEventListener('scroll', onScroll, { passive: true });
     return () => window.removeEventListener('scroll', onScroll);
   }, [lastY]);
-  const initials = (user.name || 'User').split(/\s+/).filter(Boolean).slice(0, 2).map((part) => part[0]).join('').toUpperCase();
+  const initials = (user.name || 'User').split(/\s+/).map((part) => part.replace(/[^A-Za-z]/g, '')).filter(Boolean).slice(0, 2).map((part) => part[0]).join('').toUpperCase();
   const avatarUrl = user.avatar_url || user.avatarUrl;
 
   return (
