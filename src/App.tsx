@@ -22,7 +22,7 @@ import AdminDashboard from './components/admin/AdminDashboard';
 import UserDepositView from './components/dashboard/tabs/UserDepositView';
 import AiChatWidget from './components/AiChatWidget';
 import { notifySuccess, notifyWarning, notifyConfirm, notifyError } from './lib/notify';
-import { defaultSettings, defaultPlans, fetchSystemSettings, saveSystemSettings, fetchPlans, savePlan, deletePlan, updateUserRole, fetchAdminUsers, createProfileRecord, updateProfileRecord, deleteProfileRecord, fetchPaymentGateways, updatePaymentGateway, updatePlatformSettings, updateUserStatus, fetchWithdrawalsForAdmin, reviewWithdrawal, subscribeToPlatformRealtime, fetchHolidays, dispatchApprovalEmail, captureReferralFromUrl } from './services/api';
+import { defaultSettings, defaultPlans, loadCachedSettings, cacheSettings, fetchSystemSettings, saveSystemSettings, fetchPlans, savePlan, deletePlan, updateUserRole, fetchAdminUsers, createProfileRecord, updateProfileRecord, deleteProfileRecord, fetchPaymentGateways, updatePaymentGateway, updatePlatformSettings, updateUserStatus, fetchWithdrawalsForAdmin, reviewWithdrawal, subscribeToPlatformRealtime, fetchHolidays, dispatchApprovalEmail, captureReferralFromUrl } from './services/api';
 import MainNavigation from './components/MainNavigation';
 import { InAppPromptHost } from './components/InAppPrompt';
 
@@ -84,7 +84,11 @@ export default function App() {
   const [pendingInvestmentPlan, setPendingInvestmentPlan] = useState(null);
   const [withdrawOpen, setWithdrawOpen] = useState(false);
 
-  const [settings, setSettings] = useState(defaultSettings);
+  const [settings, setSettings] = useState(() => loadCachedSettings() || defaultSettings);
+  // False only on a first-ever visit until the database settings arrive — while
+  // false, the logo slot stays empty and the notice bar stays hidden so the
+  // built-in defaults never flash on screen before the real values load.
+  const [settingsReady, setSettingsReady] = useState(() => !!loadCachedSettings());
   const [plans, setPlans] = useState(defaultPlans);
   const [users, setUsers] = useState(loadStoredUsers);
   const [gateways, setGateways] = useState([]);
@@ -163,7 +167,7 @@ export default function App() {
 
   useEffect(() => {
     (async () => {
-      setSettings(await fetchSystemSettings());
+      try { const s = await fetchSystemSettings(); setSettings(s); cacheSettings(s); } catch {} finally { setSettingsReady(true); }
       setPlans(await fetchPlans());
       fetchHolidays().catch(() => {});
       try {
@@ -264,7 +268,7 @@ export default function App() {
           } catch (e) {}
           return;
         }
-        setSettings((prev) => ({ ...prev, ...payload }));
+        setSettings((prev) => { const next = { ...prev, ...payload }; cacheSettings(next); return next; });
       },
       onPlansChange: async () => {
         try { setPlans(await fetchPlans()); } catch {}
@@ -498,6 +502,7 @@ export default function App() {
     const m = { ...settings, ...u };
     const saved = await updatePlatformSettings(m);
     setSettings(saved || m);
+    cacheSettings(saved || m);
     notifySuccess('Saved!', 'Platform settings updated in database.');
   };
 
@@ -852,6 +857,7 @@ export default function App() {
     withdrawals,
     plans,
     settings,
+    settingsReady,
     onSavePlan: savePl,
     onDeletePlan: delPl,
     onSaveSettings: saveSett,
@@ -874,8 +880,8 @@ export default function App() {
     <div className="min-h-screen w-full min-w-0 overflow-x-clip bg-[#040c1d] font-sans">
       <Toaster richColors position="top-center" theme="dark" closeButton />
       <InAppPromptHost />
-      <MainNavigation activePage={activePage} isLoggedIn={isLoggedIn} userRole={userRole} user={authUser || userData} onNavigate={nav} onOpenAuth={(m) => setAuthModal({ isOpen: true, mode: m })} onLogout={onLogout} logoUrl={settings?.site_logo_url || ''} />
-      {showTopNotice && <TopNoticeBar settings={settings} />}
+      <MainNavigation activePage={activePage} isLoggedIn={isLoggedIn} userRole={userRole} user={authUser || userData} onNavigate={nav} onOpenAuth={(m) => setAuthModal({ isOpen: true, mode: m })} onLogout={onLogout} logoUrl={settingsReady ? (settings?.site_logo_url || '') : null} />
+      {showTopNotice && settingsReady && <TopNoticeBar settings={settings} />}
       <main>
         {activePage === 'home' && (
           <>
@@ -965,6 +971,7 @@ export default function App() {
           };
           return (
             <DashboardPage
+              settingsReady={settingsReady}
               onBackHome={() => nav('home')}
               userData={activeUserData}
               onWithdraw={() => {
@@ -1016,13 +1023,13 @@ export default function App() {
         )}
       </main>
 
-      {!isUserDashboard && <Footer onNavigate={nav} logoUrl={settings?.site_logo_url || ''} />}
+      {!isUserDashboard && <Footer onNavigate={nav} logoUrl={settingsReady ? (settings?.site_logo_url || '') : null} />}
       <AiChatWidget enabled={settings.ai_chatbot_enabled !== false} user={authUser} settings={settings} />
 
       <AuthModal
         isOpen={authModal.isOpen}
         mode={authModal.mode}
-        logoUrl={settings?.site_logo_url || ''}
+        logoUrl={settingsReady ? (settings?.site_logo_url || '') : null}
         recoveryMode={recoveryMode}
         onClose={() => { setRecoveryMode(false); setAuthModal({ isOpen: false, mode: 'login' }); }}
         onAuthSuccess={onAuth}

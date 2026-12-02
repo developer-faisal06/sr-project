@@ -122,7 +122,9 @@ export default function AdminTopNav({
       <section className='bg-slate-900/90 backdrop-blur-md border border-cyan-500/20 rounded-2xl px-4 py-3 sm:px-6 sm:py-3.5 shadow-xl flex flex-nowrap items-center justify-between gap-2 sm:gap-3 min-w-0'>
         {/* Mobile-only brand: logo left, nothing else (breadcrumb row is desktop-only) */}
         <button type='button' onClick={onBackHome} aria-label='SR Investment — home' className='flex items-center shrink-0 min-w-0 lg:hidden cursor-pointer'>
-          {logoUrl
+          {logoUrl === null
+            ? <span className='block h-9 w-[100px] sm:w-[120px]' aria-hidden='true' />
+            : logoUrl
             ? <img src={logoUrl} alt='SR Investment' className='h-9 w-auto max-w-[100px] sm:max-w-[120px] object-contain' />
             : (<span className='flex items-center gap-2.5 min-w-0'>
                 <span className='flex h-9 w-9 shrink-0 items-end justify-center gap-1 rounded-xl bg-gradient-to-tr from-cyan-400 via-sky-500 to-blue-600 p-2 shadow-lg shadow-cyan-500/30'><i className='h-2 w-1 bg-slate-950 rounded-xs' /><i className='h-4 w-1 bg-slate-950 rounded-xs' /><i className='h-5 w-1 bg-slate-950 rounded-xs' /></span>

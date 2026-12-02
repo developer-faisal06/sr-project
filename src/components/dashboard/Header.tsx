@@ -37,7 +37,9 @@ export default function Header({
     <div className="sticky top-2 sm:top-3 z-40 px-2 sm:px-4 lg:px-6 w-full">
       <header className={`clay-card px-4 sm:px-6 py-2.5 sm:py-3 flex flex-nowrap items-center justify-between gap-2 min-h-14 min-w-0 transition-transform duration-300 ease-in-out border border-cyan-500/20 ${showHead ? 'translate-y-0' : '-translate-y-28'}`}>
         <div className="flex items-center gap-2 min-w-0">
-          {logoUrl
+          {logoUrl === null
+            ? <span className="block h-9 w-[104px] shrink-0" aria-hidden="true" />
+            : logoUrl
             ? <img src={logoUrl} alt="SR Investment" className="h-9 w-auto max-w-[104px] object-contain shrink-0" />
             : <span className="flex h-9 w-9 shrink-0 items-end justify-center gap-1 rounded-xl bg-gradient-to-tr from-cyan-400 via-sky-500 to-blue-600 p-2 shadow-lg shadow-cyan-500/30"><i className="h-2 w-1 bg-slate-950 rounded-xs" /><i className="h-4 w-1 bg-slate-950 rounded-xs" /><i className="h-5 w-1 bg-slate-950 rounded-xs" /></span>}
           <button type="button" onClick={onBackHome} className="btn-neu-clay p-2 rounded-xl bg-slate-800/80 text-cyan-400 hover:text-white hidden lg:flex items-center justify-center shrink-0" title="Home">

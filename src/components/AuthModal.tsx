@@ -342,7 +342,9 @@ export default function AuthModal({ isOpen, mode, recoveryMode = false, onClose,
         </button>
 
         <div className="flex items-center space-x-3">
-          {logoUrl ? (
+          {logoUrl === null ? (
+            <div className="h-10 w-[120px] shrink-0" aria-hidden="true" />
+          ) : logoUrl ? (
             <img src={logoUrl} alt="SR Investment" className="h-10 w-auto max-w-[120px] object-contain shrink-0" />
           ) : (
             <div className="w-10 h-10 rounded-xl bg-gradient-to-tr from-amber-500 to-yellow-400 flex items-center justify-center text-slate-950 shadow-lg">

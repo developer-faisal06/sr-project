@@ -38,8 +38,9 @@ export default function AdminDashboard({
   onBackHome, 
   users, 
   withdrawals, 
-  plans, 
-  settings, 
+  plans,
+  settings,
+  settingsReady,
   onSavePlan, 
   onDeletePlan, 
   onSaveSettings, 
@@ -179,7 +180,7 @@ export default function AdminDashboard({
         currentUser={currentUser}
         onLogout={onLogout}
         onUpdateUser={onUpdateUser}
-        logoUrl={settings?.site_logo_url || ''}
+        logoUrl={settingsReady === false ? null : (settings?.site_logo_url || '')}
       />
 
       {/* 4 KPI Metrics */}

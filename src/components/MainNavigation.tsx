@@ -165,7 +165,9 @@ export default function MainNavigation({ activePage, isLoggedIn, userRole, user,
       </button>
     );
   };
-  const brandMark = (imgClass = 'h-10 w-auto max-w-[150px]') => logoUrl
+  const brandMark = (imgClass = 'h-10 w-auto max-w-[150px]') => logoUrl === null
+    ? <span className="block h-10 w-[120px]" aria-hidden="true" />
+    : logoUrl
     ? <img src={logoUrl} alt="SR Investment" className={`${imgClass} object-contain`} />
     : (<span className="flex items-center gap-2.5">
         <span className="flex h-9 w-9 shrink-0 items-end justify-center gap-1 rounded-xl bg-gradient-to-tr from-cyan-400 via-sky-500 to-blue-600 p-2 shadow-lg shadow-cyan-500/30"><i className="h-2 w-1 bg-slate-950 rounded-xs" /><i className="h-4 w-1 bg-slate-950 rounded-xs" /><i className="h-5 w-1 bg-slate-950 rounded-xs" /></span>

@@ -33,6 +33,7 @@ export default function DashboardPage({
   onOpenSettings,
   onOpenLogin,
   settings = {},
+  settingsReady,
   plans = defaultPlans
 }) {
   const [activeTab, setActiveTab] = useState(() => {
@@ -380,7 +381,7 @@ export default function DashboardPage({
 
       <div className="flex-1 flex flex-col min-w-0 overflow-x-hidden">
         <Header 
-          user={user} logoUrl={(settings as any)?.site_logo_url || ''}
+          user={user} logoUrl={settingsReady === false ? null : ((settings as any)?.site_logo_url || '')}
           onBackHome={onBackHome}
           onLogout={onLogout || onBackHome}
           onOpenSettings={() => setActiveTab('settings')}

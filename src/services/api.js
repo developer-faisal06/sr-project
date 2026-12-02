@@ -66,6 +66,22 @@ export const defaultSettings = {
   support_widget_avatar_url: ''
 };
 
+// Last database-fetched settings, cached so a returning visitor sees the real
+// logo/notice instantly instead of the built-in defaults flashing for a second.
+export const SETTINGS_CACHE_KEY = 'sr_settings_cache_v1';
+export const loadCachedSettings = () => {
+  try {
+    const raw = localStorage.getItem(SETTINGS_CACHE_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw);
+    if (!parsed || typeof parsed !== 'object') return null;
+    return { ...defaultSettings, ...parsed };
+  } catch { return null; }
+};
+export const cacheSettings = (s) => {
+  try { if (s && typeof s === 'object') localStorage.setItem(SETTINGS_CACHE_KEY, JSON.stringify(s)); } catch {}
+};
+
 export const defaultPlans = [
   {
     id: 'starter',
