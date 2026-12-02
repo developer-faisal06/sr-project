@@ -63,7 +63,7 @@ export default function TopNoticeBar({ settings }) {
   // is the seconds for one full pass (0 = auto: roughly 0.45s per
   // character, never faster than 22s).
   const speedSetting = Number(settings?.notice_marquee_speed || 0);
-  const duration = speedSetting > 0 ? speedSetting : Math.max(22, Math.round(String(text).length * 0.45));
+  const duration = speedSetting > 0 ? speedSetting : Math.max(16, Math.round(String(text).length * 0.35));
 
   return (
     // STRICTLY NON-STICKY: relative flow, scrolls out of view naturally.
@@ -83,9 +83,18 @@ export default function TopNoticeBar({ settings }) {
         </span>
       </div>
       <style>{`
-        @keyframes sr-notice-marquee { from { left: 100%; transform: translateX(0); } to { left: 0; transform: translateX(-100%); } }
+        /* The text starts ON SCREEN at the left edge (visible the moment
+           the site loads — no empty bar), slides out to the left,
+           teleports off-screen right while invisible, then travels
+           back in and settles at the left edge. One single copy,
+           always moving, never pausing on hover/touch. */
+        @keyframes sr-notice-marquee {
+          0% { left: 0; transform: translateX(0); }
+          38% { left: 0; transform: translateX(-105%); }
+          39% { left: 100%; transform: translateX(0); }
+          100% { left: 0; transform: translateX(0); }
+        }
         .sr-notice-marquee { animation-name: sr-notice-marquee; animation-timing-function: linear; animation-iteration-count: infinite; }
-        .sr-notice-marquee:hover { animation-play-state: paused; }
         @media (prefers-reduced-motion: reduce) { .sr-notice-marquee { animation: none; left: 0; transform: none; position: static; white-space: normal; } }
       `}</style>
     </div>
