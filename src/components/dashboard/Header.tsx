@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { ChevronDown, User, Settings, Shield, Headphones, LogOut, Home, SlidersHorizontal } from 'lucide-react';
+import { ChevronDown, User, Settings, Shield, Headphones, LogOut, Home, SlidersHorizontal, Menu } from 'lucide-react';
 import NotificationCenter from '../NotificationCenter';
 
 export default function Header({
@@ -35,7 +35,7 @@ export default function Header({
 
   return (
     <div className="sticky top-2 sm:top-3 z-40 px-2 sm:px-4 lg:px-6 w-full">
-      <header className={`clay-card px-4 pr-16 sm:px-6 sm:pr-6 py-2.5 sm:py-3 flex items-center justify-between gap-2 min-h-14 transition-transform duration-300 ease-in-out border border-cyan-500/20 ${showHead ? 'translate-y-0' : '-translate-y-28'}`}>
+      <header className={`clay-card px-4 sm:px-6 py-2.5 sm:py-3 flex items-center justify-between gap-2 min-h-14 transition-transform duration-300 ease-in-out border border-cyan-500/20 ${showHead ? 'translate-y-0' : '-translate-y-28'}`}>
         <div className="flex items-center gap-2 min-w-0">
           {logoUrl
             ? <img src={logoUrl} alt="SR Investment" className="h-9 w-auto max-w-[104px] object-contain shrink-0" />
@@ -70,6 +70,10 @@ export default function Header({
           <div className="btn-neu-clay rounded-full">
             <NotificationCenter userId={user?.id} isAdmin={user?.role === 'admin'} onNavigate={onOpenSupport} />
           </div>
+
+          <button type="button" aria-label="Open main navigation" onClick={() => window.dispatchEvent(new CustomEvent('sr:toggle-nav'))} className="sr-touch-target flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-cyan-400/50 bg-slate-900/95 text-cyan-400 shadow-lg active:scale-95 lg:hidden cursor-pointer">
+            <Menu className="h-6 w-6 stroke-[2.5]" />
+          </button>
 
           {/* User Profile */}
           <div className="relative">

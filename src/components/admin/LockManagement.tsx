@@ -210,7 +210,7 @@ export default function LockManagement({ users = [], settings = {}, onSaveSettin
             <button 
               type='submit' 
               disabled={savingPolicy}
-              className='px-4 py-2 rounded-xl bg-gradient-to-r from-amber-400 to-yellow-400 text-slate-950 font-black shadow-lg hover:brightness-110 transition flex items-center gap-1.5 cursor-pointer text-xs'
+              className='px-4 py-2.5 rounded-xl bg-gradient-to-r from-amber-400 to-yellow-400 text-slate-950 font-black shadow-lg hover:brightness-110 transition flex items-center justify-center gap-1.5 cursor-pointer text-xs whitespace-nowrap shrink-0 w-full sm:w-auto min-h-[44px]'
             >
               <Save className='w-3.5 h-3.5' />
               <span>{savingPolicy ? 'Saving Policy...' : 'Save Lock Policy'}</span>

@@ -4,7 +4,7 @@
 import React, { useState } from 'react';
 import { 
   Home, ChevronRight, User as UserIcon, LogOut,
-  ChevronDown, Settings, Edit3, X, Save, Trash2
+  ChevronDown, Settings, Edit3, X, Save, Trash2, Menu
 } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import NotificationCenter from '../NotificationCenter';
@@ -118,7 +118,7 @@ export default function AdminTopNav({
   return (
     <div className='space-y-4'>
       <section className='bg-slate-900/90 backdrop-blur-md border border-cyan-500/20 rounded-2xl px-4 py-3 sm:px-6 sm:py-3.5 shadow-xl flex flex-wrap items-center justify-between gap-3'>
-        <div className='flex items-center gap-2 sm:gap-3 text-xs font-semibold text-slate-300 flex-wrap'>
+        <div className='flex items-center gap-2 sm:gap-3 text-xs font-semibold text-slate-300 min-w-0'>
           <button 
             type='button'
             onClick={onBackHome} 
@@ -139,10 +139,10 @@ export default function AdminTopNav({
           </button>
           
           <ChevronRight className='w-4 h-4 text-slate-500' />
-          <span className='text-slate-400'>Admin Portal</span>
+          <span className='text-slate-400 hidden sm:inline'>Admin Portal</span>
           <ChevronRight className='w-4 h-4 text-slate-500' />
           
-          <Badge variant='outline' className='border-cyan-400/40 bg-cyan-500/10 text-cyan-300 font-bold px-2.5 py-0.5 rounded-lg text-[11px]'>
+          <Badge variant='outline' className='border-cyan-400/40 bg-cyan-500/10 text-cyan-300 font-bold px-2.5 py-0.5 rounded-lg text-[11px] truncate max-w-[38vw] sm:max-w-none'>
             {currentTabName}
           </Badge>
           <Badge variant='outline' className='hidden lg:inline-flex border-amber-400/40 bg-amber-400/10 text-amber-300 text-[10px] font-black uppercase px-2 py-0.5 ml-2'>
@@ -150,7 +150,10 @@ export default function AdminTopNav({
           </Badge>
         </div>
 
-        <div className='flex items-center gap-3'>
+        <div className='flex items-center gap-2 sm:gap-3 shrink-0'>
+          <button type='button' aria-label='Open main navigation' onClick={() => window.dispatchEvent(new CustomEvent('sr:toggle-nav'))} className='flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-cyan-400/50 bg-slate-900/95 text-cyan-400 shadow-lg active:scale-95 lg:hidden cursor-pointer'>
+            <Menu className='h-6 w-6' />
+          </button>
           <div className='flex items-center'>
             <NotificationCenter 
               userId={currentUser?.id || 'admin'} 

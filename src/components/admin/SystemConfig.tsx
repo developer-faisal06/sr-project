@@ -238,7 +238,7 @@ export default function SystemConfig({ settings = defaultSettings, onSaveSetting
         <div className='bg-[#030a1a] p-4 rounded-xl border border-cyan-400/30 space-y-3'>
           <div className='flex flex-wrap justify-between items-center gap-2'>
             <span className='font-bold text-cyan-300 uppercase block'>Primary Platform Currency</span>
-            <button type='button' onClick={() => commitSection('Primary Currency', { base_currency: baseCurrency })} className='px-3 py-1 rounded bg-cyan-600 hover:bg-cyan-500 text-white font-bold text-[10px] cursor-pointer'>Update Primary Currency</button>
+            <button type='button' onClick={() => commitSection('Primary Currency', { base_currency: baseCurrency })} className='px-3 py-1.5 rounded bg-cyan-600 hover:bg-cyan-500 text-white font-bold text-[10px] cursor-pointer whitespace-nowrap shrink-0'>Update Primary Currency</button>
           </div>
           <div>
             <label className='text-[10px] text-slate-400 block mb-1'>Select Default Base Currency</label>
@@ -252,23 +252,23 @@ export default function SystemConfig({ settings = defaultSettings, onSaveSetting
         <div className='bg-[#030a1a] p-4 rounded-xl border border-cyan-400/30 space-y-3'>
           <div className='flex flex-wrap justify-between items-center gap-2'>
             <span className='font-bold text-cyan-300 uppercase block'>Multiple Currencies Manager (Exchange Rates)</span>
-            <button type='button' onClick={() => commitSection('Currencies', { exchange_rates: rates, supported_currencies: Object.keys(rates) })} className='px-3 py-1 rounded bg-cyan-600 hover:bg-cyan-500 text-white font-bold text-[10px] cursor-pointer'>Update Currencies</button>
+            <button type='button' onClick={() => commitSection('Currencies', { exchange_rates: rates, supported_currencies: Object.keys(rates) })} className='px-3 py-1.5 rounded bg-cyan-600 hover:bg-cyan-500 text-white font-bold text-[10px] cursor-pointer whitespace-nowrap shrink-0'>Update Currencies</button>
           </div>
           <div className='space-y-2'>
             {Object.entries(rates).map(([curr, rate]) => (
               <div key={curr} className='flex flex-wrap items-center gap-2 bg-[#071738] p-2 rounded-lg border border-[#173b7d]'>
                 <span className='font-mono font-black text-amber-300 w-16'>{curr}</span>
-                <input type='number' step='0.0001' value={(rate as any ?? '')} onChange={(e) => { const val = Number(e.target.value); setRates(prev => ({ ...prev, [curr]: val })); }} className='w-32 p-1 rounded bg-[#030a1a] text-white font-bold text-base sm:text-xs' />
-                <span className='text-slate-400 text-[10px]'>vs 1 USD</span>
+                <input type='number' step='0.0001' value={(rate as any ?? '')} onChange={(e) => { const val = Number(e.target.value); setRates(prev => ({ ...prev, [curr]: val })); }} className='flex-1 min-w-[110px] p-1.5 rounded bg-[#030a1a] text-white font-bold text-base sm:text-xs' />
+                <span className='text-slate-400 text-[10px] whitespace-nowrap'>vs 1 USD</span>
                 {curr !== 'USD' && (
-                  <button type='button' onClick={() => { const next = { ...rates }; delete next[curr]; setRates(next); }} className='ml-auto px-2 py-1 rounded bg-rose-500/20 text-rose-300 text-[10px] font-bold cursor-pointer'>Remove</button>
+                  <button type='button' onClick={() => { const next = { ...rates }; delete next[curr]; setRates(next); }} className='ml-auto px-2.5 py-1.5 rounded bg-rose-500/20 text-rose-300 text-[10px] font-bold cursor-pointer whitespace-nowrap shrink-0'>Remove</button>
                 )}
               </div>
             ))}
           </div>
           <div className='flex flex-wrap items-center gap-2 pt-1'>
-            <input id='new-curr-code' placeholder='Code (e.g. GBP)' className='p-2 rounded bg-[#071738] text-white font-bold text-base sm:text-xs uppercase w-28 border border-[#173b7d]' />
-            <input id='new-curr-rate' type='number' step='0.0001' placeholder='Rate vs USD' className='p-2 rounded bg-[#071738] text-white font-bold text-base sm:text-xs w-36 border border-[#173b7d]' />
+            <input id='new-curr-code' placeholder='Code (e.g. GBP)' className='p-2 rounded bg-[#071738] text-white font-bold text-base sm:text-xs uppercase flex-1 min-w-[120px] border border-[#173b7d]' />
+            <input id='new-curr-rate' type='number' step='0.0001' placeholder='Rate vs USD' className='p-2 rounded bg-[#071738] text-white font-bold text-base sm:text-xs flex-1 min-w-[120px] border border-[#173b7d]' />
             <button type='button' onClick={() => {
               const codeEl = document.getElementById('new-curr-code');
               const rateEl = document.getElementById('new-curr-rate');
@@ -279,7 +279,7 @@ export default function SystemConfig({ settings = defaultSettings, onSaveSetting
               if (codeEl) (codeEl as any).value = '';
               if (rateEl) (rateEl as any).value = '';
               notifySuccess('Currency Added', String(code) + ' added successfully.');
-            }} className='px-3 py-2 rounded-lg bg-cyan-600 hover:bg-cyan-500 text-white font-bold text-xs cursor-pointer'>+ Add Currency</button>
+            }} className='px-3 py-2 rounded-lg bg-cyan-600 hover:bg-cyan-500 text-white font-bold text-xs cursor-pointer whitespace-nowrap w-full sm:w-auto min-h-[44px] sm:min-h-0'>+ Add Currency</button>
           </div>
         </div>
 
