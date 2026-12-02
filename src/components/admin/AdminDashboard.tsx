@@ -33,8 +33,21 @@ import KycManagement from './KycManagement';
 import AdminTopNav from './AdminTopNav';
 import TabErrorBoundary from './TabErrorBoundary';
 
+// The only tab ids this dashboard can render. Anything else stored in
+// localStorage or arriving via a navigation event (e.g. 'dashboard',
+// written by an old menu bug) must fall back to the panel's main tab —
+// otherwise the dashboard strands on "This section is not available"
+// and keeps re-saving the bad value, breaking every later visit.
+const ADMIN_TAB_IDS = [
+  'withdrawals', 'profit-logs', 'locks', 'deposits', 'plans', 'users',
+  'kyc-review', 'referral', 'payments', 'notice', 'config', 'exposure',
+  'ai-support', 'support-messages', 'support-tickets',
+  'support-customization', 'support-builder', 'support-faq', 'inbox'
+];
+const validAdminTab = (tab: any) => (ADMIN_TAB_IDS.includes(tab) ? tab : 'withdrawals');
 
-export default function AdminDashboard({ 
+
+export default function AdminDashboard({
   onBackHome, 
   users, 
   withdrawals, 
@@ -57,7 +70,7 @@ export default function AdminDashboard({
 
   const [activeTab, setActiveTab] = useState(() => {
     try {
-      return localStorage.getItem('sr_admin_active_tab') || 'withdrawals';
+      return validAdminTab(localStorage.getItem('sr_admin_active_tab'));
     } catch {
       return 'withdrawals';
     }
@@ -78,7 +91,7 @@ export default function AdminDashboard({
   }, []);
 
   React.useEffect(() => {
-    const navigateFromMain = (event) => { if (event.detail?.tab) setActiveTab(event.detail.tab); };
+    const navigateFromMain = (event) => { if (event.detail?.tab) setActiveTab(validAdminTab(event.detail.tab)); };
     window.addEventListener('sr:navigate-admin-tab', navigateFromMain);
     return () => window.removeEventListener('sr:navigate-admin-tab', navigateFromMain);
   }, []);
