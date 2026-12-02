@@ -40,11 +40,11 @@ export default function Header({
           {logoUrl
             ? <img src={logoUrl} alt="SR Investment" className="h-9 w-auto max-w-[104px] object-contain shrink-0" />
             : <span className="flex h-9 w-9 shrink-0 items-end justify-center gap-1 rounded-xl bg-gradient-to-tr from-cyan-400 via-sky-500 to-blue-600 p-2 shadow-lg shadow-cyan-500/30"><i className="h-2 w-1 bg-slate-950 rounded-xs" /><i className="h-4 w-1 bg-slate-950 rounded-xs" /><i className="h-5 w-1 bg-slate-950 rounded-xs" /></span>}
-          <button type="button" onClick={onBackHome} className="btn-neu-clay p-2 rounded-xl bg-slate-800/80 text-cyan-400 hover:text-white flex items-center justify-center shrink-0" title="Home">
+          <button type="button" onClick={onBackHome} className="btn-neu-clay p-2 rounded-xl bg-slate-800/80 text-cyan-400 hover:text-white hidden lg:flex items-center justify-center shrink-0" title="Home">
             <Home className="w-4 h-4" />
           </button>
-          <span className="text-slate-600 font-bold hidden sm:inline">/</span>
-          <span className="text-xs font-black text-cyan-400 tracking-wide truncate hidden sm:inline">Dashboard</span>
+          <span className="text-slate-600 font-bold hidden lg:inline">/</span>
+          <span className="text-xs font-black text-cyan-400 tracking-wide truncate hidden lg:inline">Dashboard</span>
         </div>
 
         <div className="flex items-center gap-2 sm:gap-3.5 shrink-0">
@@ -54,7 +54,7 @@ export default function Header({
             const isActive = accountStatus.toLowerCase() === 'active';
             return (
               <div
-                className={`flex items-center gap-1.5 px-2.5 sm:px-3 py-1 rounded-full border text-[10px] sm:text-[11px] font-black tracking-wide shadow-sm select-none ${
+                className={`hidden lg:flex items-center gap-1.5 px-2.5 sm:px-3 py-1 rounded-full border text-[10px] sm:text-[11px] font-black tracking-wide shadow-sm select-none ${
                   isActive
                     ? 'bg-emerald-500/15 border-emerald-500/40 text-emerald-300'
                     : 'bg-rose-500/15 border-rose-500/40 text-rose-300'
@@ -70,10 +70,6 @@ export default function Header({
           <div className="btn-neu-clay rounded-full">
             <NotificationCenter userId={user?.id} isAdmin={user?.role === 'admin'} onNavigate={onOpenSupport} />
           </div>
-
-          <button type="button" aria-label="Open main navigation" onClick={() => window.dispatchEvent(new CustomEvent('sr:toggle-nav'))} className="sr-touch-target flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-cyan-400/50 bg-slate-900/95 text-cyan-400 shadow-lg active:scale-95 lg:hidden cursor-pointer">
-            <Menu className="h-6 w-6 stroke-[2.5]" />
-          </button>
 
           {/* User Profile */}
           <div className="relative">
@@ -129,6 +125,10 @@ export default function Header({
               </div>
             )}
           </div>
+
+          <button type="button" aria-label="Open main navigation" onClick={() => window.dispatchEvent(new CustomEvent('sr:toggle-nav'))} className="sr-touch-target flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-cyan-400/50 bg-slate-900/95 text-cyan-400 shadow-lg active:scale-95 lg:hidden cursor-pointer">
+            <Menu className="h-6 w-6 stroke-[2.5]" />
+          </button>
 
         </div>
       </header>

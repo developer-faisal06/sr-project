@@ -163,6 +163,7 @@ export default function AdminDashboard({
         currentUser={currentUser}
         onLogout={onLogout}
         onUpdateUser={onUpdateUser}
+        logoUrl={settings?.site_logo_url || ''}
       />
 
       {/* 4 KPI Metrics */}
