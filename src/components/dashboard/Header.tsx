@@ -7,7 +7,8 @@ export default function Header({
   onBackHome,
   onLogout,
   onOpenSettings,
-  onOpenSupport
+  onOpenSupport,
+  logoUrl
 }) {
   const [dropdown, setDropdown] = useState(false);
   const [showHead, setShowHead] = useState(true);
@@ -36,11 +37,14 @@ export default function Header({
     <div className="sticky top-2 sm:top-3 z-40 px-2 sm:px-4 lg:px-6 w-full">
       <header className={`clay-card px-4 pr-16 sm:px-6 sm:pr-6 py-2.5 sm:py-3 flex items-center justify-between gap-2 min-h-14 transition-transform duration-300 ease-in-out border border-cyan-500/20 ${showHead ? 'translate-y-0' : '-translate-y-28'}`}>
         <div className="flex items-center gap-2 min-w-0">
+          {logoUrl
+            ? <img src={logoUrl} alt="SR Investment" className="h-9 w-auto max-w-[104px] object-contain shrink-0" />
+            : <span className="flex h-9 w-9 shrink-0 items-end justify-center gap-1 rounded-xl bg-gradient-to-tr from-cyan-400 via-sky-500 to-blue-600 p-2 shadow-lg shadow-cyan-500/30"><i className="h-2 w-1 bg-slate-950 rounded-xs" /><i className="h-4 w-1 bg-slate-950 rounded-xs" /><i className="h-5 w-1 bg-slate-950 rounded-xs" /></span>}
           <button type="button" onClick={onBackHome} className="btn-neu-clay p-2 rounded-xl bg-slate-800/80 text-cyan-400 hover:text-white flex items-center justify-center shrink-0" title="Home">
             <Home className="w-4 h-4" />
           </button>
-          <span className="text-slate-600 font-bold">/</span>
-          <span className="text-xs font-black text-cyan-400 tracking-wide truncate">Dashboard</span>
+          <span className="text-slate-600 font-bold hidden sm:inline">/</span>
+          <span className="text-xs font-black text-cyan-400 tracking-wide truncate hidden sm:inline">Dashboard</span>
         </div>
 
         <div className="flex items-center gap-2 sm:gap-3.5 shrink-0">

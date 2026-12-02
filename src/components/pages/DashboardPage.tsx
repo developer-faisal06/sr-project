@@ -357,7 +357,7 @@ export default function DashboardPage({
 
       <div className="flex-1 flex flex-col min-w-0 overflow-x-hidden">
         <Header 
-          user={user}
+          user={user} logoUrl={(settings as any)?.site_logo_url || ''}
           onBackHome={onBackHome}
           onLogout={onLogout || onBackHome}
           onOpenSettings={() => setActiveTab('settings')}

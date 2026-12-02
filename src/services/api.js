@@ -1,6 +1,7 @@
 ﻿import { supabase } from '../lib/supabaseClient';
 
 export const defaultSettings = {
+  site_logo_url: '',
   notice_text: 'Demo mode only. No real deposits, investments, profit payments or withdrawals are processed.',
   email_provider: 'smtp',
   email_host: 'smtp.gmail.com',

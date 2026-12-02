@@ -63,6 +63,7 @@ export const GLOBAL_SMS_PROVIDERS = [
 ];
 
 export default function SystemConfig({ settings = defaultSettings, onSaveSettings }: any) {
+  const [siteLogoUrl, setSiteLogoUrl] = useState(settings?.site_logo_url || '');
   const [minDeposit, setMinDeposit] = useState(settings?.min_deposit ?? 100);
   const [baseCurrency, setBaseCurrency] = useState(settings?.base_currency || 'USD');
   const [rates, setRates] = useState(settings?.exchange_rates || { USD: 1, BDT: 121.5, MYR: 4.7, EUR: 0.92 });
@@ -144,6 +145,7 @@ export default function SystemConfig({ settings = defaultSettings, onSaveSetting
 
   useEffect(() => {
     if (settings) {
+      setSiteLogoUrl(settings?.site_logo_url || '');
       setMinDeposit(settings?.min_deposit ?? 100);
       setBaseCurrency(settings?.base_currency || 'USD');
       setRates(settings?.exchange_rates || { USD: 1, BDT: 121.5, MYR: 4.7, EUR: 0.92 });
@@ -204,6 +206,26 @@ export default function SystemConfig({ settings = defaultSettings, onSaveSetting
       </div>
 
       <form onSubmit={handleSaveAll} className='space-y-4 text-xs'>
+        {/* Branding: site logo shown in the mobile/desktop headers and nav drawer */}
+        <div className='bg-[#030a1a] p-4 rounded-xl border border-amber-400/30 space-y-3'>
+          <div className='flex flex-wrap justify-between items-center gap-2'>
+            <span className='font-bold text-amber-300 uppercase block'>Site Logo (Branding)</span>
+            <button type='button' onClick={() => commitSection('Site Logo', { site_logo_url: siteLogoUrl })} className='px-3 py-1 rounded bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-[10px] cursor-pointer'>Update Logo</button>
+          </div>
+          <div className='flex flex-wrap items-center gap-3'>
+            <div className='w-16 h-16 rounded-xl bg-[#071738] border border-[#173b7d] flex items-center justify-center overflow-hidden shrink-0'>
+              {siteLogoUrl ? <img src={siteLogoUrl} alt='Site logo' className='max-w-full max-h-full object-contain' /> : <span className='text-[9px] text-slate-500 font-bold text-center px-1'>NO LOGO</span>}
+            </div>
+            <div className='flex-1 min-w-[200px] space-y-2'>
+              <input value={siteLogoUrl?.startsWith('data:') ? '' : (siteLogoUrl || '')} onChange={(e) => setSiteLogoUrl(e.target.value)} placeholder='Logo image URL (or upload below)' className='w-full p-2 rounded bg-[#071738] border border-[#173b7d] text-white text-base sm:text-xs' />
+              <div className='flex flex-wrap gap-2'>
+                <label className='px-3 py-2 rounded-lg bg-cyan-600 hover:bg-cyan-500 text-white font-bold text-[11px] cursor-pointer'>Upload Logo<input type='file' accept='image/*' className='hidden' onChange={(e) => { const file = e.target.files?.[0]; if (!file || !file.type.startsWith('image/')) return; if (file.size > 1024 * 1024) { notifyWarning('Logo Too Large', 'Please choose an image under 1 MB.'); return; } const reader = new FileReader(); reader.onload = () => setSiteLogoUrl(String(reader.result || '')); reader.readAsDataURL(file); }} /></label>
+                {siteLogoUrl && <button type='button' onClick={() => setSiteLogoUrl('')} className='px-3 py-2 rounded-lg bg-rose-500/20 text-rose-300 font-bold text-[11px] cursor-pointer'>Remove</button>}
+              </div>
+              <p className='text-[10px] text-slate-400'>Shown at the left of the mobile & desktop header and in the side menu. PNG with transparent background works best. Max 1 MB.</p>
+            </div>
+          </div>
+        </div>
         <div className='bg-[#030a1a] p-3 rounded-xl border border-[#173b7d] space-y-1'>
           <label className='font-bold text-slate-300 block'>Minimum Deposit ($)</label>
           <input 

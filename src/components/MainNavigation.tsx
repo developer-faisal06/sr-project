@@ -69,7 +69,7 @@ const adminSections = [
   }
 ];
 
-export default function MainNavigation({ activePage, isLoggedIn, userRole, user, onNavigate, onOpenAuth, onLogout }) {
+export default function MainNavigation({ activePage, isLoggedIn, userRole, user, onNavigate, onOpenAuth, onLogout, logoUrl }) {
   const [open, setOpen] = useState(false);
   const [activeSubtab, setActiveSubtab] = useState(() => {
     try {
@@ -160,15 +160,17 @@ export default function MainNavigation({ activePage, isLoggedIn, userRole, user,
       </button>
     );
   };
+  const brandMark = (imgClass = 'h-10 w-auto max-w-[150px]') => logoUrl
+    ? <img src={logoUrl} alt="SR Investment" className={`${imgClass} object-contain`} />
+    : (<span className="flex items-center gap-2.5">
+        <span className="flex h-9 w-9 shrink-0 items-end justify-center gap-1 rounded-xl bg-gradient-to-tr from-cyan-400 via-sky-500 to-blue-600 p-2 shadow-lg shadow-cyan-500/30"><i className="h-2 w-1 bg-slate-950 rounded-xs" /><i className="h-4 w-1 bg-slate-950 rounded-xs" /><i className="h-5 w-1 bg-slate-950 rounded-xs" /></span>
+        <span className="flex flex-col whitespace-nowrap"><span className="text-sm font-black text-white leading-tight">SR <b className="text-cyan-400">INVESTMENT</b></span><span className="text-[9px] font-bold text-cyan-300/80 uppercase tracking-widest">3D Neumorphic Portal</span></span>
+      </span>);
   const panel = (
     <div className="flex min-h-full w-full flex-col gap-4 p-3.5">
       <div className="flex items-center justify-between gap-4 border-b border-cyan-500/20 pb-3">
         <button type="button" onClick={() => navigate(isAdminView ? 'dashboard' : 'home')} className="flex min-w-0 items-center gap-2.5 text-left group">
-          <div className="flex h-9 w-9 shrink-0 items-end justify-center gap-1 rounded-xl bg-gradient-to-tr from-cyan-400 via-sky-500 to-blue-600 p-2 shadow-lg shadow-cyan-500/30 group-hover:scale-105 transition-transform"><i className="h-2 w-1 bg-slate-950 rounded-xs" /><i className="h-4 w-1 bg-slate-950 rounded-xs" /><i className="h-5 w-1 bg-slate-950 rounded-xs" /></div>
-          <div className="flex flex-col whitespace-nowrap">
-            <span className="text-sm font-black text-white leading-tight">SR <b className="text-cyan-400">INVESTMENT</b></span>
-            <span className="text-[9px] font-bold text-cyan-300/80 uppercase tracking-widest">3D Neumorphic Portal</span>
-          </div>
+          {brandMark('h-10 w-auto max-w-[140px]')}
         </button>
         <button type="button" aria-label="Close navigation" onClick={() => setOpen(false)} className="sr-touch-target btn-neu-clay flex items-center justify-center rounded-xl bg-slate-800/80 border border-cyan-500/30 text-slate-300 hover:text-white lg:hidden"><X className="h-5 w-5" /></button>
       </div>
@@ -188,8 +190,8 @@ export default function MainNavigation({ activePage, isLoggedIn, userRole, user,
   );
 
   return <>
-    <button type="button" aria-label={open ? "Close main navigation" : "Open main navigation"} aria-expanded={open} onClick={() => setOpen(!open)} className="sr-main-nav-trigger sr-touch-target fixed right-3 top-3.5 z-[70] flex h-11 w-11 items-center justify-center rounded-xl border border-cyan-400/50 bg-slate-900/95 text-cyan-400 shadow-2xl backdrop-blur transition-all active:scale-95 lg:hidden cursor-pointer">{open ? <X className="h-6 w-6 stroke-[2.5]" /> : <Menu className="h-6 w-6 stroke-[2.5]" />}</button>
-    {desktopSidebar ? <aside className="sr-main-nav-desktop clay-sidebar fixed inset-y-0 left-0 z-50 hidden w-64 lg:block overflow-y-auto">{panel}</aside> : <header className={`sr-main-nav-public sticky top-0 z-50 border-b border-cyan-500/20 bg-slate-950/90 backdrop-blur-md transition-transform duration-300 ease-in-out ${showNav ? 'translate-y-0' : '-translate-y-full'}`}><div className="mx-auto flex min-h-16 max-w-[1440px] items-center justify-between gap-4 px-4 pr-16 sm:px-6 sm:pr-6 lg:px-8"><button type="button" onClick={() => navigate('home')} className="shrink-0 text-lg font-black text-white">SR <b className="text-cyan-400">INVESTMENT</b></button><nav className="hidden items-center gap-2 lg:flex">{menu.map(({ id, label, Icon }) => <button key={String(id)} type="button" onClick={() => navigate(id)} className={`btn-neu-clay flex items-center gap-2 rounded-xl px-3.5 py-2 text-xs font-bold transition-all duration-200 ${activeId === id ? 'btn-neu-clay-active' : 'text-slate-300 hover:bg-slate-800/80 hover:text-cyan-300'}`}>{Icon && <Icon className={`h-3.5 w-3.5 ${activeId === id ? 'text-white' : 'text-cyan-400'}`} />}{String(label)}</button>)}</nav><div className="hidden shrink-0 lg:block">{isLoggedIn ? <button type="button" onClick={onLogout} className="btn-neu-clay rounded-xl border border-rose-500/40 bg-rose-500/15 px-3.5 py-2 text-xs font-bold text-rose-300 hover:bg-rose-500/25">Logout</button> : <button type="button" onClick={() => onOpenAuth('login')} className="btn-neu-clay rounded-xl bg-gradient-to-r from-cyan-500 to-blue-600 px-4 py-2 text-xs font-black text-white shadow-md shadow-cyan-500/25">Login</button>}</div></div></header>}
+    {desktopSidebar && <button type="button" aria-label={open ? "Close main navigation" : "Open main navigation"} aria-expanded={open} onClick={() => setOpen(!open)} className="sr-main-nav-trigger sr-touch-target fixed right-3 top-3.5 z-[70] flex h-11 w-11 items-center justify-center rounded-xl border border-cyan-400/50 bg-slate-900/95 text-cyan-400 shadow-2xl backdrop-blur transition-all active:scale-95 lg:hidden cursor-pointer">{open ? <X className="h-6 w-6 stroke-[2.5]" /> : <Menu className="h-6 w-6 stroke-[2.5]" />}</button>}
+    {desktopSidebar ? <aside className="sr-main-nav-desktop clay-sidebar fixed inset-y-0 left-0 z-50 hidden w-64 lg:block overflow-y-auto">{panel}</aside> : <header className={`sr-main-nav-public sticky top-0 z-50 border-b border-cyan-500/20 bg-slate-950/90 backdrop-blur-md transition-transform duration-300 ease-in-out ${showNav ? 'translate-y-0' : '-translate-y-full'}`}><div className="mx-auto flex min-h-16 max-w-[1440px] items-center justify-between gap-4 px-4 sm:px-6 lg:px-8"><button type="button" onClick={() => navigate('home')} className="shrink-0 min-w-0 flex items-center" aria-label="SR Investment — home">{brandMark('h-10 w-auto max-w-[140px]')}</button><nav className="hidden items-center gap-2 lg:flex">{menu.map(({ id, label, Icon }) => <button key={String(id)} type="button" onClick={() => navigate(id)} className={`btn-neu-clay flex items-center gap-2 rounded-xl px-3.5 py-2 text-xs font-bold transition-all duration-200 ${activeId === id ? 'btn-neu-clay-active' : 'text-slate-300 hover:bg-slate-800/80 hover:text-cyan-300'}`}>{Icon && <Icon className={`h-3.5 w-3.5 ${activeId === id ? 'text-white' : 'text-cyan-400'}`} />}{String(label)}</button>)}</nav><div className="hidden shrink-0 lg:block">{isLoggedIn ? <button type="button" onClick={onLogout} className="btn-neu-clay rounded-xl border border-rose-500/40 bg-rose-500/15 px-3.5 py-2 text-xs font-bold text-rose-300 hover:bg-rose-500/25">Logout</button> : <button type="button" onClick={() => onOpenAuth('login')} className="btn-neu-clay rounded-xl bg-gradient-to-r from-cyan-500 to-blue-600 px-4 py-2 text-xs font-black text-white shadow-md shadow-cyan-500/25">Login</button>}</div><button type="button" aria-label={open ? "Close main navigation" : "Open main navigation"} aria-expanded={open} onClick={() => setOpen(!open)} className="sr-touch-target flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-cyan-400/50 bg-slate-900/95 text-cyan-400 shadow-lg backdrop-blur transition-all active:scale-95 lg:hidden cursor-pointer">{open ? <X className="h-6 w-6 stroke-[2.5]" /> : <Menu className="h-6 w-6 stroke-[2.5]" />}</button></div></header>}
     <button type="button" aria-label="Close main navigation" onClick={() => setOpen(false)} className={`sr-main-nav-backdrop fixed inset-0 z-[60] bg-slate-950/80 backdrop-blur-sm ${open ? 'is-open' : ''}`} />
     <aside className={`sr-main-nav-drawer clay-sidebar fixed inset-y-0 left-0 z-[65] w-[86vw] max-w-[330px] shadow-2xl overflow-y-auto ${open ? 'is-open' : ''}`}>{panel}</aside>
   </>;
