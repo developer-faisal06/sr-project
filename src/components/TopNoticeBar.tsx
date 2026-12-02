@@ -74,9 +74,15 @@ export default function TopNoticeBar({ settings }) {
         <IconComponent className="w-3 h-3 animate-pulse" />
         <span>{badgeText}</span>
       </span>
-      <div className="relative flex-1 min-w-0 w-full overflow-hidden h-5" role="marquee" aria-label={text}>
+      {/* flex-none on mobile is load-bearing: in the column layout
+          flex-1 sets flex-basis 0% on the HEIGHT axis, which beats
+          h-5 and collapses this box to 0px tall — overflow-hidden
+          then clips the absolutely-positioned text completely, so
+          phones showed the badge with an empty strip. sm:flex-1
+          restores the grow behaviour in the desktop row layout. */}
+      <div className="relative flex-none sm:flex-1 min-w-0 w-full overflow-hidden h-5" role="marquee" aria-label={text}>
         <span
-          className="sr-notice-marquee absolute top-0 whitespace-nowrap text-[11px] sm:text-xs font-bold text-slate-200 will-change-transform"
+          className="sr-notice-marquee absolute top-0 left-0 whitespace-nowrap text-[11px] sm:text-xs font-bold text-slate-200 will-change-transform"
           style={{ animationDuration: `${duration}s` }}
         >
           {text}
