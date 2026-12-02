@@ -55,10 +55,15 @@ export default function TopNoticeBar({ settings }) {
 
   const config = getStyleConfig(style);
   const IconComponent = config.Icon;
+  // The badge/title is admin-controlled (Notice tab → system_settings
+  // .notice_badge); the per-style label is only the fallback.
+  const badgeText = String(settings?.notice_badge || '').trim() || config.badgeText;
   // ONE single line of text travels from one side to the other (no
-  // duplicated copy). Slow, readable scroll: roughly 0.45s per
-  // character, never faster than 22s for a full pass.
-  const duration = Math.max(22, Math.round(String(text).length * 0.45));
+  // duplicated copy). Speed is admin-controlled: notice_marquee_speed
+  // is the seconds for one full pass (0 = auto: roughly 0.45s per
+  // character, never faster than 22s).
+  const speedSetting = Number(settings?.notice_marquee_speed || 0);
+  const duration = speedSetting > 0 ? speedSetting : Math.max(22, Math.round(String(text).length * 0.45));
 
   return (
     // STRICTLY NON-STICKY: relative flow, scrolls out of view naturally.
@@ -67,7 +72,7 @@ export default function TopNoticeBar({ settings }) {
     <div className={`relative z-30 w-full px-3 sm:px-6 py-2 sm:py-2.5 shadow-lg border-b bg-gradient-to-r flex flex-col sm:flex-row sm:items-center gap-1.5 sm:gap-2.5 ${config.bg}`}>
       <span className={`px-2 py-0.5 rounded-full text-[10px] font-black uppercase tracking-wider flex items-center gap-1.5 shrink-0 border self-center sm:self-auto ${config.badge}`}>
         <IconComponent className="w-3 h-3 animate-pulse" />
-        <span>{config.badgeText}</span>
+        <span>{badgeText}</span>
       </span>
       <div className="relative flex-1 min-w-0 w-full overflow-hidden h-5" role="marquee" aria-label={text}>
         <span

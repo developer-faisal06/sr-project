@@ -1,12 +1,15 @@
 import React, { useState, useEffect } from 'react';
-import { Megaphone, Eye, CheckCircle, Wrench, Clock, CalendarDays, Trash2 } from 'lucide-react';
-import { notifyError, notifySuccess } from '../../lib/notify';
+import { Megaphone, Eye, CheckCircle, Wrench, Clock, CalendarDays, Trash2, BellRing, Gauge } from 'lucide-react';
+import { notifyError, notifySuccess, notifyWarning } from '../../lib/notify';
+import { broadcastSiteNotice } from '../../services/api';
 
 export default function NoticeManager({ settings, onSaveSettings }) {
   const [text, setText] = useState(settings?.notice_text || 'Demo mode only. No real deposits, investments, profit payments or withdrawals are processed.');
   const [badge, setBadge] = useState(settings?.notice_badge || 'DEMO MODE ONLY');
   const [theme, setTheme] = useState(settings?.notice_theme || 'gold');
+  const [speed, setSpeed] = useState(settings?.notice_marquee_speed ?? 0);
   const [saved, setSaved] = useState(false);
+  const [publishing, setPublishing] = useState(false);
 
   // Maintenance Mode (moved here from System Configuration). When ON,
   // the website and login keep working, but the user dashboard shows a
@@ -51,14 +54,36 @@ export default function NoticeManager({ settings, onSaveSettings }) {
       if (settings.notice_text) setText(settings.notice_text);
       if (settings.notice_badge) setBadge(settings.notice_badge);
       if (settings.notice_theme) setTheme(settings.notice_theme);
+      if (settings.notice_marquee_speed != null) setSpeed(settings.notice_marquee_speed);
     }
   }, [settings]);
 
-  const handleSave = (e) => {
+  // Publishing a notice: (1) saves text + title + style + speed to the
+  // database (both the legacy notice_* fields and the global_* fields
+  // the bar prefers, so the homepage marquee updates in real time),
+  // and (2) broadcasts a notification to EVERY user.
+  const handleSave = async (e) => {
     e.preventDefault();
-    onSaveSettings({ notice_text: text, notice_badge: badge, notice_theme: theme, notice_visible: true });
+    setPublishing(true);
+    try {
+      await onSaveSettings({
+        notice_text: text, notice_badge: badge, notice_theme: theme, notice_visible: true,
+        global_notice_text: text, global_notice_style: theme, global_notice_visible: true,
+        notice_marquee_speed: Math.max(0, Math.min(300, Number(speed) || 0))
+      });
+    } catch (err) {
+      notifyError('Notice Save Failed', err?.message || 'Could not save the notice to the database.');
+      setPublishing(false);
+      return;
+    }
     setSaved(true);
     setTimeout(() => setSaved(false), 2000);
+    try {
+      await broadcastSiteNotice({ title: badge || 'Site Notice', message: text });
+      notifySuccess('Notice Published', 'The notice is live on the website and a notification was sent to all users.');
+    } catch (err) {
+      notifyWarning('Notice Live, Notification Failed', 'The notice was saved, but the all-users notification could not be sent: ' + (err?.message || 'unknown error'));
+    } finally { setPublishing(false); }
   };
 
   const getThemeClass = (th) => {
@@ -103,7 +128,7 @@ export default function NoticeManager({ settings, onSaveSettings }) {
 
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
           <div>
-            <label className="font-bold text-slate-300 block mb-1">Badge Tag</label>
+            <label className="font-bold text-slate-300 block mb-1">Badge / Title Tag (shown on the bar)</label>
             <input type="text" required value={(badge ?? '')} onChange={(e) => setBadge(e.target.value.toUpperCase())} className="w-full p-2 rounded bg-[#030a1a] border border-[#173b7d] text-white font-mono text-base sm:text-xs" />
           </div>
           <div>
@@ -117,8 +142,24 @@ export default function NoticeManager({ settings, onSaveSettings }) {
           </div>
         </div>
 
-        <button type="submit" className="px-5 py-2 rounded-xl bg-amber-400 text-slate-950 font-black uppercase shadow-lg">
-          Broadcast Notice to Website
+        <div>
+          <label className="font-bold text-slate-300 block mb-1 flex items-center gap-1"><Gauge className="w-3.5 h-3.5" /> Marquee Speed (seconds per full pass)</label>
+          <div className="flex flex-wrap items-center gap-2">
+            <input type="number" min="0" max="300" value={(speed ?? '')} onChange={(e) => setSpeed(e.target.value)} className="w-24 p-2 rounded bg-[#030a1a] border border-[#173b7d] text-white text-base sm:text-xs" />
+            {[{ label: 'Auto', v: 0 }, { label: 'Slow · 60s', v: 60 }, { label: 'Medium · 40s', v: 40 }, { label: 'Fast · 25s', v: 25 }, { label: 'Very Fast · 15s', v: 15 }].map((p) => (
+              <button type="button" key={p.label} onClick={() => setSpeed(p.v)} className={`px-2.5 py-1.5 rounded-lg border font-bold cursor-pointer ${Number(speed) === p.v ? 'bg-amber-400 text-slate-950 border-amber-300' : 'bg-[#030a1a] text-slate-300 border-[#173b7d]'}`}>{p.label}</button>
+            ))}
+          </div>
+          <p className="text-[10px] text-slate-500 mt-1">0 / Auto = speed adjusts to the text length. The holiday segment from Lock &amp; Release scrolls in the same marquee line.</p>
+        </div>
+
+        <p className="flex items-start gap-1.5 text-[11px] text-cyan-300 bg-cyan-500/10 border border-cyan-500/30 rounded-lg px-3 py-2">
+          <BellRing className="w-3.5 h-3.5 shrink-0 mt-0.5" />
+          <span>Publishing also sends a <b>notification to all users</b> (their notification bell), instantly and in real time.</span>
+        </p>
+
+        <button type="submit" disabled={publishing} className="px-5 py-2 rounded-xl bg-amber-400 text-slate-950 font-black uppercase shadow-lg cursor-pointer disabled:opacity-50">
+          {publishing ? 'Publishing…' : 'Broadcast Notice to Website'}
         </button>
       </form>
     </div>
