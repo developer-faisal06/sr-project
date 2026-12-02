@@ -32,6 +32,7 @@ import DepositManagement from './DepositManagement';
 import KycManagement from './KycManagement';
 import AdminTopNav from './AdminTopNav';
 import TabErrorBoundary from './TabErrorBoundary';
+import AdminOverview from './AdminOverview';
 
 // The only tab ids this dashboard can render. Anything else stored in
 // localStorage or arriving via a navigation event (e.g. 'dashboard',
@@ -39,12 +40,14 @@ import TabErrorBoundary from './TabErrorBoundary';
 // otherwise the dashboard strands on "This section is not available"
 // and keeps re-saving the bad value, breaking every later visit.
 const ADMIN_TAB_IDS = [
-  'withdrawals', 'profit-logs', 'locks', 'deposits', 'plans', 'users',
+  'dashboard', 'withdrawals', 'profit-logs', 'locks', 'deposits', 'plans', 'users',
   'kyc-review', 'referral', 'payments', 'notice', 'config', 'exposure',
   'ai-support', 'support-messages', 'support-tickets',
   'support-customization', 'support-builder', 'support-faq', 'inbox'
 ];
-const validAdminTab = (tab: any) => (ADMIN_TAB_IDS.includes(tab) ? tab : 'withdrawals');
+// The panel's home is the Admin Dashboard overview ('dashboard'); any
+// unknown tab id lands there instead of on a dead end.
+const validAdminTab = (tab: any) => (ADMIN_TAB_IDS.includes(tab) ? tab : 'dashboard');
 
 
 export default function AdminDashboard({
@@ -68,13 +71,19 @@ export default function AdminDashboard({
   onLogout
 }: any) {
 
-  const [activeTab, setActiveTab] = useState(() => {
+  // Entering the admin panel always lands on the Admin Dashboard
+  // overview — the same screen the menu's "Admin Panel" entry opens.
+  // Sidebar clicks switch tabs from there via sr:navigate-admin-tab.
+  const [activeTab, setActiveTab] = useState('dashboard');
+
+  // Keep the main menu's highlight on the "Admin Panel" item when the
+  // panel opens on its dashboard home.
+  React.useEffect(() => {
     try {
-      return validAdminTab(localStorage.getItem('sr_admin_active_tab'));
-    } catch {
-      return 'withdrawals';
-    }
-  });
+      localStorage.setItem('sr_admin_active_tab', 'dashboard');
+      window.dispatchEvent(new CustomEvent('sr:navigate-admin-tab', { detail: { tab: 'dashboard' } }));
+    } catch {}
+  }, []);
 
   React.useEffect(() => {
     try {
@@ -156,6 +165,7 @@ export default function AdminDashboard({
 
   const tabLabels: Record<string, string> = {
 
+    'dashboard': 'Admin Dashboard',
     'withdrawals': 'Withdrawals Queue',
     'profit-logs': 'Daily Profit Logs',
     'locks': 'Lock Management',
@@ -235,6 +245,10 @@ export default function AdminDashboard({
       {/* Main content is navigated by MainNavigation. */}
       <div className="min-w-0 space-y-6">
         <TabErrorBoundary key={activeTab} tabName={currentTabName}>
+
+          {activeTab === 'dashboard' && (
+            <AdminOverview users={users} withdrawals={withdrawals} onGoTab={setActiveTab} />
+          )}
 
           {activeTab === 'withdrawals' && (
             <WithdrawalApproval withdrawals={withdrawals} onApprove={onApproveWithdrawal} onReject={onRejectWithdrawal} />

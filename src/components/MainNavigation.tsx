@@ -36,7 +36,7 @@ const adminSections = [
     title: 'OVERVIEW',
     items: [
       ['home', 'Home', Home],
-      ['admin-panel', 'Admin Panel', Shield],
+      ['dashboard', 'Admin Panel', Shield],
       ['withdrawals', 'Withdrawals Queue', Clock],
       ['locks', 'Lock & Release Management', Shield],
       ['deposits', 'Deposit Review Queue', CreditCard],
@@ -70,13 +70,14 @@ const adminSections = [
   }
 ];
 
-// Real AdminDashboard tab ids (adminSections minus the two entries that
-// are not dashboard tabs). Only these may ever be written to
-// sr_admin_active_tab or dispatched to the dashboard — any other value
-// (e.g. 'dashboard') strands the panel on its "section is not
-// available" fallback and poisons the saved tab for every later visit.
+// Real AdminDashboard tab ids (adminSections minus 'home', which leaves
+// the panel). Only these may ever be written to sr_admin_active_tab or
+// dispatched to the dashboard — any other value strands the panel on
+// its "section is not available" fallback and poisons the saved tab
+// for every later visit. Note the "Admin Panel" menu item carries the
+// id 'dashboard': it opens the Admin Dashboard overview tab.
 const ADMIN_TAB_IDS = new Set(
-  adminSections.flatMap((sec) => sec.items.map(([id]) => id)).filter((id) => id !== 'home' && id !== 'admin-panel')
+  adminSections.flatMap((sec) => sec.items.map(([id]) => id)).filter((id) => id !== 'home')
 );
 
 export default function MainNavigation({ activePage, isLoggedIn, userRole, user, onNavigate, onOpenAuth, onLogout, logoUrl }) {
@@ -143,26 +144,16 @@ export default function MainNavigation({ activePage, isLoggedIn, userRole, user,
       onNavigate('home');
       return;
     }
-    if (id === 'admin-panel') {
-      // Enter the admin panel exactly like the hamburger menu's
-      // "Admin Panel" entry does, landing on the panel's main screen —
-      // its default tab, Withdrawals Queue, which is what a fresh entry
-      // via the hamburger menu shows. When the panel is already open
-      // this switches it to that same main screen, so the click always
-      // lands on the dashboard itself, never on a dead end.
-      setActiveSubtab('withdrawals');
-      if (isAdminView) {
-        try { localStorage.setItem('sr_admin_active_tab', 'withdrawals'); } catch {}
-        window.dispatchEvent(new CustomEvent('sr:navigate-admin-tab', { detail: { tab: 'withdrawals' } }));
-      }
-      onNavigate('admin');
-      return;
-    }
-    // Safety net: inside the admin panel only real dashboard tab ids may
-    // be stored/dispatched. Anything else (e.g. 'dashboard' from the
-    // brand button) becomes the panel's main tab instead of poisoning
-    // the saved tab and stranding the dashboard on its fallback screen.
-    if (isAdminView && !ADMIN_TAB_IDS.has(id)) id = 'withdrawals';
+    // The "Admin Panel" menu item (id 'dashboard') needs no special
+    // case: in admin view the generic branch below stores/dispatches it
+    // like any other tab, and AdminDashboard renders the Admin
+    // Dashboard overview for it — the same screen the hamburger menu's
+    // "Admin Panel" entry opens on panel entry.
+    // Safety net: inside the admin panel only real dashboard tab ids
+    // may be stored/dispatched. Anything else becomes the panel's home
+    // tab ('dashboard') instead of poisoning the saved tab and
+    // stranding the dashboard on its fallback screen.
+    if (isAdminView && !ADMIN_TAB_IDS.has(id)) id = 'dashboard';
     setActiveSubtab(id);
     if (isAdminView) {
       localStorage.setItem('sr_admin_active_tab', id);
@@ -206,7 +197,7 @@ export default function MainNavigation({ activePage, isLoggedIn, userRole, user,
   const panel = (
     <div className="flex min-h-full w-full flex-col gap-4 p-3.5">
       <div className="flex items-center justify-between gap-4 border-b border-cyan-500/20 pb-3">
-        <button type="button" onClick={() => navigate(isAdminView ? 'admin-panel' : 'home')} className="flex min-w-0 items-center gap-2.5 text-left group">
+        <button type="button" onClick={() => navigate(isAdminView ? 'dashboard' : 'home')} className="flex min-w-0 items-center gap-2.5 text-left group">
           {brandMark('h-10 w-auto max-w-[140px]')}
         </button>
         <button type="button" aria-label="Close navigation" onClick={() => setOpen(false)} className="sr-touch-target btn-neu-clay flex items-center justify-center rounded-xl bg-slate-800/80 border border-cyan-500/30 text-slate-300 hover:text-white lg:hidden"><X className="h-5 w-5" /></button>
