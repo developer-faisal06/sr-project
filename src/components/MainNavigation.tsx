@@ -38,7 +38,7 @@ const adminSections = [
       ['home', 'Home', Home],
       ['dashboard', 'Admin Panel', Shield],
       ['withdrawals', 'Withdrawals Queue', Clock],
-      ['notice', 'Notice Bar', Megaphone],
+      ['notice', 'Notice', Megaphone],
       ['locks', 'Lock & Release', Shield],
       ['deposits', 'Deposit Review', CreditCard],
       ['profit-logs', 'Daily Profit Logs', TrendingUp]

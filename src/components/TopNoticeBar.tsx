@@ -2,8 +2,12 @@ import React from 'react';
 import { AlertCircle, AlertTriangle, Info, Sparkles } from 'lucide-react';
 
 export default function TopNoticeBar({ settings }) {
-  // Support both legacy notice fields and new SiteSettings requirements
-  const text = settings?.global_notice_text || settings?.notice_text || 'Institutional Gold & Commodity trading operates 24/5.';
+  // Support both legacy notice fields and new SiteSettings requirements.
+  // A holiday saved in Lock & Release appends its segment after the main
+  // notice text (system_settings.holiday_notice), in the same style.
+  const baseText = settings?.global_notice_text || settings?.notice_text || 'Institutional Gold & Commodity trading operates 24/5.';
+  const holiday = String(settings?.holiday_notice || '').trim();
+  const text = holiday ? `${baseText}  📅 ${holiday}` : baseText;
   const visible = settings?.global_notice_visible !== undefined
     ? settings.global_notice_visible
     : (settings?.notice_visible !== false);
@@ -51,8 +55,9 @@ export default function TopNoticeBar({ settings }) {
 
   const config = getStyleConfig(style);
   const IconComponent = config.Icon;
-  // Slow, readable scroll: roughly 0.45s per character, never faster than 22s
-  // for a full loop.
+  // ONE single line of text travels from one side to the other (no
+  // duplicated copy). Slow, readable scroll: roughly 0.45s per
+  // character, never faster than 22s for a full pass.
   const duration = Math.max(22, Math.round(String(text).length * 0.45));
 
   return (
@@ -64,20 +69,19 @@ export default function TopNoticeBar({ settings }) {
         <IconComponent className="w-3 h-3 animate-pulse" />
         <span>{config.badgeText}</span>
       </span>
-      <div className="relative flex-1 min-w-0 w-full overflow-hidden" role="marquee" aria-label={text}>
-        <div
-          className="sr-notice-marquee inline-flex whitespace-nowrap will-change-transform"
+      <div className="relative flex-1 min-w-0 w-full overflow-hidden h-5" role="marquee" aria-label={text}>
+        <span
+          className="sr-notice-marquee absolute top-0 whitespace-nowrap text-[11px] sm:text-xs font-bold text-slate-200 will-change-transform"
           style={{ animationDuration: `${duration}s` }}
         >
-          <span className="px-8 text-[11px] sm:text-xs font-bold text-slate-200">{text}</span>
-          <span className="px-8 text-[11px] sm:text-xs font-bold text-slate-200" aria-hidden="true">{text}</span>
-        </div>
+          {text}
+        </span>
       </div>
       <style>{`
-        @keyframes sr-notice-marquee { from { transform: translateX(0); } to { transform: translateX(-50%); } }
+        @keyframes sr-notice-marquee { from { left: 100%; transform: translateX(0); } to { left: 0; transform: translateX(-100%); } }
         .sr-notice-marquee { animation-name: sr-notice-marquee; animation-timing-function: linear; animation-iteration-count: infinite; }
         .sr-notice-marquee:hover { animation-play-state: paused; }
-        @media (prefers-reduced-motion: reduce) { .sr-notice-marquee { animation: none; } }
+        @media (prefers-reduced-motion: reduce) { .sr-notice-marquee { animation: none; left: 0; transform: none; position: static; white-space: normal; } }
       `}</style>
     </div>
   );

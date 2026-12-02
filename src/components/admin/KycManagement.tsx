@@ -109,6 +109,19 @@ export default function KycManagement() {
       notifySuccess('KYC Rejected', 'The KYC profile was rejected with a reason.');
       if (selectedRecord?.user_id === record.user_id) setSelectedRecord(null);
       load();
+
+      // Dispatch KYC Rejected email via SMTP (template existed but was
+      // never sent — now wired like the approval email).
+      try {
+        const { data: profile } = await supabase.from('profiles').select('email, name').eq('id', record.user_id).maybeSingle();
+        if (profile?.email) {
+          dispatchApprovalEmail('KYC_REJECTED', {
+            to: profile.email,
+            name: profile.name || record.legal_name || 'Investor',
+            reason: note
+          }).catch(() => {});
+        }
+      } catch (mailErr) {}
     } catch (error) {
       notifyError('Rejection failed', error?.message || 'Could not reject KYC');
     }

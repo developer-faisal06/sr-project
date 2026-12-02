@@ -9,6 +9,8 @@ import {
   sendWithdrawalApprovedEmail,
   sendWithdrawalRejectedEmail,
   sendKycApprovedEmail,
+  sendKycRejectedEmail,
+  sendTicketReplyEmail,
   sendWelcomeEmail,
   sendDepositRequestedEmail,
   sendDepositRejectedEmail,
@@ -209,6 +211,29 @@ export async function POST(req: NextRequest) {
         result = await sendKycApprovedEmail({
           to: payload.to,
           name: payload.name
+        });
+        break;
+
+      case 'KYC_REJECTED':
+        if (!payload.to) {
+          return NextResponse.json({ success: false, error: 'Missing recipient email' }, { status: 400 });
+        }
+        result = await sendKycRejectedEmail({
+          to: payload.to,
+          name: payload.name,
+          reason: payload.reason
+        });
+        break;
+
+      case 'TICKET_REPLY':
+        if (!payload.to) {
+          return NextResponse.json({ success: false, error: 'Missing recipient email' }, { status: 400 });
+        }
+        result = await sendTicketReplyEmail({
+          to: payload.to,
+          name: payload.name,
+          subject: payload.subject,
+          message: payload.message
         });
         break;
 

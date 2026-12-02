@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { ChevronDown, User, Settings, Shield, Headphones, LogOut, Home, SlidersHorizontal, Menu } from 'lucide-react';
 import NotificationCenter from '../NotificationCenter';
 
@@ -11,8 +11,29 @@ export default function Header({
   logoUrl
 }) {
   const [dropdown, setDropdown] = useState(false);
-  const initials = (user.name || 'User').split(/\s+/).map((part) => part.replace(/[^A-Za-z]/g, '')).filter(Boolean).slice(0, 2).map((part) => part[0]).join('').toUpperCase();
+  const menuRef = useRef(null);
+  // The header shows the user's Display Name / Nickname (set in Profile
+  // Settings) above the ID; the full legal name is the fallback.
+  const displayName = (user.display_name || '').trim() || user.name || 'User';
+  const initials = (displayName || 'User').split(/\s+/).map((part) => part.replace(/[^A-Za-z]/g, '')).filter(Boolean).slice(0, 2).map((part) => part[0]).join('').toUpperCase();
   const avatarUrl = user.avatar_url || user.avatarUrl;
+
+  // Clicking anywhere outside the user menu closes it.
+  useEffect(() => {
+    if (!dropdown) return;
+    const onPointerDown = (e) => {
+      if (menuRef.current && !menuRef.current.contains(e.target)) setDropdown(false);
+    };
+    const onKey = (e) => { if (e.key === 'Escape') setDropdown(false); };
+    document.addEventListener('mousedown', onPointerDown);
+    document.addEventListener('touchstart', onPointerDown);
+    document.addEventListener('keydown', onKey);
+    return () => {
+      document.removeEventListener('mousedown', onPointerDown);
+      document.removeEventListener('touchstart', onPointerDown);
+      document.removeEventListener('keydown', onKey);
+    };
+  }, [dropdown]);
 
   return (
     <div className="sticky top-2 sm:top-3 z-40 px-2 sm:px-4 lg:px-6 w-full">
@@ -25,6 +46,9 @@ export default function Header({
             : <span className="flex h-9 w-9 shrink-0 items-end justify-center gap-1 rounded-xl bg-gradient-to-tr from-cyan-400 via-sky-500 to-blue-600 p-2 shadow-lg shadow-cyan-500/30"><i className="h-2 w-1 bg-slate-950 rounded-xs" /><i className="h-4 w-1 bg-slate-950 rounded-xs" /><i className="h-5 w-1 bg-slate-950 rounded-xs" /></span>}
           <button type="button" onClick={onBackHome} className="btn-neu-clay p-2 rounded-xl bg-slate-800/80 text-cyan-400 hover:text-white hidden lg:flex items-center justify-center shrink-0" title="Home">
             <Home className="w-4 h-4" />
+          </button>
+          <button type="button" onClick={onBackHome} className="flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-cyan-500/10 border border-cyan-500/40 text-cyan-300 hover:bg-cyan-500/20 hover:text-white text-[11px] font-black tracking-wide shrink-0 cursor-pointer transition-colors" title="Go to the home page">
+            <Home className="w-3.5 h-3.5" /><span>Home</span>
           </button>
           <span className="text-slate-600 font-bold hidden lg:inline">/</span>
           <span className="text-xs font-black text-cyan-400 tracking-wide truncate hidden lg:inline">Dashboard</span>
@@ -55,7 +79,7 @@ export default function Header({
           </div>
 
           {/* User Profile */}
-          <div className="relative">
+          <div className="relative" ref={menuRef}>
             <div 
               onClick={() => setDropdown(!dropdown)}
               className="btn-neu-clay flex items-center gap-2 bg-slate-900 border border-cyan-500/30 px-2.5 py-1.5 rounded-full cursor-pointer transition max-w-[9rem] sm:max-w-none"
@@ -71,7 +95,7 @@ export default function Header({
               </div>
               <div className="flex flex-col text-left leading-tight hidden sm:block">
                 <div className="flex items-center space-x-1">
-                  <span className="text-xs font-black text-white truncate max-w-[6rem]">{user.name}</span>
+                  <span className="text-xs font-black text-white truncate max-w-[6rem]">{displayName}</span>
                   <ChevronDown className="w-3 h-3 text-cyan-400" />
                 </div>
                 <span className="text-[10px] font-semibold text-cyan-400/90 font-mono">ID: {user.id}</span>
@@ -81,7 +105,8 @@ export default function Header({
             {dropdown && (
               <div className="clay-card absolute right-0 mt-2 w-[min(88vw,18rem)] bg-slate-950/95 border border-cyan-500/30 rounded-2xl p-2.5 z-50 text-xs animate-scale-in shadow-2xl">
                 <div className="px-3 py-2 border-b border-slate-800 text-slate-300">
-                  <span className="font-bold text-white block truncate">{user.name}</span>
+                  <span className="font-bold text-white block truncate">{displayName}</span>
+                  {displayName !== user.name && <span className="text-[10px] text-slate-400 truncate block">{user.name}</span>}
                   <span className="text-[10px] text-cyan-400 truncate block font-mono">{user.email}</span>
                   <span className="inline-block mt-1 px-2 py-0.5 rounded text-[9px] font-black uppercase tracking-wider bg-cyan-500/10 border border-cyan-500/30 text-cyan-300">
                     {user.role === 'admin' ? 'Administrator' : 'Verified User'}

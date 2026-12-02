@@ -174,7 +174,7 @@ export default function AdminDashboard({
     'kyc-review': 'KYC Review',
     'referral': 'Referral Network',
     'payments': 'Payment Gateway',
-    'notice': 'Notice Bar',
+    'notice': 'Notice',
     'config': 'System Config',
     'ai-support': 'Live Support Control',
     'support-messages': 'Support Messages',

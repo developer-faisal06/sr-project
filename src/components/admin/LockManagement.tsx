@@ -1,7 +1,7 @@
 // @ts-nocheck
 import React, { useEffect, useMemo, useState } from 'react';
 import { LockKeyhole, Plus, RefreshCw, Unlock, CalendarDays, Trash2, Save, Megaphone, ShieldAlert, Clock, ChevronLeft, ChevronRight, ChevronDown, X } from 'lucide-react';
-import { createManualWithdrawalLock, fetchAllWithdrawalLocks, releaseWithdrawalLock, fetchHolidays, createHolidaysWithNotification, deleteHoliday, updateSiteSettings } from '../../services/api';
+import { createManualWithdrawalLock, fetchAllWithdrawalLocks, releaseWithdrawalLock, fetchHolidays, createHolidaysWithNotification, deleteHoliday, updatePlatformSettings } from '../../services/api';
 import { notifyError, notifySuccess, notifyWarning } from '../../lib/notify';
 import { inAppPrompt } from '../InAppPrompt';
 
@@ -60,15 +60,6 @@ export default function LockManagement({ users = [], settings = {}, onSaveSettin
   const [savingHoliday, setSavingHoliday] = useState(false);
   const [savingWeekdays, setSavingWeekdays] = useState(false);
 
-  // Notice & warning settings (kept, collapsed — managed here via RPC)
-  const [showNotice, setShowNotice] = useState(false);
-  const [settingsForm, setSettingsForm] = useState({
-    global_notice_text: (settings as any).global_notice_text || '',
-    global_notice_visible: (settings as any).global_notice_visible !== false,
-    global_notice_style: (settings as any).global_notice_style || 'warning',
-    withdraw_warning_text: (settings as any).withdraw_warning_text || '',
-    invest_warning_text: (settings as any).invest_warning_text || ''
-  });
   const [form, setForm] = useState({ userId: '', lockType: 'MANUAL_HOLD', amount: '', days: 30, reason: '' });
 
   const load = async () => {
@@ -88,14 +79,6 @@ export default function LockManagement({ users = [], settings = {}, onSaveSettin
       setDepositLockDays(settings?.deposit_lock_working_days ?? 30);
       setReferralLockDays(settings?.referral_lock_working_days ?? 45);
       setLockPolicyEnabled(settings?.lock_policy_enabled !== false);
-      setSettingsForm((prev) => ({
-        ...prev,
-        global_notice_text: (settings as any).global_notice_text ?? prev.global_notice_text,
-        global_notice_visible: (settings as any).global_notice_visible !== false,
-        global_notice_style: (settings as any).global_notice_style || prev.global_notice_style,
-        withdraw_warning_text: (settings as any).withdraw_warning_text ?? prev.withdraw_warning_text,
-        invest_warning_text: (settings as any).invest_warning_text ?? prev.invest_warning_text
-      }));
     }
   }, [settings]);
 
@@ -110,7 +93,6 @@ export default function LockManagement({ users = [], settings = {}, onSaveSettin
   const nextUnlock = activeLocks.map((l) => l.unlock_date).filter(Boolean).sort()[0];
 
   const update = (key, value) => setForm((previous) => ({ ...previous, [key]: value }));
-  const updateSetting = (key, value) => setSettingsForm((previous) => ({ ...previous, [key]: value }));
 
   const handleSaveLockPolicy = async (e) => {
     e.preventDefault();
@@ -150,10 +132,17 @@ export default function LockManagement({ users = [], settings = {}, onSaveSettin
     setSavingHoliday(true);
     try {
       await createHolidaysWithNotification({ dates, isRecurring: false, title: holidayTitle.trim() || 'Day Off', notificationMessage: holidayMessage });
+      // The saved holiday is also announced on the site Notice Bar: the
+      // segment is stored in system_settings.holiday_notice and the bar
+      // appends it after the main notice text (same style, one line).
+      try {
+        const pretty = dates.map((d) => new Date(d + 'T00:00:00').toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })).join(', ');
+        await updatePlatformSettings({ holiday_notice: `Holiday: ${holidayTitle.trim() || 'Day Off'} — ${pretty}` });
+      } catch {}
       await loadHolidays();
       setSelectedDates(new Set());
       setHolidayTitle(''); setHolidayMessage('');
-      notifySuccess('Day-Offs Saved', `${dates.length} date(s) saved to the database. Profit and lock counting now skip them.`);
+      notifySuccess('Day-Offs Saved', `${dates.length} date(s) saved to the database. Profit and lock counting now skip them, and the holiday is announced on the Notice Bar.`);
     } catch (error) { notifyError('Day-Off Save Failed', error?.message || 'Could not save day-offs.'); }
     finally { setSavingHoliday(false); }
   };
@@ -179,14 +168,6 @@ export default function LockManagement({ users = [], settings = {}, onSaveSettin
       await loadHolidays();
       notifySuccess('Day-Off Removed', 'The day-off was removed from the working-day calendar.');
     } catch (error) { notifyError('Remove Failed', error?.message || 'Could not remove the day-off.'); }
-  };
-
-  const saveSettings = async (event) => {
-    event.preventDefault();
-    try {
-      await updateSiteSettings(settingsForm);
-      notifySuccess('Settings Saved', 'Notice and warning settings saved to the database.');
-    } catch (error) { notifyError('Settings Save Failed', error?.message || 'Could not update settings.'); }
   };
 
   const create = async (event) => {
@@ -507,33 +488,6 @@ export default function LockManagement({ users = [], settings = {}, onSaveSettin
         </div>
       </section>
 
-      {/* Notice & warning settings — collapsed by default to keep this page short */}
-      <section className='rounded-2xl border border-[#173b7d] bg-[#030a1a]'>
-        <button type='button' onClick={() => setShowNotice((v) => !v)} className='w-full flex items-center justify-between p-4 cursor-pointer'>
-          <span className='flex items-center gap-2 text-sm font-black text-slate-200'><Megaphone className='w-4 h-4 text-cyan-300' /> Notice &amp; Warning Texts</span>
-          <ChevronDown className={`w-4 h-4 text-slate-400 transition-transform ${showNotice ? 'rotate-180' : ''}`} />
-        </button>
-        {showNotice && (
-          <form onSubmit={saveSettings} className='grid grid-cols-1 md:grid-cols-2 gap-3 p-4 pt-0'>
-            <textarea placeholder='Global notice text' value={(settingsForm as any).global_notice_text} onChange={(e) => updateSetting('global_notice_text', e.target.value)} className={inputCls + ' md:col-span-2 leading-normal'} rows={2} />
-            <select value={(settingsForm as any).global_notice_style} onChange={(e) => updateSetting('global_notice_style', e.target.value)} className={inputCls}>
-              <option value='info'>Info</option>
-              <option value='warning'>Warning</option>
-              <option value='danger'>Danger</option>
-              <option value='cyan'>Cyan</option>
-              <option value='gold'>Gold</option>
-            </select>
-            <label className='w-full p-2.5 rounded-lg bg-[#071738] border border-[#173b7d] text-white flex items-center gap-2 cursor-pointer'>
-              <input type='checkbox' checked={(settingsForm as any).global_notice_visible} onChange={(e) => updateSetting('global_notice_visible', e.target.checked)} /> Show global notice
-            </label>
-            <textarea placeholder='Withdrawal warning text' value={(settingsForm as any).withdraw_warning_text} onChange={(e) => updateSetting('withdraw_warning_text', e.target.value)} className={inputCls + ' leading-normal'} rows={2} />
-            <textarea placeholder='Investment warning text' value={(settingsForm as any).invest_warning_text} onChange={(e) => updateSetting('invest_warning_text', e.target.value)} className={inputCls + ' leading-normal'} rows={2} />
-            <button className='md:col-span-2 rounded-lg bg-emerald-500 py-2.5 font-black text-white flex items-center justify-center gap-1 cursor-pointer hover:bg-emerald-400 transition min-h-[42px]'>
-              <Save className='w-3.5 h-3.5' />Save Notice &amp; Warning Settings
-            </button>
-          </form>
-        )}
-      </section>
     </div>
   );
 }

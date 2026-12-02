@@ -12,7 +12,7 @@ import { sendEmailVerificationOtp, verifyEmailOtp, verifyPasswordResetOtp, sendP
 // still sitting in a user's browser.
 const DEMO_CREDENTIAL_KEY = 'sr_demo_password_reset_v1';
 
-export default function AuthModal({ isOpen, mode, recoveryMode = false, onClose, onAuthSuccess, logoUrl, otpExpiryMinutes = 2 }) {
+export default function AuthModal({ isOpen, mode, recoveryMode = false, onClose, onAuthSuccess, logoUrl, otpExpiryMinutes = 2, requireEmailVerification = false, requirePhoneVerification = false }) {
   const [isLogin, setIsLogin] = useState(mode === 'login');
   const [view, setView] = useState(recoveryMode ? 'new-password' : 'auth');
   const [name, setName] = useState('');
@@ -93,6 +93,38 @@ export default function AuthModal({ isOpen, mode, recoveryMode = false, onClose,
     }
   };
 
+  // Shared registration completion: fetch the fresh profile, fire the
+  // welcome email (trigger-gated in the mailer; App retries it on first
+  // authenticated load if no session exists yet), and enter the app.
+  const finishRegistration = async (cleanEmail, message) => {
+    const { data: profile } = await supabase
+      .from('profiles')
+      .select('*')
+      .eq('email', cleanEmail)
+      .maybeSingle();
+    try {
+      const { data: s } = await supabase.auth.getSession();
+      if (s?.session) {
+        dispatchApprovalEmail('WELCOME', {
+          to: profile?.email || cleanEmail,
+          name: profile?.name || cleanEmail.split('@')[0]
+        }).catch(() => {});
+        try { localStorage.setItem(`sr_welcome_sent_${profile?.id || cleanEmail}`, '1'); } catch {}
+      }
+    } catch {}
+    await notifySuccess('Account Activated! 🎉', message);
+    setOtp('');
+    offerCredentialSave(cleanEmail, password);
+    onAuthSuccess({
+      email: profile?.email || cleanEmail,
+      name: profile?.name || cleanEmail.split('@')[0],
+      role: 'user',
+      id: profile?.id || cleanEmail,
+      ...profile
+    });
+    onClose();
+  };
+
   const handleOtpVerification = async (e) => {
     e.preventDefault();
     const cleanOtp = otp.trim();
@@ -105,50 +137,25 @@ export default function AuthModal({ isOpen, mode, recoveryMode = false, onClose,
     setLoading(true);
     try {
       if (view === 'register-otp') {
-        // Registration requires BOTH channels (locked rule): email first,
-        // then phone, in the same OTP screen.
+        // Which channels must verify is ADMIN-CONTROLLED (System Config
+        // toggles): email first when required, then phone when required.
+        // With both toggles off, registration never reaches this screen.
         if (registerStep === 'email') {
           const v = await verifyEmailOtp(cleanOtp, cleanEmail, 'register');
           if (!v?.success) throw new Error(v?.message || 'Invalid or expired code.');
           await supabase.from('profiles').update({ email_verified: true }).eq('email', cleanEmail);
-          setRegisterStep('phone');
-          setOtp('');
-          await notifySuccess('Email Verified', 'Now enter the 4-digit code sent to your phone.');
+          if (requirePhoneVerification) {
+            setRegisterStep('phone');
+            setOtp('');
+            await notifySuccess('Email Verified', 'Now enter the 4-digit code sent to your phone.');
+            return;
+          }
+          await finishRegistration(cleanEmail, 'Your email is verified. Welcome to SR Investment!');
           return;
         }
         const pv = await verifyPhoneOtp(registeredPhone, cleanOtp);
         if (!pv?.success) throw new Error(pv?.message || 'Invalid or expired phone code.');
-        const { data: profile } = await supabase
-          .from('profiles')
-          .select('*')
-          .eq('email', cleanEmail)
-          .maybeSingle();
-        // Welcome email for the brand-new account (trigger-gated in the
-        // mailer; self-service dispatch to the user's own email only).
-        // If no Supabase session exists yet at this point the dispatch
-        // is skipped here and App retries it on first authenticated
-        // load (guarded by a per-account localStorage flag).
-        try {
-          const { data: s } = await supabase.auth.getSession();
-          if (s?.session) {
-            dispatchApprovalEmail('WELCOME', {
-              to: profile?.email || cleanEmail,
-              name: profile?.name || cleanEmail.split('@')[0]
-            }).catch(() => {});
-            try { localStorage.setItem(`sr_welcome_sent_${profile?.id || cleanEmail}`, '1'); } catch {}
-          }
-        } catch {}
-        await notifySuccess('Account Activated! 🎉', 'Your email and phone are verified. Welcome to SR Investment!');
-        setOtp('');
-        offerCredentialSave(cleanEmail, password);
-        onAuthSuccess({
-          email: profile?.email || cleanEmail,
-          name: profile?.name || cleanEmail.split('@')[0],
-          role: 'user',
-          id: profile?.id || registeredEmail,
-          ...profile
-        });
-        onClose();
+        await finishRegistration(cleanEmail, 'Your account is verified. Welcome to SR Investment!');
         return;
       }
 
@@ -302,19 +309,36 @@ export default function AuthModal({ isOpen, mode, recoveryMode = false, onClose,
           .maybeSingle();
         if (profileError) throw profileError;
 
-        // Fix R6.1: registration is NOT complete until BOTH the email
-        // and phone OTPs verify. Send both codes and go to the OTP view
-        // instead of entering the app immediately.
+        // Verification at signup is ADMIN-CONTROLLED (System Config →
+        // Platform Controls): 'Require Email Verification' and 'Require
+        // Phone Verification'. Both OFF → the account is complete right
+        // now, no OTP is sent. Email ON → email code first; phone code
+        // follows only when phone verification is also ON. Phone ON
+        // alone → only the phone code.
         setRegisteredEmail(cleanEmail);
         setRegisteredPhone(normalizedPhone);
-        setRegisterStep('email');
-        await sendEmailVerificationOtp(cleanEmail, 'Account Registration');
-        try { await sendPhoneVerificationOtp(normalizedPhone); } catch (smsErr) {
-          await notifyError('Phone Code Failed', (smsErr as any)?.message || 'Could not send the phone code.');
+        if (!requireEmailVerification && !requirePhoneVerification) {
+          await finishRegistration(cleanEmail, 'Your account is ready. Welcome to SR Investment!');
+          return;
+        }
+        if (requireEmailVerification) {
+          setRegisterStep('email');
+          await sendEmailVerificationOtp(cleanEmail, 'Account Registration');
+          if (requirePhoneVerification) {
+            try { await sendPhoneVerificationOtp(normalizedPhone); } catch (smsErr) {
+              await notifyError('Phone Code Failed', (smsErr as any)?.message || 'Could not send the phone code.');
+            }
+          }
+          await notifySuccess('Verify Your Account', requirePhoneVerification
+            ? 'We sent 4-digit codes to your email and phone. Enter the email code first.'
+            : 'We sent a 4-digit code to your email. Enter it to finish signup.');
+        } else {
+          setRegisterStep('phone');
+          await sendPhoneVerificationOtp(normalizedPhone);
+          await notifySuccess('Verify Your Account', 'We sent a 4-digit code to your phone. Enter it to finish signup.');
         }
         setView('register-otp');
         setOtp('');
-        await notifySuccess('Verify Your Account', 'We sent 4-digit codes to your email and phone. Enter the email code first.');
         return;
       }
       onClose();
@@ -396,9 +420,15 @@ export default function AuthModal({ isOpen, mode, recoveryMode = false, onClose,
                   disabled={loading || resendTimer > 0}
                   onClick={view === 'register-otp' ? async () => {
                     try {
-                      await sendEmailVerificationOtp(registeredEmail, 'Account Registration');
-                      setResendTimer(60);
-                      notifySuccess('OTP Resent', `A new verification code has been sent to ${registeredEmail}`);
+                      if (registerStep === 'phone') {
+                        await sendPhoneVerificationOtp(registeredPhone);
+                        setResendTimer(60);
+                        notifySuccess('OTP Resent', `A new verification code has been sent to ${registeredPhone}`);
+                      } else {
+                        await sendEmailVerificationOtp(registeredEmail, 'Account Registration');
+                        setResendTimer(60);
+                        notifySuccess('OTP Resent', `A new verification code has been sent to ${registeredEmail}`);
+                      }
                     } catch (e: any) {
                       notifyError('Resend Failed', e?.message || 'Could not resend OTP');
                     }

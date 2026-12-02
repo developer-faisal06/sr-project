@@ -57,7 +57,8 @@ export const defaultEmailTriggers: Record<string, boolean> = {
   kyc_approved: true,
   kyc_rejected: true,
   password_changed: true,
-  lock_released: true
+  lock_released: true,
+  ticket_reply: true
 };
 
 export const defaultEmailTemplates: Record<string, { subject: string; heading: string; body: string }> = {
@@ -130,6 +131,11 @@ export const defaultEmailTemplates: Record<string, { subject: string; heading: s
     subject: '[SR Investment] Investment Matured: {{currency}} {{amount}} Released',
     heading: 'Your Investment Has Matured!',
     body: 'Great news! Your lock period is complete and {{currency}} {{amount}} (your deposit plus its accrued profit) has been released to your withdrawable balance. You can withdraw it anytime or reinvest it into a new plan.'
+  },
+  ticket_reply: {
+    subject: '[SR Investment] Support replied to your ticket: {{subject}}',
+    heading: 'You Have a Support Reply',
+    body: 'Our support team replied to your ticket "{{subject}}": {{message}} Sign in to your dashboard to read the full conversation and reply.'
   }
 };
 
@@ -198,6 +204,25 @@ export async function getEmailSettings() {
 export async function getSmtpConfig(): Promise<SmtpConfig> {
   const { smtp } = await getEmailSettings();
   return smtp;
+}
+
+// Per-user email preferences (profiles.email_preferences): the user
+// chooses which categories of email they receive. A missing key means
+// allowed; any lookup problem also allows (never lose an email to a
+// preferences read failure). OTP/security codes are NOT gated here —
+// they are always sent.
+export async function recipientAllows(email: string, category: string): Promise<boolean> {
+  try {
+    const { data } = await serverClient()
+      .from('profiles')
+      .select('email_preferences')
+      .eq('email', String(email || '').trim().toLowerCase())
+      .maybeSingle();
+    const prefs = (data as any)?.email_preferences || {};
+    return prefs[category] !== false;
+  } catch {
+    return true;
+  }
 }
 
 export function createMailerTransport(config: SmtpConfig) {
@@ -327,6 +352,9 @@ export async function sendPasswordChangedEmail(to: string, name = '') {
   const { triggers, templates } = await getEmailSettings();
   if (triggers.password_changed === false) {
     return { success: true, skipped: true, message: 'Password changed email trigger disabled by admin' };
+  if (!(await recipientAllows(to, 'account'))) {
+    return { success: true, skipped: true, message: 'User disabled password changed emails in their profile preferences' };
+  }
   }
   const tpl = templates.password_changed || defaultEmailTemplates.password_changed;
   const when = new Date().toLocaleString('en-GB', { timeZone: 'Asia/Dhaka', day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' });
@@ -352,6 +380,9 @@ export async function sendLockReleasedEmail({ to, name, amount, currency = 'USD'
   const { triggers, templates } = await getEmailSettings();
   if (triggers.lock_released === false) {
     return { success: true, skipped: true, message: 'Lock released email trigger disabled by admin' };
+  if (!(await recipientAllows(to, 'investment'))) {
+    return { success: true, skipped: true, message: 'User disabled investment maturity emails in their profile preferences' };
+  }
   }
   const tpl = templates.lock_released || defaultEmailTemplates.lock_released;
   const vars = { name: name || 'Investor', email: to, amount, currency, date: new Date().toLocaleDateString('en-GB') };
@@ -388,6 +419,9 @@ export async function sendDepositApprovedEmail({
   const { triggers, templates } = await getEmailSettings();
   if (triggers.deposit_approved === false) {
     return { success: true, skipped: true, message: 'Deposit approval email disabled by admin' };
+  if (!(await recipientAllows(to, 'deposit'))) {
+    return { success: true, skipped: true, message: 'User disabled deposit emails in their profile preferences' };
+  }
   }
 
   const tpl = templates.deposit_approved || defaultEmailTemplates.deposit_approved;
@@ -435,6 +469,9 @@ export async function sendWithdrawalApprovedEmail({
   const { triggers, templates } = await getEmailSettings();
   if (triggers.withdrawal_approved === false) {
     return { success: true, skipped: true, message: 'Withdrawal approval email disabled by admin' };
+  if (!(await recipientAllows(to, 'withdraw'))) {
+    return { success: true, skipped: true, message: 'User disabled withdrawal emails in their profile preferences' };
+  }
   }
 
   const tpl = templates.withdrawal_approved || defaultEmailTemplates.withdrawal_approved;
@@ -479,6 +516,9 @@ export async function sendWithdrawalRejectedEmail({
   const { triggers, templates } = await getEmailSettings();
   if (triggers.withdrawal_rejected === false) {
     return { success: true, skipped: true, message: 'Withdrawal rejection email disabled by admin' };
+  if (!(await recipientAllows(to, 'withdraw'))) {
+    return { success: true, skipped: true, message: 'User disabled withdrawal emails in their profile preferences' };
+  }
   }
 
   const tpl = templates.withdrawal_rejected || defaultEmailTemplates.withdrawal_rejected;
@@ -508,6 +548,9 @@ export async function sendKycApprovedEmail({ to, name }: { to: string; name?: st
   const { triggers, templates } = await getEmailSettings();
   if (triggers.kyc_approved === false) {
     return { success: true, skipped: true, message: 'KYC approval email disabled by admin' };
+  if (!(await recipientAllows(to, 'account'))) {
+    return { success: true, skipped: true, message: 'User disabled account emails in their profile preferences' };
+  }
   }
 
   const tpl = templates.kyc_approved || defaultEmailTemplates.kyc_approved;
@@ -532,11 +575,63 @@ export async function sendKycApprovedEmail({ to, name }: { to: string; name?: st
   return sendEmail({ to, subject, html });
 }
 
+// KYC Rejected (template existed but had no sender — now wired).
+export async function sendKycRejectedEmail({ to, name, reason }: { to: string; name?: string; reason?: string; }) {
+  const { triggers, templates } = await getEmailSettings();
+  if (triggers.kyc_rejected === false) {
+    return { success: true, skipped: true, message: 'KYC rejection email disabled by admin' };
+  }
+  if (!(await recipientAllows(to, 'account'))) {
+    return { success: true, skipped: true, message: 'User disabled account emails in their profile preferences' };
+  }
+  const tpl = templates.kyc_rejected || defaultEmailTemplates.kyc_rejected;
+  const vars = { name: name || 'Investor', reason: reason || 'Document incomplete or not clear', date: new Date().toLocaleDateString() };
+  const subject = renderTemplate(tpl.subject, vars);
+  const heading = renderTemplate(tpl.heading, vars);
+  const bodyText = renderTemplate(tpl.body, vars);
+  const html = `
+    <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px;">
+      <h2 style="color: #ffffff; margin: 0;">${heading}</h2>
+      <span class="badge-rejected">Action Needed</span>
+    </div>
+    <p>Dear <strong>${name || 'Investor'}</strong>,</p>
+    <p>${bodyText}</p>
+    <p>Please sign in, update your documents from the KYC section, and resubmit for review.</p>
+  `;
+  return sendEmail({ to, subject, html, eventType: 'kyc_rejected' });
+}
+
+// Support ticket reply (sent when an admin replies to a user's ticket).
+export async function sendTicketReplyEmail({ to, name, subject: ticketSubject, message }: { to: string; name?: string; subject?: string; message?: string; }) {
+  const { triggers, templates } = await getEmailSettings();
+  if (triggers.ticket_reply === false) {
+    return { success: true, skipped: true, message: 'Ticket reply email disabled by admin' };
+  }
+  if (!(await recipientAllows(to, 'support'))) {
+    return { success: true, skipped: true, message: 'User disabled support emails in their profile preferences' };
+  }
+  const tpl = templates.ticket_reply || defaultEmailTemplates.ticket_reply;
+  const esc = (s: string) => String(s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  const vars = { name: name || 'Investor', subject: ticketSubject || 'Your support ticket', message: esc(message || '').slice(0, 500), email: to };
+  const subject = renderTemplate(tpl.subject, { ...vars, message: '' });
+  const heading = renderTemplate(tpl.heading, vars);
+  const bodyText = renderTemplate(tpl.body, vars);
+  const html = `
+    <h2 style="color: #ffffff; margin-top: 0;">${heading}</h2>
+    <p>Hello ${vars.name},</p>
+    <p>${bodyText}</p>
+  `;
+  return sendEmail({ to, subject, html, eventType: 'ticket_reply' });
+}
+
 // 6. Welcome (new account)
 export async function sendWelcomeEmail({ to, name }: { to: string; name?: string; }) {
   const { triggers, templates } = await getEmailSettings();
   if (triggers.welcome === false) {
     return { success: true, skipped: true, message: 'Welcome email disabled by admin' };
+  if (!(await recipientAllows(to, 'account'))) {
+    return { success: true, skipped: true, message: 'User disabled account emails in their profile preferences' };
+  }
   }
   const tpl = templates.welcome || defaultEmailTemplates.welcome;
   const vars = { name: name || 'Investor', email: to, date: new Date().toLocaleDateString() };
@@ -562,6 +657,9 @@ export async function sendDepositRequestedEmail({ to, name, amount, currency = '
   const { triggers, templates } = await getEmailSettings();
   if (triggers.deposit_requested === false) {
     return { success: true, skipped: true, message: 'Deposit requested email disabled by admin' };
+  if (!(await recipientAllows(to, 'deposit'))) {
+    return { success: true, skipped: true, message: 'User disabled deposit emails in their profile preferences' };
+  }
   }
   const tpl = templates.deposit_requested || defaultEmailTemplates.deposit_requested;
   const vars = { name: name || 'Investor', amount, currency, gateway: gateway || 'Payment Gateway', order_id: orderId || '', date: new Date().toLocaleString() };
@@ -587,6 +685,9 @@ export async function sendDepositRejectedEmail({ to, name, amount, currency = 'U
   const { triggers, templates } = await getEmailSettings();
   if (triggers.deposit_rejected === false) {
     return { success: true, skipped: true, message: 'Deposit rejected email disabled by admin' };
+  if (!(await recipientAllows(to, 'deposit'))) {
+    return { success: true, skipped: true, message: 'User disabled deposit emails in their profile preferences' };
+  }
   }
   const tpl = templates.deposit_rejected || defaultEmailTemplates.deposit_rejected;
   const vars = { name: name || 'Investor', amount, currency, reason: reason || '', order_id: orderId || '', date: new Date().toLocaleDateString() };
@@ -614,6 +715,9 @@ export async function sendDailyProfitEmail({ to, name, amount, currency = 'USD',
   const { triggers, templates } = await getEmailSettings();
   if (triggers.daily_profit === false) {
     return { success: true, skipped: true, message: 'Daily profit email disabled by admin' };
+  if (!(await recipientAllows(to, 'investment'))) {
+    return { success: true, skipped: true, message: 'User disabled investment emails in their profile preferences' };
+  }
   }
   const tpl = templates.daily_profit || defaultEmailTemplates.daily_profit;
   const vars = { name: name || 'Investor', amount, currency, percent: percent ?? '', total_profit: totalProfit ?? '', date: new Date().toLocaleDateString() };
@@ -638,6 +742,9 @@ export async function sendWithdrawalRequestedEmail({ to, name, amount, currency 
   const { triggers, templates } = await getEmailSettings();
   if (triggers.withdrawal_requested === false) {
     return { success: true, skipped: true, message: 'Withdrawal requested email disabled by admin' };
+  if (!(await recipientAllows(to, 'withdraw'))) {
+    return { success: true, skipped: true, message: 'User disabled withdrawal emails in their profile preferences' };
+  }
   }
   const tpl = templates.withdrawal_requested || defaultEmailTemplates.withdrawal_requested;
   const vars = { name: name || 'Investor', amount, currency, gateway: gateway || 'Payout Gateway', account: account || '', date: new Date().toLocaleString() };
@@ -662,6 +769,9 @@ export async function sendReferralCommissionEmail({ to, name, amount, currency =
   const { triggers, templates } = await getEmailSettings();
   if (triggers.referral_commission === false) {
     return { success: true, skipped: true, message: 'Referral commission email disabled by admin' };
+  if (!(await recipientAllows(to, 'referral'))) {
+    return { success: true, skipped: true, message: 'User disabled referral emails in their profile preferences' };
+  }
   }
   const tpl = templates.referral_commission || defaultEmailTemplates.referral_commission;
   const vars = { name: name || 'Investor', amount, currency, level: level ?? 1, percent: percent ?? '', unlock_date: unlockDate || '', date: new Date().toLocaleDateString() };

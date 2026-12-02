@@ -1,13 +1,33 @@
 import React, { useState } from "react";
-import { Settings, User, Lock, Bell, Shield, Save, CheckCircle2 } from "lucide-react";
+import { Settings, User, Lock, Bell, Shield, Save, CheckCircle2, XCircle, Eye, EyeOff, Mail } from "lucide-react";
 import { notifySuccess, notifyWarning, notifyError } from "../../../lib/notify";
 import { inAppPrompt } from "../../InAppPrompt";
 import { supabase } from '../../../lib/supabaseClient';
 import { sendPhoneVerificationOtp, verifyPhoneOtp, sendEmailVerificationOtp, verifyEmailOtp } from '../../../services/api';
 
 
+// Email categories a user can opt in/out of (profiles.email_preferences).
+// Security codes (OTP) are always sent and are not listed here.
+const EMAIL_PREF_CATEGORIES = [
+  { key: 'deposit', label: 'Deposit Emails', desc: 'Deposit submitted, approved and rejected emails' },
+  { key: 'withdraw', label: 'Withdrawal Emails', desc: 'Withdrawal submitted, approved and declined emails' },
+  { key: 'investment', label: 'Investment & Reinvestment', desc: 'Daily profit credits and investment maturity (lock release) emails' },
+  { key: 'referral', label: 'Referral Emails', desc: 'Referral commission earned emails' },
+  { key: 'support', label: 'Support Emails', desc: 'Replies to your support tickets' },
+  { key: 'account', label: 'Account & Security Emails', desc: 'Welcome, password changed and KYC decision emails' }
+];
+
 export default function UserSettingsView({ user = {}, onSaveProfile, settings }: any) {
   const [name, setName] = useState(user?.name || "");
+  const [displayName, setDisplayName] = useState(user?.display_name || "");
+  const [emailPrefs, setEmailPrefs] = useState<Record<string, boolean>>(() => {
+    const prefs: Record<string, boolean> = {};
+    for (const c of EMAIL_PREF_CATEGORIES) prefs[c.key] = user?.email_preferences?.[c.key] !== false;
+    return prefs;
+  });
+  const [showOldPass, setShowOldPass] = useState(false);
+  const [showNewPass, setShowNewPass] = useState(false);
+  const [showConfPass, setShowConfPass] = useState(false);
   const [phone, setPhone] = useState(user?.phone || "");
   const [country, setCountry] = useState(user?.country || "");
   const [twoFA, setTwoFA] = useState(false);
@@ -25,12 +45,28 @@ export default function UserSettingsView({ user = {}, onSaveProfile, settings }:
 
   React.useEffect(() => {
     if (user?.name !== undefined) setName(user.name || "");
+    if (user?.display_name !== undefined) setDisplayName(user.display_name || "");
     if (user?.phone !== undefined) setPhone(user.phone || "");
     if (user?.country !== undefined) setCountry(user.country || "");
     if (user?.timezone) setTimezone(user.timezone);
     if (user?.currency) setCurrency(user.currency);
     if (user?.avatar_url !== undefined) setAvatarUrl(user.avatar_url || "");
-  }, [user?.name, user?.phone, user?.country, user?.timezone, user?.currency, user?.avatar_url]);
+    if (user?.email_preferences) {
+      setEmailPrefs((prev) => {
+        const next = { ...prev };
+        for (const c of EMAIL_PREF_CATEGORIES) next[c.key] = user.email_preferences[c.key] !== false;
+        return next;
+      });
+    }
+    if (user?.notification_preferences) {
+      const np = user.notification_preferences;
+      if (np.email !== undefined) setEmailNotif(np.email !== false);
+      if (np.profit !== undefined) setProfitNotif(np.profit !== false);
+      if (np.deposit !== undefined) setDepositNotif(np.deposit !== false);
+      if (np.withdrawal !== undefined) setWithdrawNotif(np.withdrawal !== false);
+      if (np.referral !== undefined) setReferralNotif(np.referral !== false);
+    }
+  }, [user?.name, user?.display_name, user?.phone, user?.country, user?.timezone, user?.currency, user?.avatar_url, user?.email_preferences, user?.notification_preferences]);
 
   const handleAvatarFile = (event) => {
     const file = event.target.files?.[0];
@@ -48,11 +84,13 @@ export default function UserSettingsView({ user = {}, onSaveProfile, settings }:
     try {
       await onSaveProfile?.({
         name,
+        display_name: displayName.trim(),
         phone,
         country,
         avatar_url: avatarUrl,
         timezone,
         currency,
+        email_preferences: emailPrefs,
         notification_preferences: {
           email: emailNotif,
           profit: profitNotif,
@@ -74,6 +112,10 @@ export default function UserSettingsView({ user = {}, onSaveProfile, settings }:
     if (newPass.length < 6) { notifyWarning("Weak Password", "New password must be at least 6 characters."); return; }
     if (newPass !== confPass) { notifyWarning("Mismatch", "New password and confirm password do not match."); return; }
     try {
+      // The current password is genuinely verified first (re-authenticate),
+      // so a stolen session alone cannot change the password.
+      const { error: reauthError } = await supabase.auth.signInWithPassword({ email: user?.email || '', password: oldPass });
+      if (reauthError) { notifyError("Current Password Incorrect", "The current password you entered does not match your account."); return; }
       const { error } = await supabase.auth.updateUser({ password: newPass });
       if (error) throw error;
       notifySuccess("Password Changed!", "Your password has been updated successfully.");
@@ -83,16 +125,34 @@ export default function UserSettingsView({ user = {}, onSaveProfile, settings }:
     }
   };
 
-  const Toggle = ({ value, onChange, label }) => (
-    <div className="flex items-center justify-between py-3 border-b border-[#122b59] last:border-0">
-      <span className="text-xs font-semibold text-slate-300">{label}</span>
+  const Toggle = ({ value, onChange, label, desc }: any) => (
+    <div className="flex items-center justify-between gap-3 py-3 border-b border-[#122b59] last:border-0">
+      <div className="min-w-0">
+        <span className="text-xs font-bold text-slate-200 block">{label}</span>
+        {desc && <span className="text-[10px] text-slate-500 block mt-0.5 leading-snug">{desc}</span>}
+      </div>
       <button
         type="button"
+        role="switch"
+        aria-checked={value}
+        aria-label={label}
         onClick={() => onChange(!value)}
-        className={"relative w-10 h-5 rounded-full transition-colors duration-200 " + (value ? "bg-amber-400" : "bg-[#143269]")}
+        className={"relative w-11 h-6 shrink-0 rounded-full transition-colors duration-200 cursor-pointer " + (value ? "bg-amber-400" : "bg-[#143269]")}
       >
-        <span className={"absolute top-0.5 w-4 h-4 rounded-full bg-white shadow transition-transform duration-200 " + (value ? "translate-x-5" : "translate-x-0.5")} />
+        <span className={"absolute top-0.5 left-0.5 w-5 h-5 rounded-full bg-white shadow transition-transform duration-200 " + (value ? "translate-x-5" : "translate-x-0")} />
       </button>
+    </div>
+  );
+
+  const PasswordField = ({ label, value, onChange, show, setShow, placeholder }: any) => (
+    <div>
+      <label className="text-xs font-semibold text-slate-300 block mb-1">{label}</label>
+      <div className="relative">
+        <input type={show ? "text" : "password"} value={value} onChange={(e) => onChange(e.target.value)} placeholder={placeholder} className="w-full pl-4 pr-11 py-2.5 bg-[#030c1f] border border-[#173a78] rounded-xl text-white text-base sm:text-xs focus:outline-none focus:border-amber-400" />
+        <button type="button" onClick={() => setShow(!show)} aria-label={show ? "Hide password" : "Show password"} className="absolute right-2 top-1/2 -translate-y-1/2 p-1.5 text-slate-400 hover:text-amber-300 cursor-pointer">
+          {show ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+        </button>
+      </div>
     </div>
   );
 
@@ -114,14 +174,21 @@ export default function UserSettingsView({ user = {}, onSaveProfile, settings }:
             <form onSubmit={handleProfileSave} className="space-y-4">
               <div><label className="text-xs font-semibold text-slate-300 block mb-1">Full Name</label>
                 <input type="text" value={(name ?? '')} onChange={(e) => setName(e.target.value)} className="w-full px-4 py-2.5 bg-[#030c1f] border border-[#173a78] rounded-xl text-white text-base sm:text-xs focus:outline-none focus:border-amber-400" /></div>
+              <div><label className="text-xs font-semibold text-slate-300 block mb-1">Display Name / Nickname</label>
+                <input type="text" value={(displayName ?? '')} onChange={(e) => setDisplayName(e.target.value)} placeholder="e.g. Faisal" maxLength={40} className="w-full px-4 py-2.5 bg-[#030c1f] border border-[#173a78] rounded-xl text-white text-base sm:text-xs focus:outline-none focus:border-amber-400" />
+                <span className="text-[10px] text-slate-500 block mt-1">This is the name shown in your dashboard header, above your ID. Leave empty to show your full name.</span></div>
               <div>
                 <div className="flex items-center justify-between mb-1">
                   <label className="text-xs font-semibold text-slate-300">Email Address</label>
                   {user.email_verified || user.email_confirmed_at ? (
-                    <span className="text-[10px] text-emerald-400 font-bold flex items-center gap-1">
-                      <CheckCircle2 className="w-3 h-3" /> Verified
+                    <span className="text-[10px] text-emerald-300 font-black flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-500/15 border border-emerald-500/40">
+                      <CheckCircle2 className="w-3 h-3" /> Email Verified
                     </span>
                   ) : (
+                    <span className="flex items-center gap-2">
+                      <span className="text-[10px] text-amber-300 font-black flex items-center gap-1 px-2 py-0.5 rounded-full bg-amber-500/15 border border-amber-500/40">
+                        <XCircle className="w-3 h-3" /> Not Verified
+                      </span>
                     <button
                       type="button"
                       onClick={async () => {
@@ -152,6 +219,7 @@ export default function UserSettingsView({ user = {}, onSaveProfile, settings }:
                     >
                       Verify Email via OTP
                     </button>
+                    </span>
                   )}
                 </div>
                 <input type="email" readOnly value={(user.email ?? '')} className="w-full px-4 py-2.5 bg-[#030c1f] border border-[#173a78] rounded-xl text-slate-300 text-base sm:text-xs font-mono cursor-not-allowed" />
@@ -160,10 +228,14 @@ export default function UserSettingsView({ user = {}, onSaveProfile, settings }:
                 <div className="flex items-center justify-between mb-1">
                   <label className="text-xs font-semibold text-slate-300">Phone Number</label>
                   {user.phone_verified ? (
-                    <span className="text-[10px] text-emerald-400 font-bold flex items-center gap-1">
-                      <CheckCircle2 className="w-3 h-3" /> Verified
+                    <span className="text-[10px] text-emerald-300 font-black flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-500/15 border border-emerald-500/40">
+                      <CheckCircle2 className="w-3 h-3" /> Phone Verified
                     </span>
                   ) : (
+                    <span className="flex items-center gap-2">
+                      <span className="text-[10px] text-amber-300 font-black flex items-center gap-1 px-2 py-0.5 rounded-full bg-amber-500/15 border border-amber-500/40">
+                        <XCircle className="w-3 h-3" /> Not Verified
+                      </span>
                     <button
                       type="button"
                       onClick={async () => {
@@ -194,6 +266,7 @@ export default function UserSettingsView({ user = {}, onSaveProfile, settings }:
                     >
                       Verify Phone via OTP
                     </button>
+                    </span>
                   )}
                 </div>
                 <input type="text" value={(phone ?? '')} onChange={(e) => setPhone(e.target.value)} placeholder="+880 1700 000000" className="w-full px-4 py-2.5 bg-[#030c1f] border border-[#173a78] rounded-xl text-white text-base sm:text-xs focus:outline-none focus:border-amber-400" />
@@ -268,14 +341,24 @@ export default function UserSettingsView({ user = {}, onSaveProfile, settings }:
           </div>
 
           <div className="bg-[#051330] border border-[#173870] rounded-2xl p-6 shadow-xl">
-            <h3 className="text-sm font-black text-white uppercase tracking-wider mb-4 flex items-center space-x-2">
-              <Bell className="w-4 h-4 text-amber-400" /><span>Notifications</span>
+            <h3 className="text-sm font-black text-white uppercase tracking-wider mb-2 flex items-center space-x-2">
+              <Bell className="w-4 h-4 text-amber-400" /><span>App Notifications</span>
             </h3>
-            <Toggle value={emailNotif} onChange={setEmailNotif} label="Email Notifications" />
+            <Toggle value={emailNotif} onChange={setEmailNotif} label="Email Notifications (Master)" desc="Master switch for notification emails" />
             <Toggle value={profitNotif} onChange={setProfitNotif} label="Profit Credit Alerts" />
             <Toggle value={depositNotif} onChange={setDepositNotif} label="Deposit Alerts" />
             <Toggle value={withdrawNotif} onChange={setWithdrawNotif} label="Withdrawal Status Alerts" />
             <Toggle value={referralNotif} onChange={setReferralNotif} label="Referral Commission Alerts" />
+          </div>
+
+          <div className="bg-[#051330] border border-[#173870] rounded-2xl p-6 shadow-xl">
+            <h3 className="text-sm font-black text-white uppercase tracking-wider mb-2 flex items-center space-x-2">
+              <Mail className="w-4 h-4 text-amber-400" /><span>Email Notifications</span>
+            </h3>
+            <p className="text-[10px] text-slate-500 leading-snug">Choose exactly which emails you receive. Changes save with the Save button in Profile Information and apply immediately. Security codes (OTP) are always sent.</p>
+            {EMAIL_PREF_CATEGORIES.map((c) => (
+              <Toggle key={c.key} value={emailPrefs[c.key] !== false} onChange={(v: boolean) => setEmailPrefs((prev) => ({ ...prev, [c.key]: v }))} label={c.label} desc={c.desc} />
+            ))}
           </div>
         </div>
 
@@ -286,12 +369,9 @@ export default function UserSettingsView({ user = {}, onSaveProfile, settings }:
               <Lock className="w-4 h-4 text-amber-400" /><span>Change Password</span>
             </h3>
             <form onSubmit={handlePassChange} className="space-y-4">
-              <div><label className="text-xs font-semibold text-slate-300 block mb-1">Current Password</label>
-                <input type="password" value={(oldPass ?? '')} onChange={(e) => setOldPass(e.target.value)} placeholder="Enter current password" className="w-full px-4 py-2.5 bg-[#030c1f] border border-[#173a78] rounded-xl text-white text-base sm:text-xs focus:outline-none focus:border-amber-400" /></div>
-              <div><label className="text-xs font-semibold text-slate-300 block mb-1">New Password</label>
-                <input type="password" value={(newPass ?? '')} onChange={(e) => setNewPass(e.target.value)} placeholder="Min. 6 characters" className="w-full px-4 py-2.5 bg-[#030c1f] border border-[#173a78] rounded-xl text-white text-base sm:text-xs focus:outline-none focus:border-amber-400" /></div>
-              <div><label className="text-xs font-semibold text-slate-300 block mb-1">Confirm New Password</label>
-                <input type="password" value={(confPass ?? '')} onChange={(e) => setConfPass(e.target.value)} placeholder="Re-enter new password" className="w-full px-4 py-2.5 bg-[#030c1f] border border-[#173a78] rounded-xl text-white text-base sm:text-xs focus:outline-none focus:border-amber-400" /></div>
+              <PasswordField label="Current Password" value={oldPass} onChange={setOldPass} show={showOldPass} setShow={setShowOldPass} placeholder="Enter current password" />
+              <PasswordField label="New Password" value={newPass} onChange={setNewPass} show={showNewPass} setShow={setShowNewPass} placeholder="Min. 6 characters" />
+              <PasswordField label="Confirm New Password" value={confPass} onChange={setConfPass} show={showConfPass} setShow={setShowConfPass} placeholder="Re-enter new password" />
               <button type="submit" className="w-full py-2.5 rounded-xl bg-gradient-to-r from-blue-600 to-cyan-600 text-white font-black text-xs shadow-lg hover:brightness-110 transition flex items-center justify-center space-x-2">
                 <Lock className="w-3.5 h-3.5" /><span>Update Password</span>
               </button>

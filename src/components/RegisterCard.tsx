@@ -1,20 +1,26 @@
 import React, { useState } from 'react';
-import { User, Mail, Lock, Eye, EyeOff, UserPlus, ShieldCheck, Zap } from 'lucide-react';
+import { User, Mail, Lock, Eye, EyeOff, UserPlus, ShieldCheck, Zap, Phone } from 'lucide-react';
 import { notifyWarning } from '../lib/notify';
 
 export default function RegisterCard({ onOpenAuth, onRegisterSuccess }: any) {
   const [showPass, setShowPass] = useState(false);
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
+  const [phone, setPhone] = useState('');
   const [password, setPassword] = useState('');
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!name || !email || !password) {
+    if (!name || !email || !phone || !password) {
       notifyWarning('Missing Information', 'Please fill in all fields!');
       return;
     }
-    onRegisterSuccess({ name, email, password });
+    const normalizedPhone = phone.replace(/[\s()-]/g, '');
+    if (!/^\+?[0-9]{8,15}$/.test(normalizedPhone)) {
+      notifyWarning('Invalid Phone Number', 'Please enter a valid phone number with country code, for example +8801700000000.');
+      return;
+    }
+    onRegisterSuccess({ name, email, phone: normalizedPhone, password });
   };
 
   return (
@@ -65,8 +71,20 @@ export default function RegisterCard({ onOpenAuth, onRegisterSuccess }: any) {
           </div>
 
           <div className="relative">
+            <Phone className="w-4 h-4 absolute left-3.5 top-3.5 text-amber-400/80 pointer-events-none" />
+            <input
+              id="sr-register-phone"
+              name="phone"
+              autoComplete="tel"
+              type="tel" required placeholder="Phone Number (+880...)"
+              value={(phone ?? '')} onChange={(e) => setPhone(e.target.value)}
+              className="w-full pl-10 pr-4 py-2.5 min-h-[44px] rounded-xl border border-slate-700 bg-[#020713]/80 text-base sm:text-sm text-white placeholder-slate-400 focus:outline-none focus:border-amber-400 focus:ring-1 focus:ring-amber-400/40"
+            />
+          </div>
+
+          <div className="relative">
             <Lock className="w-4 h-4 absolute left-3.5 top-3.5 text-amber-400/80 pointer-events-none" />
-            <input 
+            <input
               id="sr-register-password"
               name="password"
               autoComplete="new-password"

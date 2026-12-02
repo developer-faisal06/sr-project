@@ -99,6 +99,7 @@ export default function SystemConfig({ settings = defaultSettings, onSaveSetting
     welcome: true,
     password_changed: true,
     lock_released: true,
+    ticket_reply: true,
     deposit_requested: true,
     deposit_approved: true,
     deposit_rejected: true,
@@ -183,6 +184,11 @@ export default function SystemConfig({ settings = defaultSettings, onSaveSetting
       heading: 'Your Investment Has Matured!',
       body: 'Great news! Your lock period is complete and {{currency}} {{amount}} (your deposit plus its accrued profit) has been released to your withdrawable balance. You can withdraw it anytime or reinvest it into a new plan.'
     },
+    ticket_reply: {
+      subject: '[SR Investment] Support replied to your ticket: {{subject}}',
+      heading: 'You Have a Support Reply',
+      body: 'Our support team replied to your ticket "{{subject}}": {{message}} Sign in to your dashboard to read the full conversation and reply.'
+    },
     ...(settings?.email_templates || {})
   }));
 
@@ -195,6 +201,7 @@ export default function SystemConfig({ settings = defaultSettings, onSaveSetting
     reinvestment_enabled: settings?.reinvestment_enabled ?? true,
     referral_enabled: settings?.referral_enabled ?? true,
     require_email_verification: settings?.require_email_verification ?? false,
+    require_phone_verification: settings?.require_phone_verification ?? false,
     lock_policy_enabled: settings?.lock_policy_enabled ?? true
   });
   const [saved, setSaved] = useState(false);
@@ -553,7 +560,8 @@ export default function SystemConfig({ settings = defaultSettings, onSaveSetting
                 { key: 'kyc_approved', label: 'KYC Approved Email', desc: 'Sent when KYC is verified' },
                 { key: 'kyc_rejected', label: 'KYC Resubmission Email', desc: 'Sent when KYC is declined' },
                 { key: 'password_changed', label: 'Password Changed Email', desc: 'Sent after a successful password reset' },
-                { key: 'lock_released', label: 'Investment Matured Email', desc: 'Sent when a lock period ends & funds release' }
+                { key: 'lock_released', label: 'Investment Matured Email', desc: 'Sent when a lock period ends & funds release' },
+                { key: 'ticket_reply', label: 'Support Ticket Reply Email', desc: 'Sent when admin replies to a support ticket' }
               ].map(trig => {
                 const isEnabled = emailTriggers[trig.key] !== false;
                 return (
@@ -598,7 +606,8 @@ export default function SystemConfig({ settings = defaultSettings, onSaveSetting
                 { key: 'kyc_approved', label: 'KYC Approved' },
                 { key: 'kyc_rejected', label: 'KYC Rejected' },
                 { key: 'password_changed', label: 'Password Changed' },
-                { key: 'lock_released', label: 'Investment Matured' }
+                { key: 'lock_released', label: 'Investment Matured' },
+                { key: 'ticket_reply', label: 'Support Reply' }
               ].map(item => (
                 <button
                   key={item.key}

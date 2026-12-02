@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { Megaphone, Eye, CheckCircle, Wrench, Clock } from 'lucide-react';
+import { Megaphone, Eye, CheckCircle, Wrench, Clock, CalendarDays, Trash2 } from 'lucide-react';
 import { notifyError, notifySuccess } from '../../lib/notify';
 
 export default function NoticeManager({ settings, onSaveSettings }) {
@@ -74,7 +74,7 @@ export default function NoticeManager({ settings, onSaveSettings }) {
       <div className="flex flex-wrap justify-between items-center gap-2 pb-2 border-b border-[#173b7d]">
         <div className="flex items-center space-x-2">
           <Megaphone className="w-4 h-4 text-amber-400" />
-          <h3 className="font-black text-white text-sm">Notice Bar Controller (Live Home Sync)</h3>
+          <h3 className="font-black text-white text-sm">Notice Controller (Live Home Sync)</h3>
         </div>
         {saved && (
           <span className="flex items-center space-x-1 px-2.5 py-0.5 rounded-full bg-emerald-500/20 text-emerald-400 font-bold">
@@ -175,6 +175,32 @@ export default function NoticeManager({ settings, onSaveSettings }) {
           {mSaving ? 'Saving…' : 'Save Maintenance Mode'}
         </button>
       </form>
+    </div>
+
+    <div className="bg-[#071738] border border-[#173b7d] rounded-2xl p-5 shadow-xl space-y-3 text-xs mt-4">
+      <div className="flex items-center space-x-2 pb-2 border-b border-[#173b7d]">
+        <CalendarDays className="w-4 h-4 text-cyan-300" />
+        <h3 className="font-black text-white text-sm">Holiday Notice (auto)</h3>
+      </div>
+      <p className="text-slate-400 leading-relaxed">
+        When you save day-offs in <b className="text-slate-200">Lock &amp; Release</b>, the holiday is announced automatically:
+        this text is appended after the main notice on the Notice Bar, in the same style and on the same single line.
+        Saving new day-offs replaces it.
+      </p>
+      {settings?.holiday_notice ? (
+        <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-[#030a1a] border border-[#173b7d] p-3">
+          <span className="text-slate-200 font-bold">📅 {settings.holiday_notice}</span>
+          <button
+            type="button"
+            onClick={async () => { try { await onSaveSettings({ holiday_notice: '' }); notifySuccess('Holiday Notice Cleared', 'The holiday segment no longer shows on the Notice Bar.'); } catch (err) { notifyError('Clear Failed', err?.message || 'Could not clear the holiday notice.'); } }}
+            className="flex items-center gap-1 px-3 py-1.5 rounded-lg bg-rose-500/20 text-rose-300 font-bold cursor-pointer hover:bg-rose-500/30"
+          >
+            <Trash2 className="w-3.5 h-3.5" /> Clear
+          </button>
+        </div>
+      ) : (
+        <p className="text-slate-500">No holiday notice right now — save day-offs in Lock &amp; Release and it will appear here.</p>
+      )}
     </div>
     </>
   );

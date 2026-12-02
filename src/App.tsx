@@ -843,11 +843,12 @@ export default function App({ initialSettings }: any = {}) {
     setActivePage('deposit');
   };
 
-  const regSuccess = async ({ name, email, password }: any) => {
+  const regSuccess = async ({ name, email, phone, password }: any) => {
     try {
       const created = await createProfileRecord({
         name,
         email,
+        phone: phone || null,
         password, // Fix 1.1: no default password — a missing password is an error
         role: 'user',
         status: 'Active',
@@ -943,9 +944,19 @@ export default function App({ initialSettings }: any = {}) {
       <InAppPromptHost />
       <MainNavigation activePage={activePage} isLoggedIn={isLoggedIn} userRole={userRole} user={authUser || userData} onNavigate={nav} onOpenAuth={(m) => setAuthModal({ isOpen: true, mode: m })} onLogout={onLogout} logoUrl={settingsReady ? (settings?.site_logo_url || '') : null} />
       {showTopNotice && settingsReady && (
-        <div className={isUserDashboard ? 'lg:pl-[var(--sr-sb-offset,18rem)] transition-[padding] duration-300' : undefined}>
+        isUserDashboard ? (
+          // On the user dashboard the notice bar sits like the header card:
+          // same side padding, a small gap on top, rounded corners.
+          <div className="lg:pl-[var(--sr-sb-offset,18rem)] transition-[padding] duration-300">
+            <div className="px-2 sm:px-4 lg:px-6 pt-2 sm:pt-3">
+              <div className="rounded-2xl overflow-hidden border border-amber-500/25 shadow-lg">
+                <TopNoticeBar settings={settings} />
+              </div>
+            </div>
+          </div>
+        ) : (
           <TopNoticeBar settings={settings} />
-        </div>
+        )
       )}
       <main>
         {activePage === 'home' && (
@@ -1097,6 +1108,8 @@ export default function App({ initialSettings }: any = {}) {
         isOpen={authModal.isOpen}
         mode={authModal.mode}
         otpExpiryMinutes={settings?.otp_expiry_minutes ?? 2}
+        requireEmailVerification={settings?.require_email_verification === true}
+        requirePhoneVerification={settings?.require_phone_verification === true}
         logoUrl={settingsReady ? (settings?.site_logo_url || '') : null}
         recoveryMode={recoveryMode}
         onClose={() => { setRecoveryMode(false); setAuthModal({ isOpen: false, mode: 'login' }); }}

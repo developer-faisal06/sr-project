@@ -335,12 +335,14 @@ export default function DashboardPage({
         const { data, error } = await supabase.from('profiles').upsert({
           id: user.id,
           name: profile.name,
+          display_name: profile.display_name || '',
           phone: profile.phone || null,
           country: profile.country || null,
           avatar_url: profile.avatar_url || null,
           timezone: profile.timezone || null,
           currency: profile.currency || null,
           notification_preferences: profile.notification_preferences || null,
+          email_preferences: profile.email_preferences || {},
           updated_at: new Date().toISOString()
         }, { onConflict: 'id' }).select().maybeSingle();
         if (error) throw error;

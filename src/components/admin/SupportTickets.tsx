@@ -1,14 +1,14 @@
 import React, { useEffect, useState } from 'react';
 import { Ticket, RefreshCw, Send, CheckCircle2 } from 'lucide-react';
 import { notifyError, notifyConfirm } from '../../lib/notify';
-import { fetchSupportTickets, fetchSupportTicketMessages, markTicketSeen, sendSupportTicketReply, updateSupportTicket } from '../../services/api';
+import { fetchSupportTickets, fetchSupportTicketMessages, markTicketSeen, sendSupportTicketReply, updateSupportTicket, dispatchApprovalEmail } from '../../services/api';
 
 export default function SupportTickets() {
   const [tickets, setTickets] = useState([]); const [active, setActive] = useState(null); const [messages, setMessages] = useState([]); const [reply, setReply] = useState(''); const [status, setStatus] = useState(''); const [filter, setFilter] = useState('ALL');
   const load = async () => { try { setTickets(await fetchSupportTickets()); } catch (e) { notifyError('Tickets Load Failed', e.message); } };
   useEffect(() => { load(); }, []);
   const open = async (ticket) => { setActive({ ...ticket, unread_for_admin: 0 }); setTickets((rows) => rows.map((row) => row.id === ticket.id ? { ...row, unread_for_admin: 0 } : row)); setStatus(''); markTicketSeen(ticket.id, 'ADMIN').catch(() => {}); try { setMessages(await fetchSupportTicketMessages(ticket.id)); } catch (e) { notifyError('Ticket Messages Failed', e.message); } };
-  const send = async (e) => { e.preventDefault(); if (!reply.trim() || !active || active.status === 'CLOSED') return; try { await sendSupportTicketReply({ ticketId: active.id, content: reply.trim() }); setReply(''); setStatus('SENT'); setMessages(await fetchSupportTicketMessages(active.id)); await load(); } catch (e) { setStatus('FAILED'); notifyError('Ticket Reply Failed', e.message); } };
+  const send = async (e) => { e.preventDefault(); if (!reply.trim() || !active || active.status === 'CLOSED') return; const sentText = reply.trim(); try { await sendSupportTicketReply({ ticketId: active.id, content: sentText }); setReply(''); setStatus('SENT'); setMessages(await fetchSupportTicketMessages(active.id)); await load(); if (active.user_email) { dispatchApprovalEmail('TICKET_REPLY', { to: active.user_email, name: active.user_name || 'Investor', subject: active.subject, message: sentText }).catch(() => {}); } } catch (e) { setStatus('FAILED'); notifyError('Ticket Reply Failed', e.message); } };
   const update = async (values) => {
     if (values.status === 'CLOSED' && active?.status !== 'CLOSED') {
       const confirmed = await notifyConfirm('Close ticket permanently?', 'After closing, this ticket cannot be reopened, edited, or replied to.', 'Close Permanently');
