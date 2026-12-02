@@ -22,7 +22,11 @@ function serverClient(): any {
 
 async function logDelivery(row: Record<string, any>) {
   try {
-    await serverClient().from('email_delivery_logs').insert(row);
+    // email_delivery_logs.status has a CHECK constraint allowing only
+    // QUEUED/SENT/DELIVERED/FAILED/BOUNCED/COMPLAINT — lowercase values
+    // were silently rejected, which is why the log table stayed empty.
+    const normalized = { ...row, status: row.status ? String(row.status).toUpperCase() : row.status };
+    await serverClient().from('email_delivery_logs').insert(normalized);
   } catch {
     // Logging must never break email sending.
   }
@@ -40,12 +44,17 @@ export interface SmtpConfig {
 
 export const defaultEmailTriggers: Record<string, boolean> = {
   otp: true,
+  welcome: true,
+  deposit_requested: true,
   deposit_approved: true,
+  deposit_rejected: true,
+  daily_profit: true,
+  withdrawal_requested: true,
   withdrawal_approved: true,
   withdrawal_rejected: true,
+  referral_commission: true,
   kyc_approved: true,
-  kyc_rejected: true,
-  daily_profit: false
+  kyc_rejected: true
 };
 
 export const defaultEmailTemplates: Record<string, { subject: string; heading: string; body: string }> = {
@@ -78,6 +87,36 @@ export const defaultEmailTemplates: Record<string, { subject: string; heading: s
     subject: '[SR Investment] KYC Verification Update',
     heading: 'KYC Resubmission Required',
     body: 'Your KYC submission requires revision. Note from review team: {{reason}}'
+  },
+  welcome: {
+    subject: '[SR Investment] Welcome to SR Investment, {{name}}!',
+    heading: 'Welcome Aboard!',
+    body: 'Your SR Investment account has been created successfully. You can now deposit funds, activate an investment plan and track your daily profits in real time from your dashboard.'
+  },
+  deposit_requested: {
+    subject: '[SR Investment] Deposit Received — Under Review: {{currency}} {{amount}}',
+    heading: 'Deposit Submitted Successfully',
+    body: 'We have received your deposit of {{currency}} {{amount}} via {{gateway}}. It is now pending admin verification. You will be notified as soon as it is approved and your investment becomes active.'
+  },
+  deposit_rejected: {
+    subject: '[SR Investment] Deposit Update: {{currency}} {{amount}}',
+    heading: 'Deposit Could Not Be Verified',
+    body: 'Your deposit of {{currency}} {{amount}} could not be verified. Reason: {{reason}} Please check your payment details and submit again, or contact Live Support for help.'
+  },
+  daily_profit: {
+    subject: '[SR Investment] Daily Profit Credited: +{{currency}} {{amount}}',
+    heading: 'Daily Profit Credited!',
+    body: 'Your active investment generated a daily profit of +{{currency}} {{amount}} at your plan rate of {{percent}}% monthly. Your total profit so far is {{currency}} {{total_profit}}.'
+  },
+  withdrawal_requested: {
+    subject: '[SR Investment] Withdrawal Request Received: {{currency}} {{amount}}',
+    heading: 'Withdrawal Request Submitted',
+    body: 'Your withdrawal request for {{currency}} {{amount}} via {{gateway}} has been received and is pending admin review. You will be notified when it is processed.'
+  },
+  referral_commission: {
+    subject: '[SR Investment] Referral Commission Earned: {{currency}} {{amount}}',
+    heading: 'Referral Commission Earned!',
+    body: 'You earned a Level {{level}} referral commission of {{currency}} {{amount}} ({{percent}}% of your partner\'s approved deposit). The commission is locked and becomes withdrawable on {{unlock_date}}.'
   }
 };
 
@@ -190,10 +229,12 @@ export function baseTemplate(contentHtml: string) {
   `;
 }
 
-export async function sendEmail({ to, subject, html }: { to: string; subject: string; html: string; }) {
+export async function sendEmail({ to, subject, html, eventType = 'email' }: { to: string; subject: string; html: string; eventType?: string; }) {
   const { smtp: config } = await getEmailSettings();
 
   if (!config.user || !config.pass) {
+    // Log the attempt too: every send must leave a delivery-log row.
+    await logDelivery({ recipient_email: to, subject, provider: 'gmail_smtp', status: 'failed', event_type: eventType, error_message: 'SMTP is not configured (missing username or app password in Admin > System Configuration).' });
     throw new Error('SMTP is not configured. Add SMTP user and app password in Admin > System Configuration before sending OTP emails.');
   }
 
@@ -217,11 +258,11 @@ export async function sendEmail({ to, subject, html }: { to: string; subject: st
       subject,
       html: baseTemplate(html)
     });
-    await logDelivery({ recipient_email: to, subject, provider: 'gmail_smtp', status: 'sent', event_type: 'email', message_id: info.messageId || null });
+    await logDelivery({ recipient_email: to, subject, provider: 'gmail_smtp', status: 'sent', event_type: eventType, message_id: info.messageId || null });
     return { success: true, messageId: info.messageId, response: info.response };
   } catch (error: any) {
     const message = String(error?.message || 'SMTP delivery failed');
-    await logDelivery({ recipient_email: to, subject, provider: 'gmail_smtp', status: 'failed', event_type: 'email', error_message: message.slice(0, 1000) });
+    await logDelivery({ recipient_email: to, subject, provider: 'gmail_smtp', status: 'failed', event_type: eventType, error_message: message.slice(0, 1000) });
     if (message.includes('535') || /badcredentials|username and password not accepted/i.test(message)) {
       throw friendlyAuthError(message);
     }
@@ -417,4 +458,154 @@ export async function sendKycApprovedEmail({ to, name }: { to: string; name?: st
     <p>All institutional withdrawal limits and portfolio tools are now active on your account.</p>
   `;
   return sendEmail({ to, subject, html });
+}
+
+// 6. Welcome (new account)
+export async function sendWelcomeEmail({ to, name }: { to: string; name?: string; }) {
+  const { triggers, templates } = await getEmailSettings();
+  if (triggers.welcome === false) {
+    return { success: true, skipped: true, message: 'Welcome email disabled by admin' };
+  }
+  const tpl = templates.welcome || defaultEmailTemplates.welcome;
+  const vars = { name: name || 'Investor', email: to, date: new Date().toLocaleDateString() };
+  const subject = renderTemplate(tpl.subject, vars);
+  const heading = renderTemplate(tpl.heading, vars);
+  const bodyText = renderTemplate(tpl.body, vars);
+  const html = `
+    <h2 style="color: #ffffff; margin-top: 0;">${heading}</h2>
+    <p>Dear <strong>${name || 'Investor'}</strong>,</p>
+    <p>${bodyText}</p>
+    <div class="info-card">
+      <div class="info-row"><span>Account Email:</span><strong>${to}</strong></div>
+      <div class="info-row"><span>Account Status:</span><strong style="color: #34d399;">Active</strong></div>
+      <div class="info-row"><span>Registered On:</span><span>${new Date().toLocaleDateString()}</span></div>
+    </div>
+    <p>If you did not create this account, please contact Live Support immediately.</p>
+  `;
+  return sendEmail({ to, subject, html, eventType: 'welcome' });
+}
+
+// 7. Deposit Requested (user submitted, pending review)
+export async function sendDepositRequestedEmail({ to, name, amount, currency = 'USD', gateway, orderId }: { to: string; name?: string; amount: number; currency?: string; gateway?: string; orderId?: string | number; }) {
+  const { triggers, templates } = await getEmailSettings();
+  if (triggers.deposit_requested === false) {
+    return { success: true, skipped: true, message: 'Deposit requested email disabled by admin' };
+  }
+  const tpl = templates.deposit_requested || defaultEmailTemplates.deposit_requested;
+  const vars = { name: name || 'Investor', amount, currency, gateway: gateway || 'Payment Gateway', order_id: orderId || '', date: new Date().toLocaleString() };
+  const subject = renderTemplate(tpl.subject, vars);
+  const heading = renderTemplate(tpl.heading, vars);
+  const bodyText = renderTemplate(tpl.body, vars);
+  const html = `
+    <h2 style="color: #ffffff; margin-top: 0;">${heading}</h2>
+    <p>Dear <strong>${name || 'Investor'}</strong>,</p>
+    <p>${bodyText}</p>
+    <div class="info-card">
+      <div class="info-row"><span>Amount:</span><strong style="color: #fbbf24;">${currency} ${amount}</strong></div>
+      <div class="info-row"><span>Method:</span><strong>${gateway || 'Payment Gateway'}</strong></div>
+      ${orderId ? `<div class="info-row"><span>Order Reference:</span><strong>#${orderId}</strong></div>` : ''}
+      <div class="info-row"><span>Status:</span><strong style="color: #fbbf24;">Pending Review</strong></div>
+    </div>
+  `;
+  return sendEmail({ to, subject, html, eventType: 'deposit_requested' });
+}
+
+// 8. Deposit Rejected
+export async function sendDepositRejectedEmail({ to, name, amount, currency = 'USD', reason, orderId }: { to: string; name?: string; amount: number; currency?: string; reason?: string; orderId?: string | number; }) {
+  const { triggers, templates } = await getEmailSettings();
+  if (triggers.deposit_rejected === false) {
+    return { success: true, skipped: true, message: 'Deposit rejected email disabled by admin' };
+  }
+  const tpl = templates.deposit_rejected || defaultEmailTemplates.deposit_rejected;
+  const vars = { name: name || 'Investor', amount, currency, reason: reason || '', order_id: orderId || '', date: new Date().toLocaleDateString() };
+  const subject = renderTemplate(tpl.subject, vars);
+  const heading = renderTemplate(tpl.heading, vars);
+  const bodyText = renderTemplate(tpl.body, vars);
+  const html = `
+    <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px;">
+      <h2 style="color: #ffffff; margin: 0;">${heading}</h2>
+      <span class="badge-rejected">Rejected</span>
+    </div>
+    <p>Dear <strong>${name || 'Investor'}</strong>,</p>
+    <p>${bodyText}</p>
+    <div class="info-card">
+      <div class="info-row"><span>Amount:</span><strong>${currency} ${amount}</strong></div>
+      ${orderId ? `<div class="info-row"><span>Order Reference:</span><strong>#${orderId}</strong></div>` : ''}
+      <div class="info-row"><span>Reason / Note:</span><strong style="color: #fb7185;">${reason || 'Details could not be verified'}</strong></div>
+    </div>
+  `;
+  return sendEmail({ to, subject, html, eventType: 'deposit_rejected' });
+}
+
+// 9. Daily Profit Credited
+export async function sendDailyProfitEmail({ to, name, amount, currency = 'USD', percent, totalProfit }: { to: string; name?: string; amount: number; currency?: string; percent?: number; totalProfit?: number; }) {
+  const { triggers, templates } = await getEmailSettings();
+  if (triggers.daily_profit === false) {
+    return { success: true, skipped: true, message: 'Daily profit email disabled by admin' };
+  }
+  const tpl = templates.daily_profit || defaultEmailTemplates.daily_profit;
+  const vars = { name: name || 'Investor', amount, currency, percent: percent ?? '', total_profit: totalProfit ?? '', date: new Date().toLocaleDateString() };
+  const subject = renderTemplate(tpl.subject, vars);
+  const heading = renderTemplate(tpl.heading, vars);
+  const bodyText = renderTemplate(tpl.body, vars);
+  const html = `
+    <h2 style="color: #ffffff; margin-top: 0;">${heading}</h2>
+    <p>Dear <strong>${name || 'Investor'}</strong>,</p>
+    <p>${bodyText}</p>
+    <div class="info-card">
+      <div class="info-row"><span>Daily Profit:</span><strong style="color: #34d399;">+${currency} ${amount}</strong></div>
+      ${percent !== undefined ? `<div class="info-row"><span>Plan Rate:</span><strong>${percent}% / month</strong></div>` : ''}
+      ${totalProfit !== undefined ? `<div class="info-row"><span>Total Profit So Far:</span><strong>${currency} ${totalProfit}</strong></div>` : ''}
+    </div>
+  `;
+  return sendEmail({ to, subject, html, eventType: 'daily_profit' });
+}
+
+// 10. Withdrawal Requested (user submitted, pending review)
+export async function sendWithdrawalRequestedEmail({ to, name, amount, currency = 'USD', gateway, account }: { to: string; name?: string; amount: number; currency?: string; gateway?: string; account?: string; }) {
+  const { triggers, templates } = await getEmailSettings();
+  if (triggers.withdrawal_requested === false) {
+    return { success: true, skipped: true, message: 'Withdrawal requested email disabled by admin' };
+  }
+  const tpl = templates.withdrawal_requested || defaultEmailTemplates.withdrawal_requested;
+  const vars = { name: name || 'Investor', amount, currency, gateway: gateway || 'Payout Gateway', account: account || '', date: new Date().toLocaleString() };
+  const subject = renderTemplate(tpl.subject, vars);
+  const heading = renderTemplate(tpl.heading, vars);
+  const bodyText = renderTemplate(tpl.body, vars);
+  const html = `
+    <h2 style="color: #ffffff; margin-top: 0;">${heading}</h2>
+    <p>Dear <strong>${name || 'Investor'}</strong>,</p>
+    <p>${bodyText}</p>
+    <div class="info-card">
+      <div class="info-row"><span>Amount:</span><strong style="color: #fbbf24;">${currency} ${amount}</strong></div>
+      <div class="info-row"><span>Method:</span><strong>${gateway || 'Payout Gateway'}</strong></div>
+      <div class="info-row"><span>Status:</span><strong style="color: #fbbf24;">Pending Review</strong></div>
+    </div>
+  `;
+  return sendEmail({ to, subject, html, eventType: 'withdrawal_requested' });
+}
+
+// 11. Referral Commission Earned
+export async function sendReferralCommissionEmail({ to, name, amount, currency = 'USD', level, percent, unlockDate }: { to: string; name?: string; amount: number; currency?: string; level?: number; percent?: number; unlockDate?: string; }) {
+  const { triggers, templates } = await getEmailSettings();
+  if (triggers.referral_commission === false) {
+    return { success: true, skipped: true, message: 'Referral commission email disabled by admin' };
+  }
+  const tpl = templates.referral_commission || defaultEmailTemplates.referral_commission;
+  const vars = { name: name || 'Investor', amount, currency, level: level ?? 1, percent: percent ?? '', unlock_date: unlockDate || '', date: new Date().toLocaleDateString() };
+  const subject = renderTemplate(tpl.subject, vars);
+  const heading = renderTemplate(tpl.heading, vars);
+  const bodyText = renderTemplate(tpl.body, vars);
+  const html = `
+    <h2 style="color: #ffffff; margin-top: 0;">${heading}</h2>
+    <p>Dear <strong>${name || 'Investor'}</strong>,</p>
+    <p>${bodyText}</p>
+    <div class="info-card">
+      <div class="info-row"><span>Commission:</span><strong style="color: #34d399;">+${currency} ${amount}</strong></div>
+      ${level !== undefined ? `<div class="info-row"><span>Network Level:</span><strong>Level ${level}</strong></div>` : ''}
+      ${percent !== undefined ? `<div class="info-row"><span>Rate Applied:</span><strong>${percent}%</strong></div>` : ''}
+      ${unlockDate ? `<div class="info-row"><span>Unlock Date:</span><strong>${unlockDate}</strong></div>` : ''}
+    </div>
+  `;
+  return sendEmail({ to, subject, html, eventType: 'referral_commission' });
 }

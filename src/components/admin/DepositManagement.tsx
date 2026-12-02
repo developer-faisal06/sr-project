@@ -109,6 +109,21 @@ export default function DepositManagement() {
       const updated = await rejectInvestmentOrder(order.id, note);
       setOrders((rows) => rows.map((row) => row.id === order.id ? { ...row, ...updated, status: 'Rejected', user_name: row.user_name, user_email: row.user_email } : row));
       notifySuccess('Deposit Rejected', 'Order marked as rejected and notification sent to user.');
+
+      // Send deposit-rejected email via SMTP to investor (trigger-gated)
+      try {
+        const { data: profile } = await supabase.from('profiles').select('email, name').eq('id', order.user_id).maybeSingle();
+        if (profile?.email) {
+          dispatchApprovalEmail('DEPOSIT_REJECTED', {
+            to: profile.email,
+            name: profile.name || order.user_name || order.user_id,
+            amount: Number(order.amount),
+            currency: order.currency || 'USD',
+            reason: note || 'Transaction reference could not be verified',
+            orderId: order.id
+          }).catch(() => {});
+        }
+      } catch (mailErr) {}
     } catch (error) {
       notifyError('Rejection Failed', error?.message || 'Could not reject deposit.');
     }

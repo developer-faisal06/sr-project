@@ -460,6 +460,23 @@ export async function createInvestmentOrder(order) {
     console.error('Failed to create admin notification for deposit:', notifErr);
   }
 
+  // User-facing "deposit received / under review" email (trigger-gated
+  // in the mailer). Admin gets NO email for deposits — only the in-app
+  // notification above.
+  try {
+    const { data: profile } = await supabase.from('profiles').select('email, name').eq('id', order.user_id).maybeSingle();
+    if (profile?.email) {
+      dispatchApprovalEmail('DEPOSIT_REQUESTED', {
+        to: profile.email,
+        name: profile.name || order.user_id,
+        amount: Number(order.amount),
+        currency: order.currency || 'USD',
+        gateway: order.gateway_code || 'Payment Gateway',
+        orderId: data.id
+      }).catch(() => {});
+    }
+  } catch (mailErr) {}
+
   return data;
 }
 
@@ -714,6 +731,22 @@ export async function fetchWithdrawalsForAdmin({ status = null, limit = 200 } = 
 export async function submitWithdrawal({ userId, amount, gatewayCode, account }) {
   const { data, error } = await supabase.rpc('submit_withdrawal', { target_user_id: userId, target_amount: Number(amount), target_gateway_code: gatewayCode, target_account: account });
   if (error) throw error;
+
+  // User-facing "withdrawal request received" email (trigger-gated).
+  try {
+    const { data: profile } = await supabase.from('profiles').select('email, name').eq('id', userId).maybeSingle();
+    if (profile?.email) {
+      dispatchApprovalEmail('WITHDRAWAL_REQUESTED', {
+        to: profile.email,
+        name: profile.name || userId,
+        amount: Number(amount),
+        currency: 'USD',
+        gateway: gatewayCode || 'Payout Gateway',
+        account: account || ''
+      }).catch(() => {});
+    }
+  } catch (mailErr) {}
+
   return data;
 }
 
@@ -1633,7 +1666,8 @@ export async function fetchMyTransactions(userId) {
       const normStatus = (ord.status || 'Pending').trim();
       const isApproved = normStatus === 'Approved' || normStatus === 'Completed' || normStatus === 'ACTIVE';
       const isRejected = normStatus === 'Rejected' || normStatus === 'Cancelled';
-      const displayStatus = isApproved ? 'Completed' : isRejected ? 'Rejected' : 'Pending';
+      // Show the admin's actual decision: Approved / Rejected / Pending.
+      const displayStatus = isApproved ? 'Approved' : isRejected ? 'Rejected' : 'Pending';
 
       txs.push({
         txn_id: `DEP-${ord.id}`,
@@ -1650,9 +1684,10 @@ export async function fetchMyTransactions(userId) {
 
     (withdrawalsRes.data || []).forEach(w => {
       const normStatus = (w.status || 'Pending').trim();
-      const isApproved = normStatus === 'Approved' || normStatus === 'PAID' || normStatus === 'Completed';
+      const isPaid = normStatus === 'Paid' || normStatus === 'PAID';
+      const isApproved = normStatus === 'Approved' || normStatus === 'Completed';
       const isRejected = normStatus === 'Rejected' || normStatus === 'Cancelled';
-      const displayStatus = isApproved ? 'Completed' : isRejected ? 'Rejected' : 'Pending';
+      const displayStatus = isPaid ? 'Paid' : isApproved ? 'Approved' : isRejected ? 'Rejected' : 'Pending';
 
       txs.push({
         txn_id: `WDR-${w.id}`,
@@ -1696,9 +1731,13 @@ export async function fetchMyTransactions(userId) {
 }
 
 
-export async function creditDailyProfitsAdmin(monthlyRoi = 10) {
+export async function creditDailyProfitsAdmin() {
+  // Rates are NOT passed from the client: each active investment earns
+  // its own plan % snapshotted at approval (read from the DB by the
+  // admin_credit_daily_profits function). The monthly_roi argument is
+  // kept in the RPC signature only for backward compatibility.
   try {
-    const { data, error } = await supabase.rpc('admin_credit_daily_profits', { monthly_roi: Number(monthlyRoi) });
+    const { data, error } = await supabase.rpc('admin_credit_daily_profits', { monthly_roi: null });
     if (!error && data !== null) return data;
   } catch (e) {}
   return 0;
@@ -1749,6 +1788,50 @@ export async function dispatchApprovalEmail(type, payload) {
   } catch (err) {
     console.warn('Dispatch email warning:', err);
     return { success: false, error: err?.message || 'Email service unavailable' };
+  }
+}
+
+// Dispatch any emails queued by DB money functions (daily profit,
+// referral commissions). Safe to call opportunistically (admin
+// dashboard mount, after a manual profit run); the server route is
+// admin/CRON_SECRET authorized and no-ops when the queue is empty.
+export async function processEmailQueue() {
+  try {
+    const { data: sessionData } = await supabase.auth.getSession();
+    const accessToken = sessionData?.session?.access_token;
+    if (!accessToken) return { success: false, error: 'No session' };
+    const res = await fetch('/api/cron/email-queue', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${accessToken}` }
+    });
+    return await res.json().catch(() => ({}));
+  } catch (err) {
+    return { success: false, error: err?.message || 'Queue unavailable' };
+  }
+}
+
+// Referral capture: a visitor landing with ?ref=<profile id or email>
+// is stored so the signup flow can pass it to Supabase as the
+// `referred_by` user metadata the DB signup trigger reads.
+export function captureReferralFromUrl() {
+  try {
+    if (typeof window === 'undefined') return null;
+    const ref = new URLSearchParams(window.location.search).get('ref');
+    if (ref && ref.trim()) {
+      localStorage.setItem('sr_referred_by', ref.trim());
+      return ref.trim();
+    }
+    return localStorage.getItem('sr_referred_by');
+  } catch {
+    return null;
+  }
+}
+
+export function getStoredReferrer() {
+  try {
+    return localStorage.getItem('sr_referred_by') || null;
+  } catch {
+    return null;
   }
 }
 

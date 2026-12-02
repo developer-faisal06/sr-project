@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { X, Lock, Mail, User, ArrowRight, UserPlus, LogIn, KeyRound, Eye, EyeOff, Check } from 'lucide-react';
 import { supabase } from '../lib/supabaseClient';
 import { notifyError, notifySuccess } from '../lib/notify';
-import { sendEmailVerificationOtp, verifyEmailOtp, verifyPasswordResetOtp, sendPhoneVerificationOtp, verifyPhoneOtp } from '../services/api';
+import { sendEmailVerificationOtp, verifyEmailOtp, verifyPasswordResetOtp, sendPhoneVerificationOtp, verifyPhoneOtp, dispatchApprovalEmail, captureReferralFromUrl, getStoredReferrer } from '../services/api';
 
 const DEMO_CREDENTIAL_KEY = 'sr_demo_password_reset_v1';
 
@@ -131,6 +131,21 @@ export default function AuthModal({ isOpen, mode, recoveryMode = false, onClose,
           .select('*')
           .eq('email', cleanEmail)
           .maybeSingle();
+        // Welcome email for the brand-new account (trigger-gated in the
+        // mailer; self-service dispatch to the user's own email only).
+        // If no Supabase session exists yet at this point the dispatch
+        // is skipped here and App retries it on first authenticated
+        // load (guarded by a per-account localStorage flag).
+        try {
+          const { data: s } = await supabase.auth.getSession();
+          if (s?.session) {
+            dispatchApprovalEmail('WELCOME', {
+              to: profile?.email || cleanEmail,
+              name: profile?.name || cleanEmail.split('@')[0]
+            }).catch(() => {});
+            try { localStorage.setItem(`sr_welcome_sent_${profile?.id || cleanEmail}`, '1'); } catch {}
+          }
+        } catch {}
         await notifySuccess('Account Activated! 🎉', 'Your email and phone are verified. Welcome to SR Investment!');
         setOtp('');
         onAuthSuccess({
@@ -271,11 +286,12 @@ export default function AuthModal({ isOpen, mode, recoveryMode = false, onClose,
           throw new Error('Enter a valid phone number with country code, for example +8801700000000.');
         }
 
+        const referredBy = captureReferralFromUrl() || getStoredReferrer();
         const { data: authData, error: authError } = await supabase.auth.signUp({
           email: cleanEmail,
           password,
           options: {
-            data: { full_name: name || cleanEmail.split('@')[0], phone: normalizedPhone, role: 'user', company: 'SR INVESTMENT' },
+            data: { full_name: name || cleanEmail.split('@')[0], phone: normalizedPhone, role: 'user', company: 'SR INVESTMENT', ...(referredBy ? { referred_by: referredBy } : {}) },
             emailRedirectTo: typeof window !== 'undefined' ? `${window.location.origin}` : undefined
           }
         });

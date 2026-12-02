@@ -7,7 +7,7 @@ import {
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { notifySuccess, notifyError } from '../../lib/notify';
-import { updateProfileRecord } from '../../services/api';
+import { updateProfileRecord, processEmailQueue } from '../../services/api';
 import UserManagement from './UserManagement';
 import DailyProfitLogs from './DailyProfitLogs';
 
@@ -79,6 +79,12 @@ export default function AdminDashboard({
     const navigateFromMain = (event) => { if (event.detail?.tab) setActiveTab(event.detail.tab); };
     window.addEventListener('sr:navigate-admin-tab', navigateFromMain);
     return () => window.removeEventListener('sr:navigate-admin-tab', navigateFromMain);
+  }, []);
+
+  // Dispatch any DB-queued event emails (daily profit credits,
+  // referral commissions) whenever the admin panel opens.
+  React.useEffect(() => {
+    processEmailQueue().catch(() => {});
   }, []);
 
   const pendingCount = withdrawals.filter((w) => w.status === 'Pending').length;

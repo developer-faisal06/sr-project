@@ -52,7 +52,7 @@ export default function TransactionsTable({ transactions = [], fmt }) {
                   const typeColor = isRed ? 'text-rose-400' : isOrange ? 'text-amber-400' : isBlue ? 'text-cyan-400' : 'text-emerald-400';
                   
                   const s = (tx.status || '').toLowerCase();
-                  const isCompleted = s === 'completed' || s === 'approved';
+                  const isCompleted = s === 'completed' || s === 'approved' || s === 'paid';
                   const isRejected = s === 'rejected' || s === 'failed' || s === 'cancelled';
                   const badgeCls = isCompleted
                     ? 'bg-emerald-500/20 text-emerald-400 border-emerald-500/30'
@@ -72,7 +72,7 @@ export default function TransactionsTable({ transactions = [], fmt }) {
                           {isCompleted && <CheckCircle2 className="w-2.5 h-2.5" />}
                           {isRejected && <XCircle className="w-2.5 h-2.5" />}
                           {!isCompleted && !isRejected && <Clock className="w-2.5 h-2.5" />}
-                          {isCompleted ? 'Completed' : isRejected ? 'Rejected' : 'Pending'}
+                          {tx.status || (isCompleted ? 'Completed' : isRejected ? 'Rejected' : 'Pending')}
                         </span>
                       </td>
                     </tr>

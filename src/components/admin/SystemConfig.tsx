@@ -87,25 +87,57 @@ export default function SystemConfig({ settings = defaultSettings, onSaveSetting
     senderId: settings?.sms_sender_id || 'SRGlobal'
   });
 
-  const [emailTriggers, setEmailTriggers] = useState(settings?.email_triggers_config || {
+  const [emailTriggers, setEmailTriggers] = useState(() => ({
     otp: true,
+    welcome: true,
+    deposit_requested: true,
     deposit_approved: true,
+    deposit_rejected: true,
+    daily_profit: true,
+    withdrawal_requested: true,
     withdrawal_approved: true,
     withdrawal_rejected: true,
+    referral_commission: true,
     kyc_approved: true,
-    kyc_rejected: true
-  });
+    kyc_rejected: true,
+    ...(settings?.email_triggers_config || {})
+  }));
 
-  const [emailTemplates, setEmailTemplates] = useState(settings?.email_templates || {
+  const [emailTemplates, setEmailTemplates] = useState(() => ({
     otp: {
       subject: '[SR Investment] Your Security Verification Code: {{otp}}',
       heading: 'Security Verification Code',
       body: 'Your one-time security code for {{purpose}} is:'
     },
+    welcome: {
+      subject: '[SR Investment] Welcome to SR Investment, {{name}}!',
+      heading: 'Welcome Aboard!',
+      body: 'Your SR Investment account has been created successfully. You can now deposit funds, activate an investment plan and track your daily profits in real time from your dashboard.'
+    },
+    deposit_requested: {
+      subject: '[SR Investment] Deposit Received — Under Review: {{currency}} {{amount}}',
+      heading: 'Deposit Submitted Successfully',
+      body: 'We have received your deposit of {{currency}} {{amount}} via {{gateway}}. It is now pending admin verification. You will be notified as soon as it is approved and your investment becomes active.'
+    },
     deposit_approved: {
       subject: '[SR Investment] Deposit Approved! {{currency}} {{amount}} Credited',
       heading: 'Deposit Confirmed & Activated',
       body: 'Your recent deposit has been verified and your {{plan_name}} investment portfolio contract is now running.'
+    },
+    deposit_rejected: {
+      subject: '[SR Investment] Deposit Update: {{currency}} {{amount}}',
+      heading: 'Deposit Could Not Be Verified',
+      body: 'Your deposit of {{currency}} {{amount}} could not be verified. Reason: {{reason}} Please check your payment details and submit again, or contact Live Support for help.'
+    },
+    daily_profit: {
+      subject: '[SR Investment] Daily Profit Credited: +{{currency}} {{amount}}',
+      heading: 'Daily Profit Credited!',
+      body: 'Your active investment generated a daily profit of +{{currency}} {{amount}} at your plan rate of {{percent}}% monthly. Your total profit so far is {{currency}} {{total_profit}}.'
+    },
+    withdrawal_requested: {
+      subject: '[SR Investment] Withdrawal Request Received: {{currency}} {{amount}}',
+      heading: 'Withdrawal Request Submitted',
+      body: 'Your withdrawal request for {{currency}} {{amount}} via {{gateway}} has been received and is pending admin review. You will be notified when it is processed.'
     },
     withdrawal_approved: {
       subject: '[SR Investment] Payout Approved: {{currency}} {{amount}}',
@@ -117,6 +149,11 @@ export default function SystemConfig({ settings = defaultSettings, onSaveSetting
       heading: 'Withdrawal Request Declined',
       body: 'Your withdrawal request for {{currency}} {{amount}} could not be processed at this time. Reason: {{reason}}'
     },
+    referral_commission: {
+      subject: '[SR Investment] Referral Commission Earned: {{currency}} {{amount}}',
+      heading: 'Referral Commission Earned!',
+      body: "You earned a Level {{level}} referral commission of {{currency}} {{amount}} ({{percent}}% of your partner's approved deposit). The commission is locked and becomes withdrawable on {{unlock_date}}."
+    },
     kyc_approved: {
       subject: '[SR Investment] Identity Verified (KYC Approved)',
       heading: 'Institutional KYC Approved',
@@ -126,8 +163,9 @@ export default function SystemConfig({ settings = defaultSettings, onSaveSetting
       subject: '[SR Investment] KYC Verification Update',
       heading: 'KYC Resubmission Required',
       body: 'Your KYC submission requires revision. Note from review team: {{reason}}'
-    }
-  });
+    },
+    ...(settings?.email_templates || {})
+  }));
 
   const [activeTpl, setActiveTpl] = useState('otp');
 
@@ -151,8 +189,8 @@ export default function SystemConfig({ settings = defaultSettings, onSaveSetting
       setRates(settings?.exchange_rates || { USD: 1, BDT: 121.5, MYR: 4.7, EUR: 0.92 });
       if (settings?.smtp_config) setSmtp(settings?.smtp_config);
       if (settings?.sms_intl_config) setSmsIntl(settings?.sms_intl_config);
-      if (settings?.email_triggers_config) setEmailTriggers(settings.email_triggers_config);
-      if (settings?.email_templates) setEmailTemplates(settings.email_templates);
+      if (settings?.email_triggers_config) setEmailTriggers((prev) => ({ ...prev, ...settings.email_triggers_config }));
+      if (settings?.email_templates) setEmailTemplates((prev) => ({ ...prev, ...settings.email_templates }));
       setToggles((previous) => ({ ...previous, ...Object.fromEntries(Object.keys(previous).map((key) => [key, settings[key] ?? previous[key]])) }));
     }
   }, [settings]);
@@ -348,9 +386,15 @@ export default function SystemConfig({ settings = defaultSettings, onSaveSetting
             <div className='grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5'>
               {[
                 { key: 'otp', label: 'User OTP / Verification Email', desc: 'Sent on login, registration & reset' },
+                { key: 'welcome', label: 'Welcome Email', desc: 'Sent when a new account is created' },
+                { key: 'deposit_requested', label: 'Deposit Submitted Email', desc: 'Sent when a user submits a deposit' },
                 { key: 'deposit_approved', label: 'Deposit Approval Email', desc: 'Sent when admin approves deposit' },
+                { key: 'deposit_rejected', label: 'Deposit Rejected Email', desc: 'Sent when admin rejects a deposit' },
+                { key: 'daily_profit', label: 'Daily Profit Email', desc: 'Sent when daily profit is credited' },
+                { key: 'withdrawal_requested', label: 'Withdrawal Submitted Email', desc: 'Sent when a user requests a withdrawal' },
                 { key: 'withdrawal_approved', label: 'Payout Approved Email', desc: 'Sent when payout is approved' },
                 { key: 'withdrawal_rejected', label: 'Withdrawal Declined Email', desc: 'Sent when payout is rejected' },
+                { key: 'referral_commission', label: 'Referral Commission Email', desc: 'Sent when a referral commission is earned' },
                 { key: 'kyc_approved', label: 'KYC Approved Email', desc: 'Sent when KYC is verified' },
                 { key: 'kyc_rejected', label: 'KYC Resubmission Email', desc: 'Sent when KYC is declined' }
               ].map(trig => {
@@ -385,9 +429,15 @@ export default function SystemConfig({ settings = defaultSettings, onSaveSetting
             <div className='flex flex-wrap gap-1.5 mb-3'>
               {[
                 { key: 'otp', label: 'OTP Code' },
+                { key: 'welcome', label: 'Welcome' },
+                { key: 'deposit_requested', label: 'Deposit Submitted' },
                 { key: 'deposit_approved', label: 'Deposit Approved' },
+                { key: 'deposit_rejected', label: 'Deposit Rejected' },
+                { key: 'daily_profit', label: 'Daily Profit' },
+                { key: 'withdrawal_requested', label: 'Withdrawal Submitted' },
                 { key: 'withdrawal_approved', label: 'Payout Approved' },
                 { key: 'withdrawal_rejected', label: 'Withdrawal Declined' },
+                { key: 'referral_commission', label: 'Referral Commission' },
                 { key: 'kyc_approved', label: 'KYC Approved' },
                 { key: 'kyc_rejected', label: 'KYC Rejected' }
               ].map(item => (
@@ -452,7 +502,7 @@ export default function SystemConfig({ settings = defaultSettings, onSaveSetting
                 <div>
                   <label className='text-[10px] text-slate-300 font-bold block mb-1'>Insert Dynamic Variable Tag</label>
                   <div className='flex flex-wrap gap-1'>
-                    {['{{name}}', '{{amount}}', '{{currency}}', '{{otp}}', '{{plan_name}}', '{{gateway}}', '{{account}}', '{{reference}}', '{{reason}}', '{{date}}'].map(tag => (
+                    {['{{name}}', '{{amount}}', '{{currency}}', '{{otp}}', '{{plan_name}}', '{{gateway}}', '{{account}}', '{{reference}}', '{{reason}}', '{{date}}', '{{level}}', '{{percent}}', '{{total_profit}}', '{{unlock_date}}'].map(tag => (
                       <button
                         key={tag}
                         type='button'

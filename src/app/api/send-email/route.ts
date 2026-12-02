@@ -9,9 +9,19 @@ import {
   sendWithdrawalApprovedEmail,
   sendWithdrawalRejectedEmail,
   sendKycApprovedEmail,
+  sendWelcomeEmail,
+  sendDepositRequestedEmail,
+  sendDepositRejectedEmail,
+  sendDailyProfitEmail,
+  sendWithdrawalRequestedEmail,
+  sendReferralCommissionEmail,
   sendEmail,
   getSmtpConfig
 } from '../../../lib/smtpService';
+
+// Events a signed-in user may trigger ONLY for their own account
+// (the deposit/withdrawal they just submitted, their own welcome mail).
+const SELF_SERVICE_TYPES = ['WELCOME', 'DEPOSIT_REQUESTED', 'WITHDRAWAL_REQUESTED'];
 
 export async function POST(req: NextRequest) {
   try {
@@ -32,18 +42,28 @@ export async function POST(req: NextRequest) {
     if (authError || !authData.user) return NextResponse.json({ success: false, error: 'Authentication required.' }, { status: 401 });
     const { data: callerProfile } = await admin
       .from('profiles')
-      .select('role, status')
+      .select('role, status, email')
       .eq('auth_user_id', authData.user.id)
       .maybeSingle();
-    if (!callerProfile || callerProfile.role !== 'admin' || callerProfile.status !== 'Active') {
-      return NextResponse.json({ success: false, error: 'Admin access required.' }, { status: 403 });
-    }
+    const isAdmin = !!callerProfile && callerProfile.role === 'admin' && callerProfile.status === 'Active';
 
     const body = await req.json();
     const { type, payload } = body;
 
     if (!type || !payload) {
       return NextResponse.json({ success: false, error: 'Missing type or payload' }, { status: 400 });
+    }
+
+    if (!isAdmin) {
+      // Non-admin callers: only self-service events, only to their own email.
+      const callerEmail = String(callerProfile?.email || authData.user.email || '').toLowerCase();
+      const targetEmail = String(payload?.to || '').toLowerCase();
+      const allowed = !!callerProfile && callerProfile.status === 'Active'
+        && SELF_SERVICE_TYPES.includes(type)
+        && callerEmail !== '' && targetEmail === callerEmail;
+      if (!allowed) {
+        return NextResponse.json({ success: false, error: 'Admin access required.' }, { status: 403 });
+      }
     }
     if (type === 'OTP') {
       return NextResponse.json(
@@ -101,6 +121,84 @@ export async function POST(req: NextRequest) {
           amount: payload.amount,
           currency: payload.currency || 'USD',
           reason: payload.reason
+        });
+        break;
+
+      case 'WELCOME':
+        if (!payload.to) {
+          return NextResponse.json({ success: false, error: 'Missing recipient email' }, { status: 400 });
+        }
+        result = await sendWelcomeEmail({ to: payload.to, name: payload.name });
+        break;
+
+      case 'DEPOSIT_REQUESTED':
+        if (!payload.to || !payload.amount) {
+          return NextResponse.json({ success: false, error: 'Missing recipient email or amount' }, { status: 400 });
+        }
+        result = await sendDepositRequestedEmail({
+          to: payload.to,
+          name: payload.name,
+          amount: payload.amount,
+          currency: payload.currency || 'USD',
+          gateway: payload.gateway,
+          orderId: payload.orderId
+        });
+        break;
+
+      case 'DEPOSIT_REJECTED':
+        if (!payload.to || !payload.amount) {
+          return NextResponse.json({ success: false, error: 'Missing recipient email or amount' }, { status: 400 });
+        }
+        result = await sendDepositRejectedEmail({
+          to: payload.to,
+          name: payload.name,
+          amount: payload.amount,
+          currency: payload.currency || 'USD',
+          reason: payload.reason,
+          orderId: payload.orderId
+        });
+        break;
+
+      case 'DAILY_PROFIT':
+        if (!payload.to || !payload.amount) {
+          return NextResponse.json({ success: false, error: 'Missing recipient email or amount' }, { status: 400 });
+        }
+        result = await sendDailyProfitEmail({
+          to: payload.to,
+          name: payload.name,
+          amount: payload.amount,
+          currency: payload.currency || 'USD',
+          percent: payload.percent,
+          totalProfit: payload.totalProfit
+        });
+        break;
+
+      case 'WITHDRAWAL_REQUESTED':
+        if (!payload.to || !payload.amount) {
+          return NextResponse.json({ success: false, error: 'Missing recipient email or amount' }, { status: 400 });
+        }
+        result = await sendWithdrawalRequestedEmail({
+          to: payload.to,
+          name: payload.name,
+          amount: payload.amount,
+          currency: payload.currency || 'USD',
+          gateway: payload.gateway,
+          account: payload.account
+        });
+        break;
+
+      case 'REFERRAL_COMMISSION':
+        if (!payload.to || !payload.amount) {
+          return NextResponse.json({ success: false, error: 'Missing recipient email or amount' }, { status: 400 });
+        }
+        result = await sendReferralCommissionEmail({
+          to: payload.to,
+          name: payload.name,
+          amount: payload.amount,
+          currency: payload.currency || 'USD',
+          level: payload.level,
+          percent: payload.percent,
+          unlockDate: payload.unlockDate
         });
         break;
 

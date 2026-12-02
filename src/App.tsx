@@ -22,7 +22,7 @@ import AdminDashboard from './components/admin/AdminDashboard';
 import UserDepositView from './components/dashboard/tabs/UserDepositView';
 import AiChatWidget from './components/AiChatWidget';
 import { notifySuccess, notifyWarning, notifyConfirm, notifyError } from './lib/notify';
-import { defaultSettings, defaultPlans, fetchSystemSettings, saveSystemSettings, fetchPlans, savePlan, deletePlan, updateUserRole, fetchAdminUsers, createProfileRecord, updateProfileRecord, deleteProfileRecord, fetchPaymentGateways, updatePaymentGateway, updatePlatformSettings, updateUserStatus, fetchWithdrawalsForAdmin, reviewWithdrawal, subscribeToPlatformRealtime, fetchHolidays, dispatchApprovalEmail } from './services/api';
+import { defaultSettings, defaultPlans, fetchSystemSettings, saveSystemSettings, fetchPlans, savePlan, deletePlan, updateUserRole, fetchAdminUsers, createProfileRecord, updateProfileRecord, deleteProfileRecord, fetchPaymentGateways, updatePaymentGateway, updatePlatformSettings, updateUserStatus, fetchWithdrawalsForAdmin, reviewWithdrawal, subscribeToPlatformRealtime, fetchHolidays, dispatchApprovalEmail, captureReferralFromUrl } from './services/api';
 import MainNavigation from './components/MainNavigation';
 
 
@@ -350,6 +350,18 @@ export default function App() {
       sa(currentUser);
       setAuthUser(currentUser);
       setUserData((previous) => ({ ...previous, ...currentUser }));
+
+      // Welcome email retry: accounts created in the last 15 minutes
+      // whose welcome dispatch could not run during registration (no
+      // session existed yet) get it on first authenticated load.
+      try {
+        const flagKey = `sr_welcome_sent_${profile.id}`;
+        const createdAt = profile.created_at ? new Date(profile.created_at).getTime() : 0;
+        if (profile.role !== 'admin' && createdAt && Date.now() - createdAt < 15 * 60 * 1000 && !localStorage.getItem(flagKey)) {
+          localStorage.setItem(flagKey, '1');
+          dispatchApprovalEmail('WELCOME', { to: currentUser.email, name: currentUser.name }).catch(() => {});
+        }
+      } catch {}
       const stored = getStoredPage();
       if (currentUser.role === 'admin') {
         setActivePage(stored || 'admin');
@@ -357,6 +369,10 @@ export default function App() {
         setActivePage(stored === 'admin' ? 'dashboard' : (stored || 'dashboard'));
       }
     };
+
+    // Capture a referral code from the landing URL (?ref=<id or email>)
+    // so a later signup can be attributed by the DB signup trigger.
+    captureReferralFromUrl();
 
     supabase.auth.getSession().then(({ data }) => syncSession(data.session));
     const { data: listener } = supabase.auth.onAuthStateChange((event, session) => {
