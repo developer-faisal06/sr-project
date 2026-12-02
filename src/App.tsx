@@ -62,7 +62,7 @@ const getStoredPage = () => {
   }
 };
 
-export default function App() {
+export default function App({ initialSettings }: any = {}) {
   // Supabase is the source of truth. localStorage is not trusted for identity or role.
   const [authUser, setAuthUser] = useState(() => ga());
   const isLoggedIn = !!authUser;
@@ -84,11 +84,12 @@ export default function App() {
   const [pendingInvestmentPlan, setPendingInvestmentPlan] = useState(null);
   const [withdrawOpen, setWithdrawOpen] = useState(false);
 
-  const [settings, setSettings] = useState(() => loadCachedSettings() || defaultSettings);
-  // False only on a first-ever visit until the database settings arrive — while
-  // false, the logo slot stays empty and the notice bar stays hidden so the
-  // built-in defaults never flash on screen before the real values load.
-  const [settingsReady, setSettingsReady] = useState(() => !!loadCachedSettings());
+  const [settings, setSettings] = useState(() => initialSettings ? { ...defaultSettings, ...initialSettings } : (loadCachedSettings() || defaultSettings));
+  // False only when neither the server-injected settings nor a cached copy
+  // exist, until the database settings arrive — while false, the logo slot
+  // stays empty and the notice bar stays hidden so the built-in defaults
+  // never flash on screen before the real values load.
+  const [settingsReady, setSettingsReady] = useState(() => !!(initialSettings || loadCachedSettings()));
   const [plans, setPlans] = useState(defaultPlans);
   const [users, setUsers] = useState(loadStoredUsers);
   const [gateways, setGateways] = useState([]);
