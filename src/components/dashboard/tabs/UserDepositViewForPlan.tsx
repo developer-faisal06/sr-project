@@ -72,6 +72,11 @@ export default function UserDepositViewForPlan({ plan, user, plans = [], onBack 
       notifyWarning('Selection Required', 'Select a plan and gateway.');
       return;
     }
+    const planMin = Number(selectedPlan?.min_amount || 0);
+    if (planMin && value < planMin) {
+      notifyWarning('Below Plan Minimum', `Minimum amount for this plan is $${planMin}.`);
+      return;
+    }
     if (!value || value < Number(gateway.min_amount || 0)) {
       notifyWarning('Invalid Amount', `Minimum amount is ${gateway.min_amount || 0} ${gateway.currency}.`);
       return;

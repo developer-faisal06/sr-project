@@ -1,9 +1,10 @@
 import React from 'react';
 import { ArrowLeft } from 'lucide-react';
-import { defaultPlans } from '../../services/api';
+import { defaultPlans, getSiteMinDeposit } from '../../services/api';
 
 export default function PlansPage({ onBackHome, onOpenAuth, onInvest, plans = defaultPlans, referralRates, settings }: any) {
   const activePlans = plans && plans.length > 0 ? plans : defaultPlans;
+  const siteMin = getSiteMinDeposit(activePlans);
   // Rates are DB-driven: callers pass the live system_settings object as
   // `settings` (App.tsx) — `referralRates` kept as a legacy alias.
   const ratesSource = referralRates ?? settings ?? {};
@@ -28,7 +29,7 @@ export default function PlansPage({ onBackHome, onOpenAuth, onInvest, plans = de
         <span className="text-xs font-black text-amber-400 uppercase tracking-wider">INVESTMENT PLANS</span>
         <h1 className="text-3xl sm:text-5xl font-black text-white">Choose your investment plan</h1>
         <p className="text-xs sm:text-sm text-slate-300 max-w-xl mx-auto">
-          Start with as little as $200 via USDT (TRC-20). Daily profit is credited on working days, and approved deposits stay locked for 30 working days. Returns are never guaranteed — please read the risk disclosure before investing.
+          Start with as little as ${siteMin} via USDT (TRC-20). Daily profit is credited on working days, and approved deposits stay locked for 30 working days. Returns are never guaranteed — please read the risk disclosure before investing.
         </p>
       </div>
 
@@ -99,7 +100,7 @@ export default function PlansPage({ onBackHome, onOpenAuth, onInvest, plans = de
             USDT &middot; TRC-20 Network
           </span>
           <span className="px-4 py-2 rounded-xl bg-[#030a1a] border border-[#173b7d] text-xs font-bold text-slate-300">
-            Minimum Deposit &middot; $200
+            Minimum Deposit &middot; ${siteMin}
           </span>
         </div>
       </div>

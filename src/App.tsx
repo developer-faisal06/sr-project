@@ -22,7 +22,7 @@ import AdminDashboard from './components/admin/AdminDashboard';
 import UserDepositView from './components/dashboard/tabs/UserDepositView';
 import AiChatWidget from './components/AiChatWidget';
 import { notifySuccess, notifyWarning, notifyConfirm, notifyError } from './lib/notify';
-import { defaultSettings, defaultPlans, loadCachedSettings, cacheSettings, fetchSystemSettings, saveSystemSettings, fetchPlans, savePlan, deletePlan, updateUserRole, fetchAdminUsers, createProfileRecord, updateProfileRecord, deleteProfileRecord, fetchPaymentGateways, updatePaymentGateway, updatePlatformSettings, updateUserStatus, fetchWithdrawalsForAdmin, reviewWithdrawal, subscribeToPlatformRealtime, fetchHolidays, dispatchApprovalEmail, captureReferralFromUrl } from './services/api';
+import { defaultSettings, defaultPlans, loadCachedSettings, cacheSettings, fetchSystemSettings, saveSystemSettings, fetchPlans, savePlan, deletePlan, updateUserRole, fetchAdminUsers, createProfileRecord, updateProfileRecord, deleteProfileRecord, fetchPaymentGateways, updatePaymentGateway, updatePlatformSettings, updateUserStatus, fetchWithdrawalsForAdmin, reviewWithdrawal, subscribeToPlatformRealtime, fetchHolidays, dispatchApprovalEmail, captureReferralFromUrl, getSiteMinDeposit } from './services/api';
 import MainNavigation from './components/MainNavigation';
 import { InAppPromptHost } from './components/InAppPrompt';
 
@@ -100,6 +100,8 @@ export default function App({ initialSettings }: any = {}) {
   // never flash on screen before the real values load.
   const [settingsReady, setSettingsReady] = useState(() => !!(initialSettings || loadCachedSettings()));
   const [plans, setPlans] = useState(defaultPlans);
+  // Site minimum deposit = the smallest enabled plan's minimum (dynamic).
+  const siteMinDeposit = getSiteMinDeposit(plans);
   const [users, setUsers] = useState(loadStoredUsers);
   const [gateways, setGateways] = useState([]);
   const [withdrawals, setWithdrawals] = useState([]);
@@ -985,7 +987,7 @@ export default function App({ initialSettings }: any = {}) {
           </>
         )}
 
-        {activePage === 'about' && <AboutPage onBackHome={() => nav('home')} />}
+        {activePage === 'about' && <AboutPage onBackHome={() => nav('home')} minDeposit={siteMinDeposit} />}
         {activePage === 'markets' && <MarketsPage onBackHome={() => nav('home')} />}
         {activePage === 'investment' && (
           <div className="max-w-6xl mx-auto p-4 sm:p-6">
@@ -1002,7 +1004,7 @@ export default function App({ initialSettings }: any = {}) {
           />
         )}
         {activePage === 'privacy' && <PrivacyPage onBackHome={() => nav('home')} />}
-        {activePage === 'terms' && <TermsPage onBackHome={() => nav('home')} />}
+        {activePage === 'terms' && <TermsPage onBackHome={() => nav('home')} minDeposit={siteMinDeposit} />}
         {activePage === 'contact' && <ContactPage onBackHome={() => nav('home')} />}
 
         {activePage === 'dashboard' && !isAdmin && (() => {

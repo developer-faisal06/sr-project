@@ -65,7 +65,6 @@ export const GLOBAL_SMS_PROVIDERS = [
 
 export default function SystemConfig({ settings = defaultSettings, onSaveSettings }: any) {
   const [siteLogoUrl, setSiteLogoUrl] = useState(settings?.site_logo_url || '');
-  const [minDeposit, setMinDeposit] = useState(settings?.min_deposit ?? 100);
   const [sessionDays, setSessionDays] = useState(settings?.session_duration_days ?? 30);
   const [baseCurrency, setBaseCurrency] = useState(settings?.base_currency || 'USD');
   const [rates, setRates] = useState(settings?.exchange_rates || { USD: 1, BDT: 121.5, MYR: 4.7, EUR: 0.92 });
@@ -185,7 +184,6 @@ export default function SystemConfig({ settings = defaultSettings, onSaveSetting
   useEffect(() => {
     if (settings) {
       setSiteLogoUrl(settings?.site_logo_url || '');
-      setMinDeposit(settings?.min_deposit ?? 100);
       setSessionDays(settings?.session_duration_days ?? 30);
       setBaseCurrency(settings?.base_currency || 'USD');
       setRates(settings?.exchange_rates || { USD: 1, BDT: 121.5, MYR: 4.7, EUR: 0.92 });
@@ -205,7 +203,6 @@ export default function SystemConfig({ settings = defaultSettings, onSaveSetting
     // refuse) looked exactly like a successful save while nothing persisted.
     try {
       await onSaveSettings({
-        min_deposit: minDeposit,
         session_duration_days: sessionDays,
         base_currency: baseCurrency,
         exchange_rates: rates,
@@ -257,9 +254,10 @@ export default function SystemConfig({ settings = defaultSettings, onSaveSetting
       </div>
 
       <form onSubmit={handleSaveAll} className='space-y-4 text-xs'>
-        {/* Top row: Logo | Minimum Deposit | Login Session — three columns
-            on desktop, stacked on mobile. */}
-        <div className='grid gap-4 lg:grid-cols-3 items-start'>
+        {/* Top row: Logo | Login Session — two columns on desktop,
+            stacked on mobile. (The minimum deposit is no longer a setting:
+            it follows the smallest plan in the Plan Manager.) */}
+        <div className='grid gap-4 lg:grid-cols-2 items-start'>
         {/* Branding: site logo shown in the mobile/desktop headers and nav drawer */}
         <div className='bg-[#030a1a] p-4 rounded-xl border border-amber-400/30 space-y-3'>
           <div className='flex flex-wrap justify-between items-center gap-2'>
@@ -280,21 +278,6 @@ export default function SystemConfig({ settings = defaultSettings, onSaveSetting
             </div>
           </div>
         </div>
-        <div className='bg-[#030a1a] p-4 rounded-xl border border-[#173b7d] space-y-3'>
-          <div className='flex flex-wrap justify-between items-center gap-2'>
-            <span className='font-bold text-slate-300 uppercase block'>Minimum Deposit</span>
-            <button type='button' onClick={() => commitSection('Minimum Deposit', { min_deposit: minDeposit })} className='px-3 py-1.5 rounded bg-cyan-600 hover:bg-cyan-500 text-white font-bold text-[10px] cursor-pointer whitespace-nowrap shrink-0'>Update</button>
-          </div>
-          <div>
-            <label className='text-[10px] text-slate-400 block mb-1'>Minimum deposit amount ($)</label>
-            <input
-              type='number' min='10' value={(minDeposit ?? '')} onChange={(e) => setMinDeposit(Number(e.target.value))}
-              className='w-full p-2 rounded bg-[#071738] border border-[#173b7d] text-white text-base sm:text-xs'
-            />
-          </div>
-          <p className='text-[10px] text-slate-400'>The smallest deposit a user can submit. The Starter plan range starts at this amount too.</p>
-        </div>
-
         {/* Login Session Duration */}
         <div className='bg-[#030a1a] p-4 rounded-xl border border-cyan-400/30 space-y-3'>
           <div className='flex flex-wrap justify-between items-center gap-2'>

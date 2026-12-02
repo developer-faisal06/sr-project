@@ -52,10 +52,12 @@ export default function UserDepositView({ user, fmt, cur, plans = [], initialPla
   const selectedPlan = plans.find((plan) => plan.id === planId) || plans[0];
   const isCustomAmountPlan = Boolean(selectedPlan?.is_custom_amount || selectedPlan?.id === 'custom');
   const current = gateways.find((gateway) => gateway.code === method);
-  const planMinAmount = Number(selectedPlan?.min_amount || (settings as any).min_deposit || current?.min_amount || 0);
+  const planMinAmount = Number(selectedPlan?.min_amount || current?.min_amount || 0);
   const planMaxAmount = Number(selectedPlan?.max_amount || current?.max_amount || 0);
   const amountNumber = Number(amount || (!isCustomAmountPlan ? selectedPlan?.amount?.replace(/[^0-9.]/g, '') : 0) || 0);
-  const minDeposit = Math.max(Number((settings as any).min_deposit || 0), planMinAmount);
+  // The minimum for a deposit is the selected plan's own minimum — the
+  // site-wide minimum is simply the smallest plan's minimum.
+  const minDeposit = planMinAmount;
   const qr = current?.qr_code_url || (current?.account_identifier ? `https://api.qrserver.com/v1/create-qr-code/?size=180x180&data=${encodeURIComponent(current.account_identifier)}` : '');
 
   const getReferencePlaceholder = (gateway) => {

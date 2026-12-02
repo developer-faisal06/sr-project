@@ -1,7 +1,7 @@
 import React from 'react';
 import { ArrowLeft, AlertTriangle, ShieldCheck } from 'lucide-react';
 
-export default function TermsPage({ onBackHome }) {
+export default function TermsPage({ onBackHome, minDeposit = 200 }: any) {
   return (
     <div className="py-12 px-4 sm:px-6 lg:px-8 max-w-4xl mx-auto space-y-8">
       <div>
@@ -36,7 +36,7 @@ export default function TermsPage({ onBackHome }) {
         <div>
           <h3 className="text-lg font-bold text-white mb-2">1. Nature of the Service</h3>
           <p>
-            SR Investment provides an online platform for investing in gold and silver (XAUUSD / XAGUSD) market programmes. Deposits are made in USDT (TRC-20) with a minimum of $200. Approved deposits are locked for 30 working days, and daily profit is credited on working days only — weekends (Friday and Saturday) and public holidays are excluded.
+            SR Investment provides an online platform for investing in gold and silver (XAUUSD / XAGUSD) market programmes. Deposits are made in USDT (TRC-20) with a minimum of ${minDeposit}. Approved deposits are locked for 30 working days, and daily profit is credited on working days only — weekends (Friday and Saturday) and public holidays are excluded.
           </p>
         </div>
 
