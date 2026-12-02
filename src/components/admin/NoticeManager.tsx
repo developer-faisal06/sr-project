@@ -1,11 +1,50 @@
 import React, { useState, useEffect } from 'react';
-import { Megaphone, Eye, CheckCircle } from 'lucide-react';
+import { Megaphone, Eye, CheckCircle, Wrench, Clock } from 'lucide-react';
+import { notifyError, notifySuccess } from '../../lib/notify';
 
 export default function NoticeManager({ settings, onSaveSettings }) {
   const [text, setText] = useState(settings?.notice_text || 'Demo mode only. No real deposits, investments, profit payments or withdrawals are processed.');
   const [badge, setBadge] = useState(settings?.notice_badge || 'DEMO MODE ONLY');
   const [theme, setTheme] = useState(settings?.notice_theme || 'gold');
   const [saved, setSaved] = useState(false);
+
+  // Maintenance Mode (moved here from System Configuration). When ON,
+  // the website and login keep working, but the user dashboard shows a
+  // non-dismissible popup with this message and the scheduled window.
+  const [mEnabled, setMEnabled] = useState(settings?.maintenance_mode ?? false);
+  const [mMessage, setMMessage] = useState(settings?.maintenance_message || '');
+  const [mHours, setMHours] = useState(settings?.maintenance_duration_hours ?? 24);
+  const [mSaving, setMSaving] = useState(false);
+
+  useEffect(() => {
+    if (settings) {
+      setMEnabled(settings?.maintenance_mode ?? false);
+      if (settings?.maintenance_message !== undefined) setMMessage(settings.maintenance_message || '');
+      if (settings?.maintenance_duration_hours != null) setMHours(settings.maintenance_duration_hours);
+    }
+  }, [settings]);
+
+  const handleSaveMaintenance = async (e) => {
+    e.preventDefault();
+    const hours = Math.max(1, Number(mHours) || 24);
+    setMSaving(true);
+    try {
+      await onSaveSettings({
+        maintenance_mode: mEnabled,
+        maintenance_message: mMessage.trim(),
+        maintenance_duration_hours: hours,
+        maintenance_ends_at: mEnabled ? new Date(Date.now() + hours * 3600000).toISOString() : null
+      });
+      notifySuccess(
+        mEnabled ? 'Maintenance Mode ON' : 'Maintenance Mode OFF',
+        mEnabled
+          ? `Users will see the maintenance popup on their dashboard for the next ${hours} hour(s).`
+          : 'The dashboard popup is removed — users have full access again.'
+      );
+    } catch (err) {
+      notifyError('Maintenance Save Failed', err?.message || 'Could not save maintenance settings.');
+    } finally { setMSaving(false); }
+  };
 
   useEffect(() => {
     if (settings) {
@@ -30,6 +69,7 @@ export default function NoticeManager({ settings, onSaveSettings }) {
   };
 
   return (
+    <>
     <div className="bg-[#071738] border border-[#173b7d] rounded-2xl p-5 shadow-xl space-y-4 text-xs">
       <div className="flex flex-wrap justify-between items-center gap-2 pb-2 border-b border-[#173b7d]">
         <div className="flex items-center space-x-2">
@@ -82,5 +122,60 @@ export default function NoticeManager({ settings, onSaveSettings }) {
         </button>
       </form>
     </div>
+
+    <div className="bg-[#071738] border border-rose-500/40 rounded-2xl p-5 shadow-xl space-y-4 text-xs mt-4">
+      <div className="flex flex-wrap justify-between items-center gap-2 pb-2 border-b border-[#173b7d]">
+        <div className="flex items-center space-x-2">
+          <Wrench className="w-4 h-4 text-rose-400" />
+          <h3 className="font-black text-white text-sm">Maintenance Mode (Dashboard Popup)</h3>
+        </div>
+        <span className={`px-2.5 py-0.5 rounded-full font-black ${mEnabled ? 'bg-rose-500/20 text-rose-300' : 'bg-slate-700/60 text-slate-300'}`}>
+          {mEnabled ? '● ON' : '○ OFF'}
+        </span>
+      </div>
+
+      <p className="text-slate-400 leading-relaxed">
+        When ON: the website, homepage and login keep working normally — but as soon as a user opens their
+        <b className="text-slate-200"> dashboard</b>, a popup appears that <b className="text-slate-200">cannot be closed</b>.
+        It shows your message, today's date and the maintenance end time. Turn it OFF here to give users their dashboard back.
+      </p>
+
+      <form onSubmit={handleSaveMaintenance} className="space-y-3">
+        <label className="flex items-start gap-2.5 rounded-xl bg-[#030a1a] border border-[#173b7d] p-3 cursor-pointer">
+          <input type="checkbox" checked={mEnabled} onChange={(e) => setMEnabled(e.target.checked)} className="rounded accent-rose-500 w-4 h-4 shrink-0 mt-0.5" />
+          <span className="text-slate-200 font-bold">Enable maintenance mode (dashboard popup for all users)</span>
+        </label>
+
+        <div>
+          <label className="font-bold text-slate-300 block mb-1">Popup Message (users will read this)</label>
+          <textarea
+            value={(mMessage ?? '')}
+            onChange={(e) => setMMessage(e.target.value)}
+            rows={3}
+            placeholder="e.g. Our dashboard is under scheduled maintenance. Deposits, profits and balances are safe — please check back soon."
+            className="w-full p-2.5 rounded-lg bg-[#030a1a] border border-[#173b7d] text-white text-base sm:text-xs leading-relaxed"
+          />
+        </div>
+
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 items-end">
+          <div>
+            <label className="font-bold text-slate-300 block mb-1 flex items-center gap-1"><Clock className="w-3.5 h-3.5" /> Duration (hours)</label>
+            <input type="number" min="1" max="720" value={(mHours ?? '')} onChange={(e) => setMHours(e.target.value)} className="w-full p-2 rounded bg-[#030a1a] border border-[#173b7d] text-white text-base sm:text-xs" />
+            <p className="text-[10px] text-slate-500 mt-1">Counted from the moment you save. The popup shows the end date &amp; time and the remaining time.</p>
+          </div>
+          {settings?.maintenance_mode && settings?.maintenance_ends_at && (
+            <p className="text-[11px] text-rose-300 font-bold">
+              Currently ON — scheduled to end {new Date(settings.maintenance_ends_at).toLocaleString('en-GB', { timeZone: 'Asia/Dhaka', day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' })} (Dhaka).
+              Saving again restarts the window.
+            </p>
+          )}
+        </div>
+
+        <button type="submit" disabled={mSaving} className="px-5 py-2.5 rounded-xl bg-rose-500 text-white font-black uppercase shadow-lg cursor-pointer hover:bg-rose-400 transition disabled:opacity-50">
+          {mSaving ? 'Saving…' : 'Save Maintenance Mode'}
+        </button>
+      </form>
+    </div>
+    </>
   );
 }

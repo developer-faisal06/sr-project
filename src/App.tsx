@@ -941,7 +941,7 @@ export default function App({ initialSettings }: any = {}) {
       <InAppPromptHost />
       <MainNavigation activePage={activePage} isLoggedIn={isLoggedIn} userRole={userRole} user={authUser || userData} onNavigate={nav} onOpenAuth={(m) => setAuthModal({ isOpen: true, mode: m })} onLogout={onLogout} logoUrl={settingsReady ? (settings?.site_logo_url || '') : null} />
       {showTopNotice && settingsReady && (
-        <div className={isUserDashboard ? 'lg:pl-72' : undefined}>
+        <div className={isUserDashboard ? 'lg:pl-[var(--sr-sb-offset,18rem)] transition-[padding] duration-300' : undefined}>
           <TopNoticeBar settings={settings} />
         </div>
       )}
@@ -1086,7 +1086,7 @@ export default function App({ initialSettings }: any = {}) {
         )}
       </main>
 
-      <div className={(isUserDashboard || isAdminDashboard) ? 'lg:pl-72' : undefined}>
+      <div className={(isUserDashboard || isAdminDashboard) ? 'lg:pl-[var(--sr-sb-offset,18rem)] transition-[padding] duration-300' : undefined}>
         <Footer onNavigate={nav} logoUrl={settingsReady ? (settings?.site_logo_url || '') : null} />
       </div>
       <AiChatWidget enabled={settings.ai_chatbot_enabled !== false} user={authUser} settings={settings} />

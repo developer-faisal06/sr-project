@@ -3,7 +3,7 @@ import {
   Menu, X, Home, Info, LineChart, Layers, ShieldCheck, LayoutDashboard, TrendingUp,
   Users, Bell, ArrowLeftRight, Download, Upload, RefreshCw, Headphones, Settings,
   LogOut, Clock, CreditCard, Wallet, Bot, MessagesSquare, Inbox, Sliders, LayoutPanelTop,
-  Megaphone, ChevronRight, Shield
+  Megaphone, ChevronRight, Shield, PanelLeftClose, PanelLeftOpen
 } from 'lucide-react';
 
 const getNavPublicItems = (isLoggedIn, userRole) => {
@@ -27,9 +27,9 @@ const getNavPublicItems = (isLoggedIn, userRole) => {
 };
 const userItems = [
   ['dashboard', 'Dashboard', LayoutDashboard], ['investments', 'My Investments', TrendingUp], ['referral', 'Referral', Users],
-  ['kyc', 'KYC Verification', ShieldCheck], ['notifications', 'Notifications', Bell], ['transactions', 'Recent Transactions', ArrowLeftRight],
+  ['kyc', 'KYC Verification', ShieldCheck], ['notifications', 'Notifications', Bell], ['transactions', 'Transactions', ArrowLeftRight],
   ['deposit', 'Deposit', Download], ['withdraw', 'Withdrawal', Upload], ['reinvestment', 'Reinvestment', RefreshCw],
-  ['support', 'Support / Help Center', Headphones], ['settings', 'Settings', Settings]
+  ['support', 'Support / Help', Headphones], ['settings', 'Settings', Settings]
 ];
 const adminSections = [
   {
@@ -39,31 +39,31 @@ const adminSections = [
       ['dashboard', 'Admin Panel', Shield],
       ['withdrawals', 'Withdrawals Queue', Clock],
       ['notice', 'Notice Bar', Megaphone],
-      ['locks', 'Lock & Release Management', Shield],
-      ['deposits', 'Deposit Review Queue', CreditCard],
+      ['locks', 'Lock & Release', Shield],
+      ['deposits', 'Deposit Review', CreditCard],
       ['profit-logs', 'Daily Profit Logs', TrendingUp]
     ]
   },
   {
     title: 'MANAGEMENT',
     items: [
-      ['plans', 'Plan Management', Layers],
-      ['users', 'User Management', Users],
+      ['plans', 'Plans', Layers],
+      ['users', 'Users', Users],
       ['kyc-review', 'KYC Review', ShieldCheck],
       ['referral', 'Referral Network', Users],
-      ['payments', 'Payment & QR Gateway', Wallet],
-      ['config', 'System Configuration', Settings]
+      ['payments', 'Payments & QR', Wallet],
+      ['config', 'System Config', Settings]
     ]
   },
   {
     title: 'SUPPORT',
     items: [
-      ['ai-support', 'Live Support Control', Bot],
+      ['ai-support', 'Support Control', Bot],
       ['support-messages', 'Support Messages', MessagesSquare],
       ['support-tickets', 'Support Tickets', MessagesSquare],
-      ['support-customization', 'Support Customization', Sliders],
-      ['support-builder', 'Support Center Builder', LayoutPanelTop],
-      ['support-faq', 'Support FAQ Content', MessagesSquare],
+      ['support-customization', 'Support Design', Sliders],
+      ['support-builder', 'Support Builder', LayoutPanelTop],
+      ['support-faq', 'Support FAQ', MessagesSquare],
       ['inbox', 'Inbox', Inbox]
     ]
   }
@@ -81,6 +81,16 @@ const ADMIN_TAB_IDS = new Set(
 
 export default function MainNavigation({ activePage, isLoggedIn, userRole, user, onNavigate, onOpenAuth, onLogout, logoUrl }) {
   const [open, setOpen] = useState(false);
+  // Desktop sidebar collapse (dashboard views only). The content areas
+  // pad themselves with lg:pl-[var(--sr-sb-offset)] — collapsing sets
+  // the variable to 0 so the content smoothly takes the full width.
+  const [collapsed, setCollapsed] = useState(() => {
+    try { return localStorage.getItem('sr_sidebar_collapsed') === '1'; } catch { return false; }
+  });
+  useEffect(() => {
+    try { localStorage.setItem('sr_sidebar_collapsed', collapsed ? '1' : '0'); } catch {}
+    document.documentElement.style.setProperty('--sr-sb-offset', collapsed ? '0rem' : '18rem');
+  }, [collapsed]);
   const [activeSubtab, setActiveSubtab] = useState(() => {
     try {
       return localStorage.getItem(userRole === 'admin' ? 'sr_admin_active_tab' : 'sr_user_active_tab') || (userRole === 'admin' ? 'withdrawals' : 'dashboard');
@@ -171,7 +181,7 @@ export default function MainNavigation({ activePage, isLoggedIn, userRole, user,
         key={String(id)}
         type="button"
         onClick={() => navigate(id)}
-        className={`sr-menu-item btn-neu-clay flex w-full min-w-0 items-center justify-between gap-3 rounded-xl px-4 py-3 text-left text-xs font-bold transition-all duration-200 ${
+        className={`sr-menu-item btn-neu-clay flex w-full min-w-0 items-center justify-between gap-3 rounded-xl px-3.5 py-2.5 text-left text-[11px] font-bold transition-all duration-200 ${
           isActive
             ? 'btn-neu-clay-active'
             : 'text-slate-300 bg-slate-900/60 hover:bg-slate-800/80 hover:text-cyan-300 border border-slate-800 hover:border-cyan-500/40'
@@ -199,7 +209,10 @@ export default function MainNavigation({ activePage, isLoggedIn, userRole, user,
         <button type="button" onClick={() => navigate(isAdminView ? 'dashboard' : 'home')} className="flex min-w-0 items-center gap-2.5 text-left group">
           {brandMark('h-10 w-auto max-w-[140px]')}
         </button>
-        <button type="button" aria-label="Close navigation" onClick={() => setOpen(false)} className="sr-touch-target btn-neu-clay flex items-center justify-center rounded-xl bg-slate-800/80 border border-cyan-500/30 text-slate-300 hover:text-white lg:hidden"><X className="h-5 w-5" /></button>
+        <div className="flex items-center gap-2 shrink-0">
+          <button type="button" aria-label="Collapse sidebar" title="Collapse sidebar" onClick={() => setCollapsed(true)} className="btn-neu-clay hidden lg:flex h-9 w-9 items-center justify-center rounded-xl bg-slate-800/80 border border-cyan-500/30 text-slate-300 hover:text-white cursor-pointer"><PanelLeftClose className="h-[18px] w-[18px]" /></button>
+          <button type="button" aria-label="Close navigation" onClick={() => setOpen(false)} className="sr-touch-target btn-neu-clay flex items-center justify-center rounded-xl bg-slate-800/80 border border-cyan-500/30 text-slate-300 hover:text-white lg:hidden"><X className="h-5 w-5" /></button>
+        </div>
       </div>
       <nav className="min-h-0 flex-1 space-y-3 overflow-y-auto overscroll-contain pr-1">
         {sections ? sections.map((sec, idx) => (
@@ -217,7 +230,12 @@ export default function MainNavigation({ activePage, isLoggedIn, userRole, user,
   );
 
   return <>
-        {desktopSidebar ? <aside className="sr-main-nav-desktop clay-sidebar fixed inset-y-0 left-0 z-50 hidden w-64 lg:block overflow-hidden">{panel}</aside> : <header className={`sr-main-nav-public sticky top-0 z-50 border-b border-cyan-500/20 bg-slate-950/90 backdrop-blur-md transition-transform duration-300 ease-in-out ${showNav ? 'translate-y-0' : '-translate-y-full'}`}><div className="mx-auto flex min-h-16 max-w-[1440px] items-center justify-between gap-4 px-4 sm:px-6 lg:px-8"><button type="button" onClick={() => navigate('home')} className="shrink-0 min-w-0 flex items-center" aria-label="SR Investment — home">{brandMark('h-10 w-auto max-w-[140px]')}</button><nav className="hidden items-center gap-2 lg:flex">{menu.map(({ id, label, Icon }) => <button key={String(id)} type="button" onClick={() => navigate(id)} className={`btn-neu-clay flex items-center gap-2 rounded-xl px-3.5 py-2 text-xs font-bold transition-all duration-200 ${activeId === id ? 'btn-neu-clay-active' : 'text-slate-300 hover:bg-slate-800/80 hover:text-cyan-300'}`}>{Icon && <Icon className={`h-3.5 w-3.5 ${activeId === id ? 'text-white' : 'text-cyan-400'}`} />}{String(label)}</button>)}</nav><div className="hidden shrink-0 lg:block">{isLoggedIn ? <button type="button" onClick={onLogout} className="btn-neu-clay rounded-xl border border-rose-500/40 bg-rose-500/15 px-3.5 py-2 text-xs font-bold text-rose-300 hover:bg-rose-500/25">Logout</button> : <button type="button" onClick={() => onOpenAuth('login')} className="btn-neu-clay rounded-xl bg-gradient-to-r from-cyan-500 to-blue-600 px-4 py-2 text-xs font-black text-white shadow-md shadow-cyan-500/25">Login</button>}</div><button type="button" aria-label={open ? "Close main navigation" : "Open main navigation"} aria-expanded={open} onClick={() => setOpen(!open)} className="sr-touch-target flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-cyan-400/50 bg-slate-900/95 text-cyan-400 shadow-lg backdrop-blur transition-all active:scale-95 lg:hidden cursor-pointer">{open ? <X className="h-6 w-6 stroke-[2.5]" /> : <Menu className="h-6 w-6 stroke-[2.5]" />}</button></div></header>}
+        {desktopSidebar ? <aside className={`sr-main-nav-desktop clay-sidebar fixed inset-y-0 left-0 z-50 hidden w-64 lg:block overflow-hidden transition-transform duration-300 ${collapsed ? 'lg:-translate-x-full' : 'lg:translate-x-0'}`}>{panel}</aside> : <header className={`sr-main-nav-public sticky top-0 z-50 border-b border-cyan-500/20 bg-slate-950/90 backdrop-blur-md transition-transform duration-300 ease-in-out ${showNav ? 'translate-y-0' : '-translate-y-full'}`}><div className="mx-auto flex min-h-16 max-w-[1440px] items-center justify-between gap-4 px-4 sm:px-6 lg:px-8"><button type="button" onClick={() => navigate('home')} className="shrink-0 min-w-0 flex items-center" aria-label="SR Investment — home">{brandMark('h-10 w-auto max-w-[140px]')}</button><nav className="hidden items-center gap-2 lg:flex">{menu.map(({ id, label, Icon }) => <button key={String(id)} type="button" onClick={() => navigate(id)} className={`btn-neu-clay flex items-center gap-2 rounded-xl px-3.5 py-2 text-xs font-bold transition-all duration-200 ${activeId === id ? 'btn-neu-clay-active' : 'text-slate-300 hover:bg-slate-800/80 hover:text-cyan-300'}`}>{Icon && <Icon className={`h-3.5 w-3.5 ${activeId === id ? 'text-white' : 'text-cyan-400'}`} />}{String(label)}</button>)}</nav><div className="hidden shrink-0 lg:block">{isLoggedIn ? <button type="button" onClick={onLogout} className="btn-neu-clay rounded-xl border border-rose-500/40 bg-rose-500/15 px-3.5 py-2 text-xs font-bold text-rose-300 hover:bg-rose-500/25">Logout</button> : <button type="button" onClick={() => onOpenAuth('login')} className="btn-neu-clay rounded-xl bg-gradient-to-r from-cyan-500 to-blue-600 px-4 py-2 text-xs font-black text-white shadow-md shadow-cyan-500/25">Login</button>}</div><button type="button" aria-label={open ? "Close main navigation" : "Open main navigation"} aria-expanded={open} onClick={() => setOpen(!open)} className="sr-touch-target flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-cyan-400/50 bg-slate-900/95 text-cyan-400 shadow-lg backdrop-blur transition-all active:scale-95 lg:hidden cursor-pointer">{open ? <X className="h-6 w-6 stroke-[2.5]" /> : <Menu className="h-6 w-6 stroke-[2.5]" />}</button></div></header>}
+    {desktopSidebar && collapsed && (
+      <button type="button" aria-label="Open sidebar" title="Open sidebar" onClick={() => setCollapsed(false)} className="fixed left-0 top-1/2 z-50 hidden lg:flex -translate-y-1/2 items-center justify-center rounded-r-2xl border border-l-0 border-cyan-500/40 bg-slate-900/95 px-2 py-3.5 text-cyan-300 shadow-2xl backdrop-blur transition hover:bg-slate-800 hover:text-white cursor-pointer">
+        <PanelLeftOpen className="h-5 w-5" />
+      </button>
+    )}
     <button type="button" aria-label="Close main navigation" onClick={() => setOpen(false)} className={`sr-main-nav-backdrop fixed inset-0 z-[60] bg-slate-950/80 backdrop-blur-sm ${open ? 'is-open' : ''}`} />
     <aside className={`sr-main-nav-drawer clay-sidebar fixed inset-y-0 left-0 z-[65] w-[86vw] max-w-[330px] shadow-2xl overflow-hidden ${open ? 'is-open' : ''}`}>{panel}</aside>
   </>;

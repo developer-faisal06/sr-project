@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { Wrench, Home } from 'lucide-react';
 import { supabase } from '../../lib/supabaseClient';
 import { notifySuccess, notifyWarning } from '../../lib/notify';
 import Header from '../dashboard/Header';
@@ -295,6 +296,20 @@ export default function DashboardPage({
     return () => { cancelled = true; };
   }, [activeTab, user?.id]);
 
+  // Maintenance popup clock: re-render every 30s while the mode is on so
+  // the remaining-time line stays live.
+  const [nowTick, setNowTick] = useState(() => Date.now());
+  useEffect(() => {
+    if (!settings?.maintenance_mode) return;
+    const t = setInterval(() => setNowTick(Date.now()), 30000);
+    return () => clearInterval(t);
+  }, [settings?.maintenance_mode]);
+  const maintEndsAt = settings?.maintenance_ends_at ? new Date(settings.maintenance_ends_at) : null;
+  const maintRemainMs = maintEndsAt ? maintEndsAt.getTime() - nowTick : null;
+  const maintRemainText = maintRemainMs == null ? null
+    : maintRemainMs <= 0 ? 'The scheduled window has ended — access will be restored shortly.'
+    : `${Math.floor(maintRemainMs / 3600000)}h ${Math.round((maintRemainMs % 3600000) / 60000)}m remaining`;
+
   const cur = user.currency === 'BDT' ? '৳' : user.currency === 'EUR' ? '€' : '$';
   const fmt = (val) => `${cur}${Number(val || 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 
@@ -377,7 +392,7 @@ export default function DashboardPage({
   };
 
   return (
-    <div className="min-h-screen lg:pl-72 bg-[#030917] text-slate-100 flex font-sans antialiased selection:bg-amber-400 selection:text-slate-950">
+    <div className="min-h-screen lg:pl-[var(--sr-sb-offset,18rem)] transition-[padding] duration-300 bg-[#030917] text-slate-100 flex font-sans antialiased selection:bg-amber-400 selection:text-slate-950">
 
       <div className="flex-1 flex flex-col min-w-0 overflow-x-clip">
         <Header 
@@ -527,6 +542,42 @@ export default function DashboardPage({
           )}
         </main>
       </div>
+
+      {/* Maintenance Mode: while the admin keeps it ON (Notice Bar tab),
+          the dashboard is covered by a popup that cannot be closed.
+          The website, homepage and login are unaffected. */}
+      {settings?.maintenance_mode && (
+        <div className="fixed inset-0 z-[90] flex items-center justify-center bg-slate-950/85 backdrop-blur-sm p-4">
+          <div className="w-full max-w-md rounded-3xl border border-rose-500/40 bg-[#071738] p-6 sm:p-8 text-center shadow-2xl space-y-4">
+            <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-rose-500/15 border border-rose-500/40">
+              <Wrench className="h-8 w-8 text-rose-400" />
+            </div>
+            <div>
+              <h2 className="text-xl font-black text-white">Maintenance Mode</h2>
+              <p className="text-[11px] font-bold uppercase tracking-widest text-rose-300 mt-1">Dashboard temporarily unavailable</p>
+            </div>
+            <p className="text-sm leading-relaxed text-slate-300">
+              {settings?.maintenance_message || 'Our dashboard is under scheduled maintenance. Your deposits, profits and balances are completely safe — please check back soon.'}
+            </p>
+            <div className="rounded-2xl bg-[#030a1a] border border-[#173b7d] p-3.5 space-y-1.5 text-xs text-left">
+              <p className="flex justify-between gap-3"><span className="text-slate-400 font-bold">Today</span><span className="text-slate-100 font-bold text-right">{new Date(nowTick).toLocaleDateString('en-GB', { timeZone: 'Asia/Dhaka', weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}</span></p>
+              {maintEndsAt && (
+                <p className="flex justify-between gap-3"><span className="text-slate-400 font-bold">Maintenance ends</span><span className="text-slate-100 font-bold text-right">{maintEndsAt.toLocaleString('en-GB', { timeZone: 'Asia/Dhaka', day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' })}</span></p>
+              )}
+              {maintRemainText && (
+                <p className="flex justify-between gap-3"><span className="text-slate-400 font-bold">Remaining</span><span className="text-amber-300 font-bold text-right">{maintRemainText}</span></p>
+              )}
+              {!maintEndsAt && settings?.maintenance_duration_hours != null && (
+                <p className="flex justify-between gap-3"><span className="text-slate-400 font-bold">Duration</span><span className="text-slate-100 font-bold text-right">{settings.maintenance_duration_hours} hour(s)</span></p>
+              )}
+            </div>
+            <button type="button" onClick={onBackHome} className="w-full py-3 rounded-xl bg-gradient-to-r from-amber-400 to-yellow-400 text-slate-950 font-black text-sm shadow-xl hover:brightness-110 transition flex items-center justify-center gap-2 cursor-pointer">
+              <Home className="h-4 w-4" /> Go to Home
+            </button>
+            <p className="text-[10px] text-slate-500">Work is in progress on the dashboard. This notice stays until the admin turns maintenance mode off.</p>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

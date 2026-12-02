@@ -178,7 +178,6 @@ export default function SystemConfig({ settings = defaultSettings, onSaveSetting
     reinvestment_enabled: settings?.reinvestment_enabled ?? true,
     referral_enabled: settings?.referral_enabled ?? true,
     require_email_verification: settings?.require_email_verification ?? false,
-    maintenance_mode: settings?.maintenance_mode ?? false,
     lock_policy_enabled: settings?.lock_policy_enabled ?? true
   });
   const [saved, setSaved] = useState(false);

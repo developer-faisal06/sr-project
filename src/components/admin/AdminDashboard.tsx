@@ -191,7 +191,7 @@ export default function AdminDashboard({
   const initials = adminName.split(/\s+/).map((n: string) => n.replace(/[^A-Za-z]/g, '')).filter(Boolean).map((n: string) => n[0]).join('').slice(0, 2).toUpperCase() || 'FA';
 
   return (
-    <div className="min-h-[85vh] lg:pl-72 max-w-[1600px] mx-auto w-full overflow-x-hidden px-3 sm:px-6 lg:px-8 py-5 sm:py-7 pb-24 lg:pb-0 space-y-6">
+    <div className="min-h-[85vh] lg:pl-[var(--sr-sb-offset,18rem)] transition-[padding] duration-300 max-w-[1600px] mx-auto w-full overflow-x-hidden px-3 sm:px-6 lg:px-8 py-5 sm:py-7 pb-24 lg:pb-0 space-y-6">
       
       {/* Top Navbar with Home Icon, Breadcrumb, Notification Center, and User Dropdown */}
       <AdminTopNav 
