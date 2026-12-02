@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { adminClient, verifyOtpCode } from '../../../../lib/otpServer';
+import { sendPasswordChangedEmail } from '../../../../lib/smtpService';
 
 export const dynamic = 'force-dynamic';
 export const runtime = 'nodejs';
@@ -52,7 +53,7 @@ export async function POST(request: NextRequest) {
 
     const { data: profile, error: profileError } = await admin
       .from('profiles')
-      .select('id, auth_user_id, email')
+      .select('id, auth_user_id, email, name')
       .eq('email', cleanEmail)
       .maybeSingle();
     if (profileError) throw profileError;
@@ -86,6 +87,13 @@ export async function POST(request: NextRequest) {
       .from('profiles')
       .update({ auth_user_id: authUserId, email_verified: true, updated_at: new Date().toISOString() })
       .eq('id', profile.id);
+
+    // Confirmation email for the password change (trigger-gated in the
+    // mailer). A mail failure must never fail the reset itself — the
+    // mailer already wrote a delivery-log row either way.
+    try {
+      await sendPasswordChangedEmail(cleanEmail, (profile as any).name || '');
+    } catch {}
 
     return NextResponse.json({ success: true, message: 'Password updated successfully.' });
   } catch (error: any) {

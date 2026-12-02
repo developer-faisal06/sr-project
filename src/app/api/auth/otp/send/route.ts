@@ -44,7 +44,21 @@ export async function POST(request: NextRequest) {
       }
     }
 
-    const { code } = await issueOtp(admin, cleanTarget, channel, cleanPurpose);
+    // Forgot password: the email must belong to an existing account
+    // before any code is issued (owner's rule). Other purposes (e.g.
+    // registration) intentionally skip this — new emails are expected.
+    if (cleanPurpose === 'password_reset' && channel === 'email') {
+      const { data: existing } = await admin
+        .from('profiles')
+        .select('id')
+        .eq('email', cleanTarget.toLowerCase())
+        .maybeSingle();
+      if (!existing) {
+        return NextResponse.json({ success: false, error: 'No account found with this email address.' }, { status: 404 });
+      }
+    }
+
+    const { code, ttlMinutes } = await issueOtp(admin, cleanTarget, channel, cleanPurpose);
 
     if (channel === 'email') {
       await sendOtpEmail(cleanTarget.toLowerCase(), code, cleanPurpose);
@@ -60,7 +74,7 @@ export async function POST(request: NextRequest) {
       if (!provider || !config.enabled || !config.baseUrl || !config.apiKey) {
         return NextResponse.json({ success: false, error: 'SMS gateway is not configured by the administrator.' }, { status: 503 });
       }
-      const message = `SR Investment verification code: ${code}. Valid for 10 minutes.`;
+      const message = `SR Investment verification code: ${code}. Valid for ${ttlMinutes} minutes.`;
       const response = await fetch(config.baseUrl, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${config.apiKey}` },

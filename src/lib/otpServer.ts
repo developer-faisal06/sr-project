@@ -1,13 +1,33 @@
 // Server-side OTP engine (Fix 1.3). Codes are 4 digits, generated with a
 // cryptographic RNG, stored ONLY as SHA-256 hashes in public.otp_codes
-// (a table with RLS on and no client policies), expire in 10 minutes,
-// allow at most 5 attempts, and are single-use. The plaintext code is
-// returned ONLY to the server-side sender (email/SMS) — never to a client.
+// (a table with RLS on and no client policies), allow at most 5 attempts,
+// and are single-use. The plaintext code is returned ONLY to the
+// server-side sender (email/SMS) — never to a client.
+//
+// Expiry is an admin setting (system_settings.otp_expiry_minutes,
+// default 2 minutes, editable in System Config > Email Design & OTP
+// Timing). For password_reset there is deliberately NO resend throttle:
+// submitting the email again issues a fresh code with a fresh timer and
+// invalidates the old one, exactly as the owner specified. Other
+// purposes keep a 60-second anti-spam throttle.
 import { createHash, randomInt, timingSafeEqual } from 'crypto';
 
-export const OTP_TTL_MS = 10 * 60_000;
+export const OTP_DEFAULT_TTL_MINUTES = 2;
 export const OTP_RESEND_MS = 60_000;
 export const OTP_MAX_ATTEMPTS = 5;
+
+export async function getOtpTtlMinutes(admin: any): Promise<number> {
+  try {
+    const { data } = await admin
+      .from('system_settings')
+      .select('otp_expiry_minutes')
+      .eq('id', 'global_config')
+      .maybeSingle();
+    const n = Number(data?.otp_expiry_minutes);
+    if (Number.isFinite(n) && n >= 1 && n <= 30) return Math.floor(n);
+  } catch {}
+  return OTP_DEFAULT_TTL_MINUTES;
+}
 
 export function adminClient() {
   const { createClient } = require('@supabase/supabase-js');
@@ -26,21 +46,26 @@ export async function issueOtp(
   target: string,
   channel: 'email' | 'phone',
   purpose: string
-): Promise<{ code: string }> {
+): Promise<{ code: string; ttlMinutes: number }> {
   const cleanTarget = target.trim().toLowerCase();
-  // Resend throttle: one code per target+purpose per 60 seconds.
-  const { data: last } = await admin
-    .from('otp_codes')
-    .select('created_at')
-    .eq('target', cleanTarget)
-    .eq('purpose', purpose)
-    .order('created_at', { ascending: false })
-    .limit(1)
-    .maybeSingle();
-  if (last && Date.now() - new Date(last.created_at).getTime() < OTP_RESEND_MS) {
-    const err: any = new Error('Please wait before requesting another code.');
-    err.status = 429;
-    throw err;
+  // Resend throttle: one code per target+purpose per 60 seconds —
+  // except password_reset, where a fresh submission must always issue
+  // a fresh code with a fresh timer (the account-exists check in the
+  // send route is the abuse gate there).
+  if (purpose !== 'password_reset') {
+    const { data: last } = await admin
+      .from('otp_codes')
+      .select('created_at')
+      .eq('target', cleanTarget)
+      .eq('purpose', purpose)
+      .order('created_at', { ascending: false })
+      .limit(1)
+      .maybeSingle();
+    if (last && Date.now() - new Date(last.created_at).getTime() < OTP_RESEND_MS) {
+      const err: any = new Error('Please wait before requesting another code.');
+      err.status = 429;
+      throw err;
+    }
   }
   // A new code invalidates every previous unconsumed code for this purpose.
   await admin
@@ -50,13 +75,14 @@ export async function issueOtp(
     .eq('purpose', purpose)
     .eq('consumed', false);
 
+  const ttlMinutes = await getOtpTtlMinutes(admin);
   const code = String(randomInt(0, 10000)).padStart(4, '0');
   const { error } = await admin.from('otp_codes').insert({
     target: cleanTarget,
     channel,
     purpose,
     code_hash: hashOtp(cleanTarget, purpose, code),
-    expires_at: new Date(Date.now() + OTP_TTL_MS).toISOString()
+    expires_at: new Date(Date.now() + ttlMinutes * 60_000).toISOString()
   });
   if (error) {
     // No plaintext fallback: the legacy profiles.email_otp / phone_otp
@@ -67,7 +93,7 @@ export async function issueOtp(
     // otp_codes table (migration not applied) surfaces as a send error.
     throw error;
   }
-  return { code };
+  return { code, ttlMinutes };
 }
 
 // Non-consuming check (used by the forgot-password screen before the

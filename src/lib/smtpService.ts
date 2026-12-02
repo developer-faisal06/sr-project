@@ -1,5 +1,6 @@
 import nodemailer from 'nodemailer';
 import { supabase } from './supabaseClient';
+import { buildEmailHtml } from './emailShell';
 
 // Server-only routes import this module, so SMTP settings and delivery logs
 // are read/written with the service-role client (bypasses RLS). Falls back to
@@ -54,7 +55,8 @@ export const defaultEmailTriggers: Record<string, boolean> = {
   withdrawal_rejected: true,
   referral_commission: true,
   kyc_approved: true,
-  kyc_rejected: true
+  kyc_rejected: true,
+  password_changed: true
 };
 
 export const defaultEmailTemplates: Record<string, { subject: string; heading: string; body: string }> = {
@@ -117,6 +119,11 @@ export const defaultEmailTemplates: Record<string, { subject: string; heading: s
     subject: '[SR Investment] Referral Commission Earned: {{currency}} {{amount}}',
     heading: 'Referral Commission Earned!',
     body: 'You earned a Level {{level}} referral commission of {{currency}} {{amount}} ({{percent}}% of your partner\'s approved deposit). The commission is locked and becomes withdrawable on {{unlock_date}}.'
+  },
+  password_changed: {
+    subject: '[SR Investment] Your Password Was Changed',
+    heading: 'Password Changed Successfully',
+    body: 'The password for your SR Investment account was just changed. If this was you, no further action is needed. If you did NOT make this change, please contact Live Support immediately to secure your account.'
   }
 };
 
@@ -166,12 +173,18 @@ export async function getEmailSettings() {
 
   // Branding for the email layout: the site logo uploaded in the admin
   // panel, stored in system_settings.site_logo_url (usually a base64
-  // data URI). Read server-side with the service-role client.
+  // data URI). Read server-side with the service-role client. The header
+  // tagline and footer text are admin-editable settings too.
   const branding = {
-    logoUrl: String(dbSettings?.site_logo_url || parsedFallback.site_logo_url || '').trim()
+    logoUrl: String(dbSettings?.site_logo_url || parsedFallback.site_logo_url || '').trim(),
+    headerText: String(dbSettings?.email_header_text || '').trim(),
+    footerText: String(dbSettings?.email_footer_text || '').trim()
   };
 
-  return { smtp, triggers, templates, branding };
+  const otpExpiryRaw = Number(dbSettings?.otp_expiry_minutes);
+  const otpExpiryMinutes = Number.isFinite(otpExpiryRaw) && otpExpiryRaw >= 1 && otpExpiryRaw <= 30 ? Math.floor(otpExpiryRaw) : 2;
+
+  return { smtp, triggers, templates, branding, otpExpiryMinutes };
 }
 
 export async function getSmtpConfig(): Promise<SmtpConfig> {
@@ -214,62 +227,18 @@ export function logoAttachment(logoUrl: string) {
   };
 }
 
-export function baseTemplate(contentHtml: string, branding?: { logoUrl?: string }) {
+export function baseTemplate(contentHtml: string, branding?: { logoUrl?: string; headerText?: string; footerText?: string }) {
   const logoUrl = String(branding?.logoUrl || '').trim();
+  // Data-URI logos are attached and referenced by cid (email clients
+  // refuse data URIs); hosted URLs are referenced directly. The shell
+  // itself is shared with the admin live preview (lib/emailShell).
   const logoSrc = logoUrl ? (logoUrl.startsWith('data:') ? `cid:${LOGO_CID}` : logoUrl) : '';
-  // Header carries ONLY the site logo from the database — no wordmark
-  // text and no tagline under it. The text wordmark is just a fallback
-  // for when no logo has been uploaded yet.
-  const headerInner = logoSrc
-    ? `<img src="${logoSrc}" alt="SR Investment" class="logo-img" />`
-    : `<div class="logo">SR <span>INVESTMENT</span></div>`;
-  return `
-<!DOCTYPE html>
-<html>
-<head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <style>
-    body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; background-color: #030a1a; color: #f8fafc; margin: 0; padding: 0; }
-    .container { max-width: 580px; margin: 24px auto; background: #071738; border: 1px solid #173b7d; border-radius: 20px; overflow: hidden; }
-    .header { background: linear-gradient(135deg, #091f4d, #0e3b91); padding: 28px 20px 24px; text-align: center; border-bottom: 2px solid #fbbf24; }
-    .logo-img { max-height: 76px; max-width: 260px; width: auto; height: auto; display: inline-block; }
-    .logo { font-size: 22px; font-weight: 900; color: #ffffff; letter-spacing: 1px; }
-    .logo span { color: #fbbf24; }
-    .content { padding: 30px 26px; color: #e2e8f0; font-size: 14px; line-height: 1.65; }
-    .content h2 { color: #ffffff; }
-    .otp-box { background: #030c1f; border: 2px dashed #fbbf24; border-radius: 16px; padding: 22px 18px; text-align: center; margin: 22px 0 10px; }
-    .otp-code { font-family: 'Courier New', monospace; font-size: 36px; font-weight: 900; color: #fbbf24; letter-spacing: 10px; margin: 0; -webkit-user-select: all; user-select: all; cursor: pointer; }
-    .copy-btn { display: inline-block; margin-top: 14px; background: #fbbf24; color: #231a00; font-size: 11px; font-weight: 800; letter-spacing: 1.5px; padding: 8px 16px; border-radius: 999px; text-transform: uppercase; }
-    .copy-hint { font-size: 12px; color: #94a3b8; text-align: center; margin: 6px 0 0; }
-    .info-card { background: #030c1f; border: 1px solid #1a3c75; border-radius: 12px; padding: 14px; margin: 16px 0; }
-    .info-row { display: flex; justify-content: space-between; padding: 6px 0; border-bottom: 1px solid #0f2b5a; font-size: 13px; }
-    .info-row:last-child { border-bottom: none; }
-    .badge-approved { background: rgba(16, 185, 129, 0.2); color: #34d399; padding: 3px 8px; border-radius: 6px; font-weight: 800; font-size: 11px; }
-    .badge-rejected { background: rgba(244, 63, 94, 0.2); color: #fb7185; padding: 3px 8px; border-radius: 6px; font-weight: 800; font-size: 11px; }
-    .footer { background: #040e24; padding: 22px 18px; text-align: center; font-size: 11px; color: #64748b; border-top: 1px solid #122c5e; line-height: 1.7; }
-    .footer-thanks { color: #cbd5e1; font-size: 12px; margin: 0 0 4px; }
-    .footer-thanks strong { color: #fbbf24; }
-    .footer p { margin: 2px 0; }
-  </style>
-</head>
-<body>
-  <div class="container">
-    <div class="header">
-      ${headerInner}
-    </div>
-    <div class="content">
-      ${contentHtml}
-    </div>
-    <div class="footer">
-      <p class="footer-thanks">Thank you for being with <strong>SR Investment</strong> — your trust means everything to us.</p>
-      <p>Need any help? Just reply to this email, or reach us anytime from Live Support inside your dashboard.</p>
-      <p>&copy; ${new Date().getFullYear()} SR Investment Limited. All rights reserved.</p>
-    </div>
-  </div>
-</body>
-</html>
-  `;
+  return buildEmailHtml({
+    logoSrc,
+    headerText: branding?.headerText || '',
+    footerText: branding?.footerText || '',
+    contentHtml
+  });
 }
 
 export async function sendEmail({ to, subject, html, eventType = 'email' }: { to: string; subject: string; html: string; eventType?: string; }) {
@@ -317,13 +286,13 @@ export async function sendEmail({ to, subject, html, eventType = 'email' }: { to
 
 // 1. Email OTP
 export async function sendOtpEmail(to: string, otp: string, purpose = 'Verification') {
-  const { triggers, templates } = await getEmailSettings();
+  const { triggers, templates, otpExpiryMinutes } = await getEmailSettings();
   if (triggers.otp === false) {
     return { success: true, skipped: true, message: 'OTP email trigger disabled by admin' };
   }
 
   const tpl = templates.otp || defaultEmailTemplates.otp;
-  const vars = { otp, purpose, email: to, expiry_minutes: 10 };
+  const vars = { otp, purpose, email: to, expiry_minutes: otpExpiryMinutes };
   const subject = renderTemplate(tpl.subject, vars);
   const heading = renderTemplate(tpl.heading, vars);
   const bodyText = renderTemplate(tpl.body, vars);
@@ -338,10 +307,35 @@ export async function sendOtpEmail(to: string, otp: string, purpose = 'Verificat
       <p class="copy-hint">Tap or click the code once — it selects itself — then choose <strong>Copy</strong> and paste it on the verification screen.</p>
     </div>
     <p style="font-size: 12px; color: #94a3b8;">
-      ⏳ This security code is valid for <strong>10 minutes</strong>. If you did not request this code, please contact support immediately.
+      ⏳ This security code is valid for <strong>${otpExpiryMinutes} minutes</strong>. If you did not request this code, please contact support immediately.
     </p>
   `;
   return sendEmail({ to, subject, html });
+}
+
+// Password-changed confirmation (sent by the reset route after a
+// successful password update; trigger-gated like every other event).
+export async function sendPasswordChangedEmail(to: string, name = '') {
+  const { triggers, templates } = await getEmailSettings();
+  if (triggers.password_changed === false) {
+    return { success: true, skipped: true, message: 'Password changed email trigger disabled by admin' };
+  }
+  const tpl = templates.password_changed || defaultEmailTemplates.password_changed;
+  const when = new Date().toLocaleString('en-GB', { timeZone: 'Asia/Dhaka', day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' });
+  const vars = { name: name || 'Investor', email: to, date: when };
+  const subject = renderTemplate(tpl.subject, vars);
+  const heading = renderTemplate(tpl.heading, vars);
+  const bodyText = renderTemplate(tpl.body, vars);
+  const html = `
+    <h2 style="color: #ffffff; margin-top: 0;">${heading}</h2>
+    <p>Hello ${vars.name},</p>
+    <p>${bodyText}</p>
+    <div class="info-card">
+      <div class="info-row"><span style="color:#94a3b8;">Account</span><span>${to}</span></div>
+      <div class="info-row"><span style="color:#94a3b8;">Changed at</span><span>${when} (Dhaka)</span></div>
+    </div>
+  `;
+  return sendEmail({ to, subject, html, eventType: 'password_changed' });
 }
 
 // 2. Deposit Approved

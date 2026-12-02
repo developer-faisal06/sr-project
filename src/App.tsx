@@ -1096,6 +1096,7 @@ export default function App({ initialSettings }: any = {}) {
       <AuthModal
         isOpen={authModal.isOpen}
         mode={authModal.mode}
+        otpExpiryMinutes={settings?.otp_expiry_minutes ?? 2}
         logoUrl={settingsReady ? (settings?.site_logo_url || '') : null}
         recoveryMode={recoveryMode}
         onClose={() => { setRecoveryMode(false); setAuthModal({ isOpen: false, mode: 'login' }); }}

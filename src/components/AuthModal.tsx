@@ -12,7 +12,7 @@ import { sendEmailVerificationOtp, verifyEmailOtp, verifyPasswordResetOtp, sendP
 // still sitting in a user's browser.
 const DEMO_CREDENTIAL_KEY = 'sr_demo_password_reset_v1';
 
-export default function AuthModal({ isOpen, mode, recoveryMode = false, onClose, onAuthSuccess, logoUrl }) {
+export default function AuthModal({ isOpen, mode, recoveryMode = false, onClose, onAuthSuccess, logoUrl, otpExpiryMinutes = 2 }) {
   const [isLogin, setIsLogin] = useState(mode === 'login');
   const [view, setView] = useState(recoveryMode ? 'new-password' : 'auth');
   const [name, setName] = useState('');
@@ -82,6 +82,9 @@ export default function AuthModal({ isOpen, mode, recoveryMode = false, onClose,
       await sendEmailVerificationOtp(cleanEmail, 'Password Reset');
       setView('otp');
       setOtp('');
+      // The code lives for otpExpiryMinutes (admin setting, default 2):
+      // the resend countdown matches the code's real lifetime.
+      setResendTimer(Math.max(1, Number(otpExpiryMinutes) || 2) * 60);
       await notifySuccess('Code Sent', 'A 4-digit verification code has been sent to your email.');
     } catch (err: any) {
       await notifyError('Request Failed', err?.message || 'Could not process password reset request.');
@@ -402,7 +405,7 @@ export default function AuthModal({ isOpen, mode, recoveryMode = false, onClose,
                   } : handleForgotPasswordRequest}
                   className="text-amber-400 hover:text-amber-300 disabled:text-slate-500 font-bold transition"
                 >
-                  {resendTimer > 0 ? `Resend OTP in ${resendTimer}s` : 'Resend OTP'}
+                  {resendTimer > 0 ? `Resend OTP in ${resendTimer >= 60 ? `${Math.floor(resendTimer / 60)}:${String(resendTimer % 60).padStart(2, '0')}` : `${resendTimer}s`}` : 'Resend OTP'}
                 </button>
                 <button
                   type="button"

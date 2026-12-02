@@ -2,6 +2,7 @@
 import React, { useState, useEffect } from 'react';
 import { Settings, Save, CheckCircle } from 'lucide-react';
 import { defaultSettings, sendEmailVerificationOtp, dispatchApprovalEmail } from '../../services/api';
+import { buildEmailHtml, DEFAULT_EMAIL_FOOTER_TEXT } from '../../lib/emailShell';
 import { notifySuccess, notifyWarning, notifyError } from '../../lib/notify';
 import { inAppPrompt } from '../InAppPrompt';
 
@@ -88,9 +89,14 @@ export default function SystemConfig({ settings = defaultSettings, onSaveSetting
     senderId: settings?.sms_sender_id || 'SRGlobal'
   });
 
+  const [otpExpiry, setOtpExpiry] = useState(settings?.otp_expiry_minutes ?? 2);
+  const [emailHeaderText, setEmailHeaderText] = useState(settings?.email_header_text || '');
+  const [emailFooterText, setEmailFooterText] = useState(settings?.email_footer_text || '');
+
   const [emailTriggers, setEmailTriggers] = useState(() => ({
     otp: true,
     welcome: true,
+    password_changed: true,
     deposit_requested: true,
     deposit_approved: true,
     deposit_rejected: true,
@@ -165,6 +171,11 @@ export default function SystemConfig({ settings = defaultSettings, onSaveSetting
       heading: 'KYC Resubmission Required',
       body: 'Your KYC submission requires revision. Note from review team: {{reason}}'
     },
+    password_changed: {
+      subject: '[SR Investment] Your Password Was Changed',
+      heading: 'Password Changed Successfully',
+      body: 'The password for your SR Investment account was just changed. If this was you, no further action is needed. If you did NOT make this change, please contact Live Support immediately to secure your account.'
+    },
     ...(settings?.email_templates || {})
   }));
 
@@ -189,6 +200,9 @@ export default function SystemConfig({ settings = defaultSettings, onSaveSetting
       setRates(settings?.exchange_rates || { USD: 1, BDT: 121.5, MYR: 4.7, EUR: 0.92 });
       if (settings?.smtp_config) setSmtp(settings?.smtp_config);
       if (settings?.sms_intl_config) setSmsIntl(settings?.sms_intl_config);
+      setOtpExpiry(settings?.otp_expiry_minutes ?? 2);
+      setEmailHeaderText(settings?.email_header_text || '');
+      setEmailFooterText(settings?.email_footer_text || '');
       if (settings?.email_triggers_config) setEmailTriggers((prev) => ({ ...prev, ...settings.email_triggers_config }));
       if (settings?.email_templates) setEmailTemplates((prev) => ({ ...prev, ...settings.email_templates }));
       setToggles((previous) => ({ ...previous, ...Object.fromEntries(Object.keys(previous).map((key) => [key, settings[key] ?? previous[key]])) }));
@@ -237,6 +251,38 @@ export default function SystemConfig({ settings = defaultSettings, onSaveSetting
     e.preventDefault();
     commitSection('All Platform Settings', {});
   };
+
+  // Everything the Email Templates & Triggers manager saves, in one
+  // bundle so any of its Save buttons persists all of it.
+  const emailBundle = () => ({
+    email_triggers_config: emailTriggers,
+    email_templates: emailTemplates,
+    otp_expiry_minutes: Math.max(1, Math.min(30, Number(otpExpiry) || 2)),
+    email_header_text: emailHeaderText,
+    email_footer_text: emailFooterText
+  });
+
+  // Live preview: renders the ACTIVE template through the very same
+  // shell the mailer sends (lib/emailShell), with sample values in the
+  // dynamic tags — logo, header tagline and footer included.
+  const sampleVars: Record<string, any> = {
+    name: 'Rahim Uddin', amount: '200', currency: '$', otp: '1234',
+    plan_name: 'Starter Plan', gateway: 'USDT (TRC-20)',
+    account: 'TJy5aWcBUHhBxG88qaqL1G4FXpMb2nYUCK', reference: 'TXID-9F42K',
+    reason: 'Document photo was unclear',
+    date: new Date().toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' }),
+    level: '1', percent: '15', total_profit: '25.50', unlock_date: '07 Jan 2027',
+    purpose: 'Password Reset',
+    expiry_minutes: Math.max(1, Math.min(30, Number(otpExpiry) || 2))
+  };
+  const renderSample = (s: string) => String(s || '').replace(/\{\{(\w+)\}\}/g, (_m, k) => String(sampleVars[k] ?? ''));
+  const previewSubject = renderSample(emailTemplates[activeTpl]?.subject || '');
+  const previewHeading = renderSample(emailTemplates[activeTpl]?.heading || '');
+  const previewBody = renderSample(emailTemplates[activeTpl]?.body || '');
+  const previewContent = activeTpl === 'otp'
+    ? `<h2 style="color:#ffffff;margin-top:0;">${previewHeading}</h2><p>Hello,</p><p>${previewBody}</p><div class="otp-box"><div class="otp-code">1234</div><div class="copy-btn">📋 Copy Code</div><p class="copy-hint">Tap or click the code once — it selects itself — then choose <strong>Copy</strong> and paste it on the verification screen.</p></div><p style="font-size:12px;color:#94a3b8;">⏳ This security code is valid for <strong>${sampleVars.expiry_minutes} minutes</strong>. If you did not request this code, please contact support immediately.</p>`
+    : `<h2 style="color:#ffffff;margin-top:0;">${previewHeading}</h2><p>Hello,</p><p>${previewBody}</p>`;
+  const previewHtml = buildEmailHtml({ logoSrc: siteLogoUrl, headerText: emailHeaderText, footerText: emailFooterText, contentHtml: previewContent });
 
   return (
     <div className='bg-[#071738] border border-[#173b7d] rounded-2xl p-5 shadow-xl space-y-5'>
@@ -409,11 +455,36 @@ export default function SystemConfig({ settings = defaultSettings, onSaveSetting
             </div>
             <button
               type='button'
-              onClick={() => commitSection('Email Templates & Triggers', { email_triggers_config: emailTriggers, email_templates: emailTemplates })}
+              onClick={() => commitSection('Email Templates & Triggers', emailBundle())}
               className='px-3 py-1.5 rounded-lg bg-amber-400 hover:bg-yellow-300 text-slate-950 font-black text-xs shadow-md transition cursor-pointer self-start sm:self-auto'
             >
               Save Templates &amp; Triggers
             </button>
+          </div>
+
+          {/* Email Design & OTP Timing (above the triggers) */}
+          <div className='bg-[#071738] border border-[#173b7d] rounded-xl p-3.5 space-y-3'>
+            <div className='flex flex-wrap items-center justify-between gap-2'>
+              <span className='text-[11px] font-bold text-slate-300 uppercase tracking-wide'>Email Design &amp; OTP Timing</span>
+              <button type='button' onClick={() => commitSection('Email Design & OTP Timing', emailBundle())} className='px-3 py-1.5 rounded-lg bg-cyan-600 hover:bg-cyan-500 text-white font-bold text-[10px] cursor-pointer whitespace-nowrap'>Save Design &amp; Timing</button>
+            </div>
+            <div className='grid grid-cols-1 md:grid-cols-3 gap-3'>
+              <div>
+                <label className='text-[10px] text-slate-300 font-bold block mb-1'>OTP Code Expiry (minutes)</label>
+                <input type='number' min='1' max='30' value={(otpExpiry ?? '')} onChange={(e) => setOtpExpiry(Number(e.target.value))} className='w-full p-2 rounded-lg bg-[#030c1f] text-white border border-[#173b7d] text-base sm:text-xs outline-none focus:border-amber-400' />
+                <p className='text-[10px] text-slate-500 mt-1'>Default 2. A code dies after this long; the user can then request a fresh one. Applies to every OTP email/SMS.</p>
+              </div>
+              <div>
+                <label className='text-[10px] text-slate-300 font-bold block mb-1'>Header Tagline (under the logo)</label>
+                <input type='text' value={emailHeaderText} onChange={(e) => setEmailHeaderText(e.target.value)} placeholder='e.g. Secure Gold & Silver Investment' className='w-full p-2 rounded-lg bg-[#030c1f] text-white border border-[#173b7d] text-base sm:text-xs outline-none focus:border-amber-400' />
+                <p className='text-[10px] text-slate-500 mt-1'>Leave empty to show only the logo in the header.</p>
+              </div>
+              <div>
+                <label className='text-[10px] text-slate-300 font-bold block mb-1'>Footer Text (one line per row)</label>
+                <textarea rows={3} value={emailFooterText} onChange={(e) => setEmailFooterText(e.target.value)} placeholder={DEFAULT_EMAIL_FOOTER_TEXT} className='w-full p-2 rounded-lg bg-[#030c1f] text-white border border-[#173b7d] text-base sm:text-xs outline-none focus:border-amber-400' />
+                <p className='text-[10px] text-slate-500 mt-1'>Leave empty to use the built-in footer. {'{{year}}'} becomes the current year.</p>
+              </div>
+            </div>
           </div>
 
           {/* Trigger Event Toggles */}
@@ -434,7 +505,8 @@ export default function SystemConfig({ settings = defaultSettings, onSaveSetting
                 { key: 'withdrawal_rejected', label: 'Withdrawal Declined Email', desc: 'Sent when payout is rejected' },
                 { key: 'referral_commission', label: 'Referral Commission Email', desc: 'Sent when a referral commission is earned' },
                 { key: 'kyc_approved', label: 'KYC Approved Email', desc: 'Sent when KYC is verified' },
-                { key: 'kyc_rejected', label: 'KYC Resubmission Email', desc: 'Sent when KYC is declined' }
+                { key: 'kyc_rejected', label: 'KYC Resubmission Email', desc: 'Sent when KYC is declined' },
+                { key: 'password_changed', label: 'Password Changed Email', desc: 'Sent after a successful password reset' }
               ].map(trig => {
                 const isEnabled = emailTriggers[trig.key] !== false;
                 return (
@@ -477,7 +549,8 @@ export default function SystemConfig({ settings = defaultSettings, onSaveSetting
                 { key: 'withdrawal_rejected', label: 'Withdrawal Declined' },
                 { key: 'referral_commission', label: 'Referral Commission' },
                 { key: 'kyc_approved', label: 'KYC Approved' },
-                { key: 'kyc_rejected', label: 'KYC Rejected' }
+                { key: 'kyc_rejected', label: 'KYC Rejected' },
+                { key: 'password_changed', label: 'Password Changed' }
               ].map(item => (
                 <button
                   key={item.key}
@@ -494,6 +567,7 @@ export default function SystemConfig({ settings = defaultSettings, onSaveSetting
               ))}
             </div>
 
+            <div className='grid gap-4 xl:grid-cols-2 items-start'>
             {/* Template Fields for Active Template */}
             <div className='bg-[#071738] border border-[#173b7d] rounded-xl p-3.5 space-y-3 text-xs'>
               <div className='flex flex-wrap items-center justify-between gap-2'>
@@ -578,6 +652,17 @@ export default function SystemConfig({ settings = defaultSettings, onSaveSetting
                   className='w-full p-2 rounded-lg bg-[#030c1f] text-white border border-[#173b7d] text-base sm:text-xs outline-none focus:border-amber-400'
                 />
               </div>
+            </div>
+
+            {/* Live Preview — the exact shell the mailer sends */}
+            <div className='bg-[#071738] border border-[#173b7d] rounded-xl overflow-hidden'>
+              <div className='px-3.5 py-2.5 border-b border-[#173b7d] space-y-1'>
+                <span className='text-[10px] font-bold text-slate-300 uppercase tracking-wide block'>Live Preview — exactly what the user receives</span>
+                <span className='text-[11px] text-slate-400 block truncate'><span className='text-slate-500 font-bold'>Subject:</span> <span className='text-amber-200 font-semibold'>{previewSubject || '(no subject)'}</span></span>
+              </div>
+              <iframe title='Email template live preview' srcDoc={previewHtml} className='w-full h-[540px] bg-[#030a1a]' sandbox='' />
+              <p className='px-3.5 py-2 text-[10px] text-slate-500 border-t border-[#173b7d]'>Sample values are shown in place of dynamic tags. The logo, header tagline and footer update live as you edit.</p>
+            </div>
             </div>
           </div>
         </div>
