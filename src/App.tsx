@@ -46,6 +46,15 @@ const loadStoredUsers = () => {
 const ga = () => { try { const r = localStorage.getItem(LS); return r ? JSON.parse(r) : null; } catch { return null; } };
 const sa = (d) => { try { d ? localStorage.setItem(LS, JSON.stringify(d)) : localStorage.removeItem(LS); } catch {} };
 
+// Login-session start marker: the admin-controlled session duration
+// (system_settings.session_duration_days) is measured from this timestamp.
+// The Supabase session itself is kept alive by auto-refresh + localStorage
+// persistence; this marker only enforces the admin's day limit.
+const SESSION_START_KEY = 'sr_session_started_at';
+const readSessionStart = () => { try { const r = localStorage.getItem(SESSION_START_KEY); return r ? JSON.parse(r) : null; } catch { return null; } };
+const markSessionStart = (email) => { try { localStorage.setItem(SESSION_START_KEY, JSON.stringify({ email: (email || '').toLowerCase(), at: Date.now() })); } catch {} };
+const clearSessionStart = () => { try { localStorage.removeItem(SESSION_START_KEY); } catch {} };
+
 const PAGE_KEY = 'sr_active_page';
 const getStoredPage = () => {
   try {
@@ -316,16 +325,53 @@ export default function App({ initialSettings }: any = {}) {
         if (mounted) setAuthUser(null);
       }
 
+      // Admin-controlled session duration: the login stays alive until this
+      // many days have passed since sign-in (or the browser data is cleared).
+      // First sight of this account's session starts its clock.
+      const sessionDays = Math.max(1, Number((loadCachedSettings() as any)?.session_duration_days ?? (initialSettings as any)?.session_duration_days ?? 30) || 30);
+      const marker = readSessionStart();
+      if (!marker || marker.email !== email) {
+        markSessionStart(email);
+      } else if (Date.now() - Number(marker.at || 0) > sessionDays * 86400000) {
+        clearSessionStart();
+        try { await supabase.auth.signOut({ scope: 'local' }); } catch {}
+        if (mounted) {
+          setAuthLoading(false);
+          setAuthUser(null);
+          setUserData((prev: any) => ({ ...prev, id: '', email: '' }));
+          setActivePage('home');
+          sa(null);
+          notifyWarning('Session Expired', `Your login session reached the ${sessionDays}-day limit. Please sign in again.`);
+        }
+        return;
+      }
+
       const { data: profile, error } = await supabase
         .from('profiles')
         .select('*')
         .eq('auth_user_id', sessionUser.id)
         .maybeSingle();
 
-      if (error || !profile) {
-        // Do not allow a cached/local profile to act as an authenticated user
-        // when the database profile cannot be verified for this Auth session.
-        console.warn(error ? 'Profile verification failed:' : 'No profile found for authenticated user.');
+      if (error) {
+        // A FAILED profile check (offline, timeout, network hiccup) must never
+        // destroy a valid session — treating it as "no profile" was the
+        // random-logout bug: token refreshes re-run this check, so one bad
+        // moment signed the user out for good. Keep the session alive, show
+        // the cached profile for this account, and let the next auth event
+        // re-verify against the database.
+        console.warn('Profile verification failed (session kept):', error);
+        if (mounted) {
+          setAuthLoading(false);
+          if (cached?.email && email && cached.email.toLowerCase() === email) {
+            setAuthUser(cached);
+            setUserData((prev: any) => ({ ...prev, ...cached }));
+          }
+        }
+        return;
+      }
+      if (!profile) {
+        // The query SUCCEEDED and there is no profile row: this Auth account
+        // no longer exists in the database, so the session cannot be used.
         await supabase.auth.signOut();
         if (mounted) {
           setAuthLoading(false);
@@ -417,6 +463,7 @@ export default function App({ initialSettings }: any = {}) {
       id: matched?.id || id
     };
     sa(d);
+    markSessionStart(email);
     setAuthUser(d);
     setUserData((prev: any) => ({ ...prev, ...d }));
     if (d.role === 'admin') {
@@ -449,6 +496,7 @@ export default function App({ initialSettings }: any = {}) {
   // final sweep removes any leftover sb-*-auth-token key as a guarantee.
   const performLogout = async () => {
     sa(null);
+    clearSessionStart();
     try { localStorage.removeItem(PAGE_KEY); } catch {}
     setAuthUser(null);
     try { await supabase.auth.signOut({ scope: 'local' }); } catch {}

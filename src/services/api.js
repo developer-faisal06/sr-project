@@ -24,6 +24,7 @@ export const defaultSettings = {
   global_notice_visible: true,
   global_notice_style: 'warning',
   min_deposit: 100,
+  session_duration_days: 30,
   lvl1_commission: 15,
   lvl2_commission: 10,
   lvl3_commission: 5,

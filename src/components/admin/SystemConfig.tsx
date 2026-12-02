@@ -66,6 +66,7 @@ export const GLOBAL_SMS_PROVIDERS = [
 export default function SystemConfig({ settings = defaultSettings, onSaveSettings }: any) {
   const [siteLogoUrl, setSiteLogoUrl] = useState(settings?.site_logo_url || '');
   const [minDeposit, setMinDeposit] = useState(settings?.min_deposit ?? 100);
+  const [sessionDays, setSessionDays] = useState(settings?.session_duration_days ?? 30);
   const [baseCurrency, setBaseCurrency] = useState(settings?.base_currency || 'USD');
   const [rates, setRates] = useState(settings?.exchange_rates || { USD: 1, BDT: 121.5, MYR: 4.7, EUR: 0.92 });
   
@@ -186,6 +187,7 @@ export default function SystemConfig({ settings = defaultSettings, onSaveSetting
     if (settings) {
       setSiteLogoUrl(settings?.site_logo_url || '');
       setMinDeposit(settings?.min_deposit ?? 100);
+      setSessionDays(settings?.session_duration_days ?? 30);
       setBaseCurrency(settings?.base_currency || 'USD');
       setRates(settings?.exchange_rates || { USD: 1, BDT: 121.5, MYR: 4.7, EUR: 0.92 });
       if (settings?.smtp_config) setSmtp(settings?.smtp_config);
@@ -199,6 +201,7 @@ export default function SystemConfig({ settings = defaultSettings, onSaveSetting
   const commitSection = (sectionName: string, payload: any) => {
     onSaveSettings({
       min_deposit: minDeposit,
+      session_duration_days: sessionDays,
       base_currency: baseCurrency,
       exchange_rates: rates,
       supported_currencies: Object.keys(rates),
@@ -267,10 +270,36 @@ export default function SystemConfig({ settings = defaultSettings, onSaveSetting
         </div>
         <div className='bg-[#030a1a] p-3 rounded-xl border border-[#173b7d] space-y-1'>
           <label className='font-bold text-slate-300 block'>Minimum Deposit ($)</label>
-          <input 
+          <input
             type='number' min='10' value={(minDeposit ?? '')} onChange={(e) => setMinDeposit(Number(e.target.value))}
             className='w-full p-2 rounded bg-[#071738] border border-[#173b7d] text-white text-base sm:text-xs'
           />
+        </div>
+
+        {/* Login Session Duration */}
+        <div className='bg-[#030a1a] p-4 rounded-xl border border-cyan-400/30 space-y-3'>
+          <div className='flex flex-wrap justify-between items-center gap-2'>
+            <span className='font-bold text-cyan-300 uppercase block'>Login Session Duration</span>
+            <button type='button' onClick={() => commitSection('Login Session', { session_duration_days: sessionDays })} className='px-3 py-1.5 rounded bg-cyan-600 hover:bg-cyan-500 text-white font-bold text-[10px] cursor-pointer whitespace-nowrap shrink-0'>Update Session Duration</button>
+          </div>
+          <p className='text-[11px] text-slate-400 leading-relaxed'>
+            How many days a user (or admin) stays logged in on the same browser after signing in. Until this limit is reached — or the browser's site data is cleared — the login is kept alive automatically, even if the browser or app is closed and reopened.
+          </p>
+          <div className='flex flex-wrap gap-1.5'>
+            {[1, 2, 7, 15, 30, 90, 180, 365].map((d) => (
+              <button key={d} type='button' onClick={() => setSessionDays(d)} className={`px-2.5 py-1.5 rounded-lg font-bold text-[11px] cursor-pointer border ${sessionDays === d ? 'bg-cyan-600 text-white border-cyan-400' : 'bg-[#071738] text-slate-300 border-[#173b7d] hover:border-cyan-500/50'}`}>
+                {d} {d === 1 ? 'day' : 'days'}
+              </button>
+            ))}
+          </div>
+          <div>
+            <label className='text-[10px] text-slate-400 block mb-1'>Custom duration (days, 1–365)</label>
+            <input
+              type='number' min='1' max='365' value={(sessionDays ?? '')}
+              onChange={(e) => setSessionDays(Math.max(1, Math.min(365, Number(e.target.value) || 1)))}
+              className='w-full p-2 rounded bg-[#071738] border border-[#173b7d] text-white text-base sm:text-xs'
+            />
+          </div>
         </div>
 
         {/* Currency Section 1: Primary Currency */}
