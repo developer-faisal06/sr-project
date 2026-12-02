@@ -375,7 +375,7 @@ export default function UserManagement({ users = [], onToggleRole, onToggleStatu
         <input value={(query ?? '')} onChange={(e) => setQuery(e.target.value)} placeholder="Search users or email..." className="w-full pl-10 pr-4 py-3 rounded-2xl bg-[#040d24] border border-[#1b3f8a] text-white text-base sm:text-xs outline-none focus:border-amber-400 shadow" />
       </div>
       <div className="sr-table-wrap sr-scroll-hint rounded-2xl border border-[#1b3f8a] bg-[#040d24]/60">
-        <table className="w-full text-left border-collapse">
+        <table className="w-full min-w-[820px] text-left border-collapse [&_th]:whitespace-nowrap">
           <thead>
             <tr className="bg-[#081d48] border-b border-[#1b3f8a] text-slate-300 uppercase tracking-wider text-[11px]">
               <th className="py-3.5 px-4 font-black">USER</th>
@@ -412,14 +412,14 @@ export default function UserManagement({ users = [], onToggleRole, onToggleStatu
                     {u.role}
                   </span>
                 </td>
-                <td className="py-3.5 px-4 font-extrabold text-slate-200">${u.invested || 0}</td>
-                <td className="py-3.5 px-4 font-extrabold text-emerald-400">${u.balance || 0}</td>
+                <td className="py-3.5 px-4 font-extrabold text-slate-200 whitespace-nowrap">${u.invested || 0}</td>
+                <td className="py-3.5 px-4 font-extrabold text-emerald-400 whitespace-nowrap">${u.balance || 0}</td>
                 <td className="py-3.5 px-4">
                   <span className={'inline-flex items-center space-x-1 px-2.5 py-1 rounded-lg text-[10px] font-bold ' + (u.status === 'Active' ? 'text-emerald-300 bg-emerald-500/15 border border-emerald-500/30' : 'text-rose-300 bg-rose-500/15 border border-rose-500/30')}>
                     <span>{u.status || 'Active'}</span>
                   </span>
                 </td>
-                <td className="py-3.5 px-4 text-right space-x-1.5">
+                <td className="py-3.5 px-4 text-right space-x-1.5 whitespace-nowrap">
                   <button 
                     type="button"
                     onClick={() => openDetails(u, false)}
@@ -435,13 +435,6 @@ export default function UserManagement({ users = [], onToggleRole, onToggleStatu
                     title="Edit Profile"
                   >
                     <Edit3 className="w-3.5 h-3.5 inline mr-1" /> Edit
-                  </button>
-                  <button 
-                    type="button"
-                    onClick={() => onToggleRole(u.id)}
-                    className="px-2.5 py-1 rounded-lg bg-[#07193d] border border-[#1b3f8a] hover:border-amber-400 text-amber-300 font-bold transition shadow"
-                  >
-                    {u.role === 'admin' ? 'Set as User' : 'Make Admin'}
                   </button>
                   <button 
                     type="button"
@@ -478,12 +471,12 @@ export default function UserManagement({ users = [], onToggleRole, onToggleStatu
                     </div>
                   )}
                 </div>
-                <div>
-                  <div className="flex items-center gap-2">
+                <div className="min-w-0">
+                  <div className="flex flex-wrap items-center gap-2">
                     <span className="text-amber-400 font-black uppercase tracking-wider text-[10px]">User Profile & Capital Ledger Inspector</span>
                     <span className="text-[10px] font-mono text-slate-300 bg-[#040d24] px-2 py-0.5 rounded border border-[#1b3f8a] break-all">{selectedUser.id}</span>
                   </div>
-                  <h3 className="text-xl font-black text-white">{selectedUser.name}</h3>
+                  <h3 className="text-xl font-black text-white truncate">{selectedUser.name}</h3>
                 </div>
               </div>
               <div className="flex items-center gap-2">
@@ -772,7 +765,7 @@ export default function UserManagement({ users = [], onToggleRole, onToggleStatu
                     </div>
                     <div className="bg-[#071738] p-3 rounded-xl border border-[#1b3f8a]">
                       <span className="text-[10px] text-slate-400 uppercase block font-bold">Document / ID No</span>
-                      <span className="font-mono font-bold text-amber-300 mt-0.5 block">{userKyc?.document_number || 'NID-98421049'}</span>
+                      <span className="font-mono font-bold text-amber-300 mt-0.5 block break-all">{userKyc?.document_number || 'NID-98421049'}</span>
                     </div>
                     <div className="bg-[#071738] p-3 rounded-xl border border-[#1b3f8a]">
                       <span className="text-[10px] text-slate-400 uppercase block font-bold">Country of Issuance</span>
@@ -851,8 +844,20 @@ export default function UserManagement({ users = [], onToggleRole, onToggleStatu
                 </div>
               </div>
             )}
-            <div className="flex items-center justify-between pt-2 border-t border-[#1b3f8a]">
-              <button type="button" onClick={() => removeUser(selectedUser.id)} className="px-4 py-2.5 rounded-xl bg-rose-500/20 border border-rose-500/40 text-rose-300 font-bold flex items-center gap-1.5 hover:bg-rose-500/30 transition"><Trash2 className="w-4 h-4" /> Delete Account</button>
+            <div className="flex flex-wrap items-center justify-between gap-2.5 pt-2 border-t border-[#1b3f8a]">
+              <div className="flex flex-wrap items-center gap-2">
+                <button type="button" onClick={() => removeUser(selectedUser.id)} className="px-4 py-2.5 rounded-xl bg-rose-500/20 border border-rose-500/40 text-rose-300 font-bold flex items-center gap-1.5 hover:bg-rose-500/30 transition"><Trash2 className="w-4 h-4" /> Delete Account</button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    onToggleRole(selectedUser.id);
+                    setSelectedUser((prev: any) => ({ ...prev, role: prev.role === 'admin' ? 'user' : 'admin' }));
+                  }}
+                  className="px-4 py-2.5 rounded-xl bg-[#07193d] border border-[#1b3f8a] hover:border-amber-400 text-amber-300 font-bold flex items-center gap-1.5 transition"
+                >
+                  <Shield className="w-4 h-4" /> {selectedUser.role === 'admin' ? 'Set as User' : 'Make Admin'}
+                </button>
+              </div>
               <button type="button" onClick={() => setSelectedUser(null)} className="px-6 py-3 rounded-2xl bg-gradient-to-r from-amber-400 to-yellow-300 text-slate-950 font-black shadow-xl hover:brightness-110 transition">Close Inspector</button>
             </div>
           </div>

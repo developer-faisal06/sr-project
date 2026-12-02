@@ -1,36 +1,14 @@
 // @ts-nocheck
 'use client';
 
-import React, { useState } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { 
-  Home, ChevronRight, User as UserIcon, LogOut,
+  Home, User as UserIcon, LogOut,
   ChevronDown, Settings, Edit3, X, Save, Trash2, Menu
 } from 'lucide-react';
-import { Badge } from '@/components/ui/badge';
 import NotificationCenter from '../NotificationCenter';
 import { notifySuccess, notifyError } from '../../lib/notify';
 import { updateProfileRecord } from '../../services/api';
-
-const tabLabels = {
-  withdrawals: 'Withdrawals Queue',
-  'profit-logs': 'Daily Profit Logs',
-  locks: 'Lock Management',
-  deposits: 'Deposit Review Queue',
-  plans: 'Plan Management',
-  users: 'User Management',
-  'kyc-review': 'KYC Review',
-  referral: 'Referral Network',
-  payments: 'Payment Gateway',
-  notice: 'Notice Bar',
-  config: 'System Config',
-  'ai-support': 'Live Support Control',
-  'support-messages': 'Support Messages',
-  'support-tickets': 'Support Tickets',
-  'support-customization': 'Support Customization',
-  'support-builder': 'Support Center Builder',
-  'support-faq': 'Support FAQ',
-  inbox: 'Inbox'
-};
 
 export default function AdminTopNav({
   onBackHome,
@@ -42,6 +20,22 @@ export default function AdminTopNav({
   logoUrl
 }) {
   const [userDropdown, setUserDropdown] = useState(false);
+  const dropdownRef = useRef(null);
+  useEffect(() => {
+    if (!userDropdown) return;
+    const onPointerDown = (e) => {
+      if (dropdownRef.current && !dropdownRef.current.contains(e.target)) setUserDropdown(false);
+    };
+    const onKey = (e) => { if (e.key === 'Escape') setUserDropdown(false); };
+    document.addEventListener('mousedown', onPointerDown);
+    document.addEventListener('touchstart', onPointerDown);
+    document.addEventListener('keydown', onKey);
+    return () => {
+      document.removeEventListener('mousedown', onPointerDown);
+      document.removeEventListener('touchstart', onPointerDown);
+      document.removeEventListener('keydown', onKey);
+    };
+  }, [userDropdown]);
   const [showProfileModal, setShowProfileModal] = useState(false);
   const [profileSaving, setProfileSaving] = useState(false);
   const [adminProfileForm, setAdminProfileForm] = useState({
@@ -51,7 +45,6 @@ export default function AdminTopNav({
     password: ''
   });
 
-  const currentTabName = tabLabels[activeTab] || 'Overview';
   const adminName = currentUser?.name || adminProfileForm.name;
   const adminEmail = currentUser?.email || adminProfileForm.email;
   const initials = adminName.split(/\s+/).map((n) => n.replace(/[^A-Za-z]/g, '')).filter(Boolean).map((n) => n[0]).join('').slice(0, 2).toUpperCase() || 'FA';
@@ -118,7 +111,7 @@ export default function AdminTopNav({
 
   return (
     <div className='space-y-4'>
-      <section className='bg-slate-900/90 backdrop-blur-md border border-cyan-500/20 rounded-2xl px-4 py-3 sm:px-6 sm:py-3.5 shadow-xl flex flex-nowrap items-center justify-between gap-2 sm:gap-3 min-w-0'>
+      <section className='sticky top-2 sm:top-3 z-40 bg-slate-900/90 backdrop-blur-md border border-cyan-500/20 rounded-2xl px-4 py-3 sm:px-6 sm:py-3.5 shadow-xl flex flex-nowrap items-center justify-between gap-2 sm:gap-3 min-w-0'>
         {/* Mobile-only brand: logo left, nothing else (breadcrumb row is desktop-only) */}
         <button type='button' onClick={onBackHome} aria-label='SR Investment — home' className='flex items-center shrink-0 min-w-0 lg:hidden cursor-pointer'>
           {logoUrl === null
@@ -149,17 +142,6 @@ export default function AdminTopNav({
             <Trash2 className='w-4 h-4 text-rose-400' />
             <span className='hidden md:inline'>Clear Cache</span>
           </button>
-          
-          <ChevronRight className='w-4 h-4 text-slate-500' />
-          <span className='text-slate-400 truncate min-w-0'>Admin Portal</span>
-          <ChevronRight className='w-4 h-4 text-slate-500' />
-          
-          <Badge variant='outline' className='border-cyan-400/40 bg-cyan-500/10 text-cyan-300 font-bold px-2.5 py-0.5 rounded-lg text-[11px] truncate max-w-[38vw] sm:max-w-none'>
-            {currentTabName}
-          </Badge>
-          <Badge variant='outline' className='hidden lg:inline-flex border-amber-400/40 bg-amber-400/10 text-amber-300 text-[10px] font-black uppercase px-2 py-0.5 ml-2'>
-            🛡️ Master Administrator
-          </Badge>
         </div>
 
         <div className='flex items-center gap-2 sm:gap-3 shrink-0'>
@@ -175,7 +157,7 @@ export default function AdminTopNav({
             />
           </div>
 
-          <div className='relative'>
+          <div className='relative' ref={dropdownRef}>
             <div 
               onClick={() => setUserDropdown(!userDropdown)}
               className='flex items-center gap-2.5 bg-slate-950/80 hover:bg-slate-950 border border-slate-800 hover:border-amber-400/50 rounded-xl px-3 py-1.5 cursor-pointer transition shadow-md'
@@ -191,10 +173,7 @@ export default function AdminTopNav({
                 <span className='text-xs font-bold text-white'>{adminName}</span>
                 <span className='text-[10px] text-amber-400/90 font-mono'>ID: {currentUser?.id?.slice(0, 6) || 'admin'}</span>
               </div>
-              <Badge variant='outline' className='hidden sm:inline-flex border-amber-400/50 bg-amber-400/15 text-amber-300 text-[10px] font-black uppercase px-2 py-0.5 ml-1'>
-                Admin
-              </Badge>
-              <ChevronDown className='w-3.5 h-3.5 text-slate-400 transition-transform duration-200' />
+              <ChevronDown className={`w-3.5 h-3.5 text-slate-400 transition-transform duration-200 ${userDropdown ? 'rotate-180' : ''}`} />
             </div>
 
             {userDropdown && (
@@ -203,7 +182,7 @@ export default function AdminTopNav({
                   <p className='font-black text-white text-sm'>{adminName}</p>
                   <p className='text-[11px] text-slate-400 font-mono truncate'>{adminEmail}</p>
                   <span className='inline-block mt-1.5 px-2 py-0.5 rounded text-[9px] font-black uppercase tracking-wider bg-amber-400/15 border border-amber-400/30 text-amber-300'>
-                    Master Administrator
+                    Admin
                   </span>
                 </div>
 
