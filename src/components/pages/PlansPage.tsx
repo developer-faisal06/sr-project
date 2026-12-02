@@ -4,10 +4,13 @@ import { defaultPlans } from '../../services/api';
 
 export default function PlansPage({ onBackHome, onOpenAuth, onInvest, plans = defaultPlans, referralRates, settings }: any) {
   const activePlans = plans && plans.length > 0 ? plans : defaultPlans;
-  const lvl1 = referralRates?.lvl1_commission ?? referralRates?.lvl1 ?? 15;
-  const lvl2 = referralRates?.lvl2_commission ?? referralRates?.lvl2 ?? 10;
-  const lvl3 = referralRates?.lvl3_commission ?? referralRates?.lvl3 ?? 5;
-  const lvl4 = referralRates?.lvl4_commission ?? referralRates?.lvl4 ?? 1;
+  // Rates are DB-driven: callers pass the live system_settings object as
+  // `settings` (App.tsx) — `referralRates` kept as a legacy alias.
+  const ratesSource = referralRates ?? settings ?? {};
+  const lvl1 = ratesSource?.lvl1_commission ?? ratesSource?.lvl1 ?? 15;
+  const lvl2 = ratesSource?.lvl2_commission ?? ratesSource?.lvl2 ?? 10;
+  const lvl3 = ratesSource?.lvl3_commission ?? ratesSource?.lvl3 ?? 5;
+  const lvl4 = ratesSource?.lvl4_commission ?? ratesSource?.lvl4 ?? 1;
 
   return (
     <div className="py-12 px-4 sm:px-6 lg:px-8 max-w-5xl mx-auto space-y-10">

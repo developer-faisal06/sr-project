@@ -142,6 +142,9 @@ export default function AdminTopNav({
             <Trash2 className='w-4 h-4 text-rose-400' />
             <span className='hidden md:inline'>Clear Cache</span>
           </button>
+          <span className='hidden lg:inline-flex items-center px-2.5 py-1 rounded-lg border border-amber-400/40 bg-amber-400/10 text-amber-300 text-[10px] font-black uppercase tracking-wide whitespace-nowrap'>
+            🛡️ Master Admin
+          </span>
         </div>
 
         <div className='flex items-center gap-2 sm:gap-3 shrink-0'>

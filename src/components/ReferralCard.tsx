@@ -1,5 +1,5 @@
 import React from 'react';
-import { Users, Share2 } from 'lucide-react';
+import { Users, User, Share2 } from 'lucide-react';
 
 export default function ReferralCard({ rates, onCopyReferral }: any) {
   const r = (rates || {}) as any;
@@ -8,25 +8,14 @@ export default function ReferralCard({ rates, onCopyReferral }: any) {
   const lvl3 = r?.lvl3_commission ?? r?.lvl3 ?? 5;
   const lvl4 = r?.lvl4_commission ?? r?.lvl4 ?? 1;
 
-  // Donut segments are proportional to the live rates above.
+  // Tier Cards (Design 8) — rates come from the live DB settings object
+  // passed in via the `rates` prop, so admin changes show here in realtime.
   const levels = [
-    { label: '1st Level', rate: lvl1, color: '#a855f7', text: 'text-purple-600' },
-    { label: '2nd Level', rate: lvl2, color: '#3b82f6', text: 'text-blue-600' },
-    { label: '3rd Level', rate: lvl3, color: '#14b8a6', text: 'text-teal-600' },
-    { label: '4th Level', rate: lvl4, color: '#f59e0b', text: 'text-amber-500' },
+    { label: '1st Level', note: 'Direct', rate: lvl1, color: '#a855f7', border: 'border-purple-500', text: 'text-purple-600', top: true },
+    { label: '2nd Level', note: 'Indirect', rate: lvl2, color: '#3b82f6', border: 'border-blue-300', text: 'text-blue-600', top: false },
+    { label: '3rd Level', note: 'Network', rate: lvl3, color: '#14b8a6', border: 'border-teal-300', text: 'text-teal-600', top: false },
+    { label: '4th Level', note: 'Extended', rate: lvl4, color: '#f59e0b', border: 'border-amber-300', text: 'text-amber-500', top: false },
   ];
-  const total = levels.reduce((sum, l) => sum + (Number(l.rate) || 0), 0);
-  const totalLabel = Number(total.toFixed(2));
-  let acc = 0;
-  const donutStops = levels
-    .map((l) => {
-      const share = total > 0 ? ((Number(l.rate) || 0) / total) * 100 : 0;
-      const start = acc;
-      acc += share;
-      return `${l.color} ${start}% ${acc}%`;
-    })
-    .join(', ');
-  const donutBg = `conic-gradient(${donutStops})`;
 
   return (
     <div id="referral" className="h-full bg-[#071738] border-2 border-amber-400/40 rounded-3xl p-5 sm:p-6 shadow-2xl flex flex-col justify-between">
@@ -40,48 +29,42 @@ export default function ReferralCard({ rates, onCopyReferral }: any) {
 
       {/* Inside White Card */}
       <div className="bg-white rounded-2xl p-4 sm:p-6 border border-slate-200 shadow-lg text-center flex-1 flex flex-col justify-between">
-        
+
         <div className="w-full">
           <h4 className="text-sm sm:text-base font-black text-slate-800 mb-3 sm:mb-4">
             Invite Your Friends &amp; Earn More!
           </h4>
 
-          {/* Donut Chart (Design 6) — desktop side-by-side, mobile stacked */}
-          <div className="flex flex-col sm:flex-row items-center gap-5 sm:gap-6 py-1 sm:py-2 w-full max-w-md mx-auto">
-            {/* Donut */}
-            <div
-              className="w-40 h-40 sm:w-44 sm:h-44 rounded-full flex items-center justify-center shrink-0 shadow-lg"
-              style={{ background: donutBg }}
-              role="img"
-              aria-label={`Referral commission total ${totalLabel}% across 4 levels`}
-            >
-              <div className="w-[62%] h-[62%] rounded-full bg-white flex flex-col items-center justify-center shadow-inner">
-                <span className="text-2xl sm:text-3xl font-black text-slate-800 leading-none">{totalLabel}%</span>
-                <span className="text-[9px] sm:text-[10px] font-bold tracking-widest text-slate-500 mt-1">TOTAL EARN</span>
-              </div>
-            </div>
-
-            {/* Legend */}
-            <div className="flex-1 w-full space-y-2.5 text-left">
-              {levels.map((l) => (
-                <div key={l.label} className="flex items-center gap-2.5">
-                  <span className="w-3 h-3 rounded-[4px] shrink-0" style={{ background: l.color }} />
-                  <span className="text-xs sm:text-sm font-semibold text-slate-700">{l.label}</span>
-                  <span className="ml-auto text-right leading-tight">
-                    <span className={`block text-sm sm:text-base font-black ${l.text}`}>{l.rate}%</span>
-                    <span className="block text-[10px] text-slate-400 font-semibold">
-                      ${Number(((Number(l.rate) || 0) * 10).toFixed(2))} / $1,000
-                    </span>
+          {/* Tier Cards (Design 8) — mobile 2×2 grid, desktop 4 across */}
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 sm:gap-3 pt-2 w-full">
+            {levels.map((l) => (
+              <div
+                key={l.label}
+                className={`relative bg-white border-2 ${l.border} rounded-2xl px-2 py-4 text-center shadow-sm`}
+              >
+                {l.top && (
+                  <span className="absolute -top-2.5 left-1/2 -translate-x-1/2 bg-purple-500 text-white text-[9px] font-black px-2.5 py-0.5 rounded-full whitespace-nowrap shadow">
+                    ★ TOP
                   </span>
+                )}
+                <User className="w-5 h-5 mx-auto" style={{ color: l.color }} />
+                <div className={`text-2xl sm:text-[26px] font-black leading-tight mt-1 ${l.text}`}>
+                  {l.rate}%
                 </div>
-              ))}
-            </div>
+                <div className="text-[11px] sm:text-xs font-extrabold text-slate-800">{l.label}</div>
+                <div className="text-[10px] text-slate-400 font-semibold leading-snug">
+                  {l.note}
+                  <br />
+                  ${Number(((Number(l.rate) || 0) * 10).toFixed(2))} / $1k
+                </div>
+              </div>
+            ))}
           </div>
         </div>
 
         {/* Bottom Banner Button */}
         <div className="pt-3 sm:pt-4 w-full">
-          <button 
+          <button
             type="button"
             onClick={onCopyReferral}
             className="w-full py-2.5 sm:py-3 rounded-full bg-gradient-to-r from-amber-400 via-yellow-400 to-amber-500 hover:from-amber-300 hover:to-yellow-400 text-slate-950 font-black text-xs sm:text-sm uppercase tracking-wide shadow-md hover:shadow-lg active:scale-98 transition-all flex items-center justify-center space-x-2 cursor-pointer"
@@ -95,5 +78,3 @@ export default function ReferralCard({ rates, onCopyReferral }: any) {
     </div>
   );
 }
-
-

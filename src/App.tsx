@@ -958,7 +958,7 @@ export default function App({ initialSettings }: any = {}) {
               userRole={userRole}
               onGoToDashboard={() => nav(isAdmin ? 'admin' : 'dashboard')}
             />
-            <FeatureBar />
+            <FeatureBar settings={settings} />
             <MainSections
               onInvest={handleInvestNow}
               onWithdraw={() => {

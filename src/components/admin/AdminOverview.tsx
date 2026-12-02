@@ -109,15 +109,15 @@ export default function AdminOverview({ users = [], withdrawals = [], onGoTab }:
   ];
 
   const moneyCards = [
-    { label: 'Total Deposited (all time)', value: money(totalDepositedAllTime), Icon: Landmark, color: 'text-emerald-400' },
-    { label: 'Approved Deposits', value: money(approvedDepositAmount), Icon: DollarSign, color: 'text-emerald-400' },
+    { label: 'Total Deposited (all time)', value: money(totalDepositedAllTime), Icon: Landmark, color: 'text-emerald-400', tab: 'deposits' },
+    { label: 'Approved Deposits', value: money(approvedDepositAmount), Icon: DollarSign, color: 'text-emerald-400', tab: 'deposits' },
     { label: 'Active Investment Capital', value: money(activeCapital), sub: num(activeInvCount) + ' running investments', Icon: TrendingUp, color: 'text-cyan-400', tab: 'locks' },
-    { label: "Users' Available Balance", value: money(usersBalance), Icon: Wallet, color: 'text-sky-400' },
-    { label: 'Withdrawable Balance', value: money(usersWithdrawable), Icon: PiggyBank, color: 'text-sky-400' },
+    { label: "Users' Available Balance", value: money(usersBalance), Icon: Wallet, color: 'text-sky-400', tab: 'users' },
+    { label: 'Withdrawable Balance', value: money(usersWithdrawable), Icon: PiggyBank, color: 'text-sky-400', tab: 'users' },
     { label: 'Locked Deposits', value: money(lockedDeposits), Icon: Lock, color: 'text-amber-400', tab: 'locks' },
     { label: 'Locked Profit', value: money(lockedProfit), Icon: Lock, color: 'text-amber-400', tab: 'locks' },
     { label: 'Locked Referral Commission', value: money(lockedCommission), Icon: Lock, color: 'text-amber-400', tab: 'locks' },
-    { label: 'Available Commission', value: money(availableCommission), Icon: DollarSign, color: 'text-teal-400' },
+    { label: 'Available Commission', value: money(availableCommission), Icon: DollarSign, color: 'text-teal-400', tab: 'referral' },
     { label: 'Total Profit Credited', value: money(totalProfitAllTime || profitTotal), sub: money(profitToday) + ' credited today', Icon: TrendingUp, color: 'text-violet-400', tab: 'profit-logs' },
     { label: 'Approved Payouts', value: money(approvedWdAmount), Icon: DollarSign, color: 'text-teal-400', tab: 'withdrawals' },
     { label: 'Pending Payouts', value: money(pendingWdAmount), sub: num(pendingWd.length) + ' requests waiting', Icon: Clock, color: 'text-amber-400', tab: 'withdrawals' }
@@ -196,7 +196,7 @@ export default function AdminOverview({ users = [], withdrawals = [], onGoTab }:
           {recentOrders.length === 0 && <p className="text-xs text-slate-500">{loading ? 'Loading…' : 'No deposit requests yet.'}</p>}
           <div className="space-y-2">
             {recentOrders.map((o) => (
-              <div key={o.id} className="flex items-center justify-between gap-3 rounded-xl bg-[#030c1f] border border-[#1a3c75] px-3 py-2.5">
+              <div key={o.id} onClick={() => onGoTab && onGoTab('deposits')} className="flex items-center justify-between gap-3 rounded-xl bg-[#030c1f] border border-[#1a3c75] px-3 py-2.5 cursor-pointer hover:border-cyan-400/50 transition">
                 <div className="min-w-0">
                   <p className="text-xs font-bold text-white truncate">{userNameById(o.user_id)}</p>
                   <p className="text-[10px] text-slate-500">{shortDate(o.created_at)}{o.payment_transaction_id ? ` · TxID ${String(o.payment_transaction_id).slice(0, 14)}` : ''}</p>
@@ -218,7 +218,7 @@ export default function AdminOverview({ users = [], withdrawals = [], onGoTab }:
           {recentUsers.length === 0 && <p className="text-xs text-slate-500">{loading ? 'Loading…' : 'No users yet.'}</p>}
           <div className="space-y-2">
             {recentUsers.map((u: any) => (
-              <div key={u.id} className="flex items-center justify-between gap-3 rounded-xl bg-[#030c1f] border border-[#1a3c75] px-3 py-2.5">
+              <div key={u.id} onClick={() => onGoTab && onGoTab('users')} className="flex items-center justify-between gap-3 rounded-xl bg-[#030c1f] border border-[#1a3c75] px-3 py-2.5 cursor-pointer hover:border-cyan-400/50 transition">
                 <div className="min-w-0">
                   <p className="text-xs font-bold text-white truncate">{u.name || 'User'}</p>
                   <p className="text-[10px] text-slate-500 truncate">{u.email || ''}</p>

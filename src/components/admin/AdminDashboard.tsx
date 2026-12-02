@@ -204,24 +204,26 @@ export default function AdminDashboard({
         logoUrl={settingsReady === false ? null : (settings?.site_logo_url || '')}
       />
 
-      {/* 4 KPI Metrics */}
+      {/* 4 KPI Metrics — only on the Admin Panel dashboard tab, and every
+          card is a shortcut to the section that manages it. */}
+      {activeTab === 'dashboard' && (
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4 mb-6">
 
-        <div className="bg-[#071738] border border-[#173b7d] rounded-2xl p-4 shadow-xl">
+        <button type="button" onClick={() => setActiveTab('users')} className="bg-[#071738] border border-[#173b7d] rounded-2xl p-4 shadow-xl text-left w-full cursor-pointer hover:border-cyan-400/50 transition">
           <div className="flex items-center justify-between">
             <span className="text-xs font-bold text-slate-400">Total Traders</span>
             <Users className="w-4 h-4 text-blue-400" />
           </div>
           <span className="text-2xl font-black text-white mt-1 block">{users.length}</span>
-        </div>
-        <div className="bg-[#071738] border border-[#173b7d] rounded-2xl p-4 shadow-xl">
+        </button>
+        <button type="button" onClick={() => setActiveTab('deposits')} className="bg-[#071738] border border-[#173b7d] rounded-2xl p-4 shadow-xl text-left w-full cursor-pointer hover:border-cyan-400/50 transition">
           <div className="flex items-center justify-between">
             <span className="text-xs font-bold text-slate-400">Total Capital</span>
             <DollarSign className="w-4 h-4 text-emerald-400" />
           </div>
           <span className="text-2xl font-black text-emerald-400 mt-1 block">${totalCapital}</span>
-        </div>
-        <div className="bg-[#071738] border border-[#173b7d] rounded-2xl p-4 shadow-xl">
+        </button>
+        <button type="button" onClick={() => setActiveTab('withdrawals')} className="bg-[#071738] border border-[#173b7d] rounded-2xl p-4 shadow-xl text-left w-full cursor-pointer hover:border-cyan-400/50 transition">
           <div className="flex items-center justify-between">
             <span className="text-xs font-bold text-slate-400">Pending Payouts</span>
             <Clock className="w-4 h-4 text-amber-400" />
@@ -230,15 +232,16 @@ export default function AdminDashboard({
             <span className="text-2xl font-black text-amber-400">{pendingCount}</span>
             {pendingCount > 0 && <span className="px-2 py-0.5 rounded-full bg-rose-600/30 text-rose-300 text-[10px] font-bold">Action Needed</span>}
           </div>
-        </div>
-        <div className="bg-[#071738] border border-[#173b7d] rounded-2xl p-4 shadow-xl">
+        </button>
+        <button type="button" onClick={() => setActiveTab('withdrawals')} className="bg-[#071738] border border-[#173b7d] rounded-2xl p-4 shadow-xl text-left w-full cursor-pointer hover:border-cyan-400/50 transition">
           <div className="flex items-center justify-between">
             <span className="text-xs font-bold text-slate-400">Total Approved</span>
             <CheckCircle2 className="w-4 h-4 text-cyan-400" />
           </div>
           <span className="text-2xl font-black text-cyan-400 mt-1 block">${totalApproved}</span>
-        </div>
+        </button>
       </div>
+      )}
 
       {/* Main content is navigated by MainNavigation. */}
       <div className="min-w-0 space-y-6">
@@ -255,7 +258,7 @@ export default function AdminDashboard({
           {activeTab === 'profit-logs' && <DailyProfitLogs settings={settings} />}
 
           {activeTab === 'locks' && <LockManagement users={users} settings={settings} onSaveSettings={onSaveSettings} />}
-          {activeTab === 'deposits' && <DepositManagement />}
+          {activeTab === 'deposits' && <DepositManagement settings={settings} />}
 
           {activeTab === 'plans' && (
             <PlanManager plans={plans} onSavePlan={onSavePlan} onDeletePlan={onDeletePlan} />

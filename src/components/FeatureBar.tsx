@@ -1,7 +1,9 @@
 import React from 'react';
 import { ShieldCheck, TrendingUp, Users, Zap, Headphones } from 'lucide-react';
 
-export default function FeatureBar() {
+export default function FeatureBar({ settings }: any) {
+  // Level-1 commission comes from the live DB settings, not a hardcoded value.
+  const lvl1 = settings?.lvl1_commission ?? settings?.lvl1 ?? 15;
   const features = [
     {
       icon: <ShieldCheck className="w-5 h-5 text-emerald-400" />,
@@ -19,7 +21,7 @@ export default function FeatureBar() {
       icon: <Users className="w-5 h-5 text-cyan-400" />,
       bg: "bg-cyan-500/15 border-cyan-500/30",
       title: "Multi-Referral",
-      subtitle: "Up to 15% Comm."
+      subtitle: `Up to ${lvl1}% Comm.`
     },
     {
       icon: <Zap className="w-5 h-5 text-yellow-400 fill-yellow-400" />,

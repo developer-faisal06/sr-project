@@ -457,9 +457,10 @@ export default function DashboardPage({
           )}
 
           {activeTab === 'referral' && (
-            <UserReferralView 
-              user={user} 
-              fmt={fmt} 
+            <UserReferralView
+              user={user}
+              fmt={fmt}
+              settings={settings}
             />
           )}
 

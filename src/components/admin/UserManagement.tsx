@@ -1,5 +1,5 @@
 ﻿import React, { useState } from 'react';
-import { UserPlus, Search, Eye, X, Edit3, Trash2, Shield, Mail, Phone, Lock, DollarSign, Award, Upload, Camera, Globe, Calendar, Clock, RefreshCw, CheckCircle2 } from 'lucide-react';
+import { UserPlus, Search, Eye, X, Edit3, Trash2, Shield, Mail, Phone, Lock, DollarSign, Award, Upload, Camera, Globe, Calendar, Clock, RefreshCw, CheckCircle2, User, Users, XCircle } from 'lucide-react';
 import { notifyWarning, notifySuccess, notifyConfirm } from '../../lib/notify';
 import { supabase } from '../../lib/supabaseClient';
 import { repairAuthLink } from '../../services/api';
@@ -375,13 +375,12 @@ export default function UserManagement({ users = [], onToggleRole, onToggleStatu
         <input value={(query ?? '')} onChange={(e) => setQuery(e.target.value)} placeholder="Search users or email..." className="w-full pl-10 pr-4 py-3 rounded-2xl bg-[#040d24] border border-[#1b3f8a] text-white text-base sm:text-xs outline-none focus:border-amber-400 shadow" />
       </div>
       <div className="sr-table-wrap sr-scroll-hint rounded-2xl border border-[#1b3f8a] bg-[#040d24]/60">
-        <table className="w-full min-w-[820px] text-left border-collapse [&_th]:whitespace-nowrap">
+        <table className="w-full min-w-[720px] text-left border-collapse [&_th]:whitespace-nowrap">
           <thead>
             <tr className="bg-[#081d48] border-b border-[#1b3f8a] text-slate-300 uppercase tracking-wider text-[11px]">
               <th className="py-3.5 px-4 font-black">USER</th>
               <th className="py-3.5 px-4 font-black">ROLE</th>
               <th className="py-3.5 px-4 font-black">INVESTED</th>
-              <th className="py-3.5 px-4 font-black">BALANCE</th>
               <th className="py-3.5 px-4 font-black">STATUS</th>
               <th className="py-3.5 px-4 font-black text-right">ACTIONS</th>
             </tr>
@@ -408,49 +407,54 @@ export default function UserManagement({ users = [], onToggleRole, onToggleStatu
                   </div>
                 </td>
                 <td className="py-3.5 px-4">
-                  <span className={'px-2.5 py-1 rounded-md text-[10px] font-black uppercase tracking-wider ' + (u.role === 'admin' ? 'bg-amber-400/20 text-amber-300 border border-amber-400/30' : 'bg-blue-500/20 text-blue-300 border border-blue-500/30')}>
-                    {u.role}
+                  <span title={u.role === 'admin' ? 'Admin' : 'User'} className={'inline-flex items-center justify-center w-8 h-8 rounded-lg ' + (u.role === 'admin' ? 'bg-amber-400/20 text-amber-300 border border-amber-400/30' : 'bg-blue-500/20 text-blue-300 border border-blue-500/30')}>
+                    {u.role === 'admin' ? <Users className="w-4 h-4" /> : <User className="w-4 h-4" />}
                   </span>
                 </td>
                 <td className="py-3.5 px-4 font-extrabold text-slate-200 whitespace-nowrap">${u.invested || 0}</td>
-                <td className="py-3.5 px-4 font-extrabold text-emerald-400 whitespace-nowrap">${u.balance || 0}</td>
                 <td className="py-3.5 px-4">
-                  <span className={'inline-flex items-center space-x-1 px-2.5 py-1 rounded-lg text-[10px] font-bold ' + (u.status === 'Active' ? 'text-emerald-300 bg-emerald-500/15 border border-emerald-500/30' : 'text-rose-300 bg-rose-500/15 border border-rose-500/30')}>
-                    <span>{u.status || 'Active'}</span>
+                  <span title={u.status || 'Active'} className={'inline-flex items-center justify-center w-8 h-8 rounded-lg ' + (u.status === 'Active' ? 'text-emerald-300 bg-emerald-500/15 border border-emerald-500/30' : u.status === 'Suspended' ? 'text-rose-300 bg-rose-500/15 border border-rose-500/30' : 'text-amber-300 bg-amber-500/15 border border-amber-500/30')}>
+                    {u.status === 'Active' ? <CheckCircle2 className="w-4 h-4" /> : u.status === 'Suspended' ? <XCircle className="w-4 h-4" /> : <Clock className="w-4 h-4" />}
                   </span>
                 </td>
-                <td className="py-3.5 px-4 text-right space-x-1.5 whitespace-nowrap">
-                  <button 
-                    type="button"
-                    onClick={() => openDetails(u, false)}
-                    className="px-2.5 py-1 rounded-lg bg-blue-500/20 text-blue-300 font-bold hover:bg-blue-500/30 transition shadow"
-                    title="View Full Profile Details"
-                  >
-                    <Eye className="w-3.5 h-3.5 inline mr-1" /> View
-                  </button>
-                  <button 
-                    type="button"
-                    onClick={() => openDetails(u, true)}
-                    className="px-2.5 py-1 rounded-lg bg-amber-400/20 text-amber-300 font-bold hover:bg-amber-400/30 transition shadow"
-                    title="Edit Profile"
-                  >
-                    <Edit3 className="w-3.5 h-3.5 inline mr-1" /> Edit
-                  </button>
-                  <button 
-                    type="button"
-                    onClick={() => onToggleStatus(u.id)}
-                    className={'px-2.5 py-1 rounded-lg font-bold transition shadow ' + (u.status === 'Active' ? 'bg-rose-500/20 border border-rose-500/40 text-rose-300 hover:bg-rose-500/30' : 'bg-emerald-500/20 border border-emerald-500/40 text-emerald-300 hover:bg-emerald-500/30')}
-                  >
-                    {u.status === 'Active' ? 'Suspend' : 'Activate'}
-                  </button>
-                  <button 
-                    type="button"
-                    onClick={() => removeUser(u.id)}
-                    className="px-2.5 py-1 rounded-lg bg-rose-600/20 border border-rose-500/40 text-rose-300 hover:bg-rose-600/30 font-bold transition shadow"
-                    title="Delete User"
-                  >
-                    <Trash2 className="w-3.5 h-3.5 inline mr-1" /> Delete
-                  </button>
+                <td className="py-3 px-4">
+                  <div className="flex items-center justify-end gap-1.5">
+                    <div className="flex items-center gap-1.5">
+                      <button
+                        type="button"
+                        onClick={() => openDetails(u, false)}
+                        className="px-2.5 py-1 rounded-lg bg-blue-500/20 text-blue-300 font-bold hover:bg-blue-500/30 transition shadow whitespace-nowrap"
+                        title="View Full Profile Details"
+                      >
+                        <Eye className="w-3.5 h-3.5 inline mr-1" /> View
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => openDetails(u, true)}
+                        className="px-2.5 py-1 rounded-lg bg-amber-400/20 text-amber-300 font-bold hover:bg-amber-400/30 transition shadow whitespace-nowrap"
+                        title="Edit Profile"
+                      >
+                        <Edit3 className="w-3.5 h-3.5 inline mr-1" /> Edit
+                      </button>
+                    </div>
+                    <div className="flex flex-col gap-1">
+                      <button
+                        type="button"
+                        onClick={() => onToggleStatus(u.id)}
+                        className={'px-2 py-0.5 rounded-md text-[10px] font-bold transition shadow whitespace-nowrap ' + (u.status === 'Active' ? 'bg-rose-500/20 border border-rose-500/40 text-rose-300 hover:bg-rose-500/30' : 'bg-emerald-500/20 border border-emerald-500/40 text-emerald-300 hover:bg-emerald-500/30')}
+                      >
+                        {u.status === 'Active' ? 'Suspend' : 'Activate'}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => removeUser(u.id)}
+                        className="px-2 py-0.5 rounded-md text-[10px] bg-rose-600/20 border border-rose-500/40 text-rose-300 hover:bg-rose-600/30 font-bold transition shadow whitespace-nowrap"
+                        title="Delete User"
+                      >
+                        <Trash2 className="w-3 h-3 inline mr-1" /> Delete
+                      </button>
+                    </div>
+                  </div>
                 </td>
               </tr>
             ))}

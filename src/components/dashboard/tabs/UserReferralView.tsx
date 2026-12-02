@@ -3,7 +3,13 @@ import { Users, Copy, Check, Share2, Award, ArrowUpRight } from 'lucide-react';
 import { notifySuccess, notifyWarning } from '../../../lib/notify';
 import { fetchReferralCommissionLocks, fetchDownlineMembers } from '../../../services/api';
 
-export default function UserReferralView({ user, fmt }) {
+export default function UserReferralView({ user, fmt, settings }) {
+  // Commission rates come from the live DB settings (system_settings
+  // lvl*_commission) passed down from DashboardPage — never hardcoded.
+  const rate1 = settings?.lvl1_commission ?? 15;
+  const rate2 = settings?.lvl2_commission ?? 10;
+  const rate3 = settings?.lvl3_commission ?? 5;
+  const rate4 = settings?.lvl4_commission ?? 1;
   const [copied, setCopied] = useState(false);
   const [lockedCommissions, setLockedCommissions] = useState([]);
   const [downline, setDownline] = useState([]);
@@ -78,10 +84,10 @@ export default function UserReferralView({ user, fmt }) {
       {/* 4 Levels Grid */}
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
         {[
-          { lvl: 'Level 1', rate: '15%', note: 'Direct Referrals', color: 'from-amber-400/20 to-yellow-500/10 border-amber-400/40 text-amber-300' },
-          { lvl: 'Level 2', rate: '10%', note: 'Sub-Referrals', color: 'from-blue-500/20 to-indigo-500/10 border-blue-400/40 text-blue-300' },
-          { lvl: 'Level 3', rate: '5%', note: '3rd Tier Network', color: 'from-emerald-500/20 to-teal-500/10 border-emerald-400/40 text-emerald-300' },
-          { lvl: 'Level 4', rate: '1%', note: '4th Tier Network', color: 'from-purple-500/20 to-pink-500/10 border-purple-400/40 text-purple-300' }
+          { lvl: 'Level 1', rate: `${rate1}%`, note: 'Direct Referrals', color: 'from-amber-400/20 to-yellow-500/10 border-amber-400/40 text-amber-300' },
+          { lvl: 'Level 2', rate: `${rate2}%`, note: 'Sub-Referrals', color: 'from-blue-500/20 to-indigo-500/10 border-blue-400/40 text-blue-300' },
+          { lvl: 'Level 3', rate: `${rate3}%`, note: '3rd Tier Network', color: 'from-emerald-500/20 to-teal-500/10 border-emerald-400/40 text-emerald-300' },
+          { lvl: 'Level 4', rate: `${rate4}%`, note: '4th Tier Network', color: 'from-purple-500/20 to-pink-500/10 border-purple-400/40 text-purple-300' }
         ].map((tier, i) => (
           <div key={i} className={`bg-gradient-to-br ${tier.color} border rounded-2xl p-4 text-center shadow-lg`}>
             <span className="text-xs font-bold text-slate-400 block">{tier.lvl}</span>

@@ -5,7 +5,9 @@ import { notifyError, notifySuccess } from '../../lib/notify';
 import { inAppPrompt } from '../InAppPrompt';
 import { supabase } from '../../lib/supabaseClient';
 
-export default function DepositManagement() {
+export default function DepositManagement({ settings }: any) {
+  // Level-1 referral reward rate from the live DB settings.
+  const lvl1Rate = settings?.lvl1_commission ?? 15;
   const [orders, setOrders] = useState([]);
   const [loading, setLoading] = useState(true);
   const [selectedOrder, setSelectedOrder] = useState(null);
@@ -383,7 +385,7 @@ export default function DepositManagement() {
                         </span>
                         {refCode && (
                           <span className="text-[10px] px-2 py-0.5 rounded bg-amber-400/20 text-amber-300 font-bold shrink-0 ml-2">
-                            15% Reward Active
+                            {lvl1Rate}% Reward Active
                           </span>
                         )}
                       </div>

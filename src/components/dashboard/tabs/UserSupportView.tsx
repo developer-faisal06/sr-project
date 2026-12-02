@@ -6,7 +6,7 @@ import { createSupportTicket, fetchKnowledgeDocuments, fetchMySupportTickets, fe
 const faqs = [
   { q: "How long does a deposit take?", a: "Deposits are credited within 10-30 minutes after blockchain/gateway confirmation." },
   { q: "What is the minimum withdrawal?", a: "Minimum withdrawal is $20. Processed within 24-48 hours after admin approval." },
-  { q: "How does referral commission work?", a: "Level 1 (15%), Level 2 (10%), Level 3 (5%), Level 4 (1%) of referral investment." },
+  { q: "How does referral commission work?", a: "__REFERRAL_RATES__" },
   { q: "Can I withdraw principal early?", a: "Principal locked for 30 days. Only profits and referral commissions available early." },
   { q: "How is monthly profit calculated?", a: "Active investment x plan ROI (7-12%). Credited at end of each cycle automatically." },
   { q: "Is my capital safe?", a: "Secured via algorithmic trading with strict risk management protocols." }
@@ -145,7 +145,7 @@ export default function UserSupportView({ user, onLogin, settings = {} }) {
             <AlertCircle className="w-4 h-4 text-amber-400" /><span>Frequently Asked Questions</span>
           </h3>
           <div className="space-y-2">
-            {(knowledgeFaqs.length ? knowledgeFaqs.map((faq) => ({ q: faq.title, a: faq.content, id: faq.id })) : faqs.map((faq, i) => ({ ...faq, id: i }))).map((faq, i) => (
+            {(knowledgeFaqs.length ? knowledgeFaqs.map((faq) => ({ q: faq.title, a: faq.content, id: faq.id })) : faqs.map((faq, i) => ({ ...faq, id: i, a: faq.a === '__REFERRAL_RATES__' ? `Level 1 (${(settings as any)?.lvl1_commission ?? 15}%), Level 2 (${(settings as any)?.lvl2_commission ?? 10}%), Level 3 (${(settings as any)?.lvl3_commission ?? 5}%), Level 4 (${(settings as any)?.lvl4_commission ?? 1}%) of referral investment.` : faq.a }))).map((faq, i) => (
               <div key={faq.id} className="bg-[#030c1f] border border-[#143269] rounded-xl overflow-hidden">
                 <button onClick={() => setOpenFaq(openFaq === i ? null : i)} className="w-full flex items-center justify-between px-4 py-3 text-left">
                   <span className="text-xs font-semibold text-white pr-2">{faq.q}</span>
