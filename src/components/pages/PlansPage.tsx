@@ -22,10 +22,10 @@ export default function PlansPage({ onBackHome, onOpenAuth, onInvest, plans = de
       </div>
 
       <div className="text-center space-y-2">
-        <span className="text-xs font-black text-amber-400 uppercase tracking-wider">DEMO PLANNER</span>
-        <h1 className="text-3xl sm:text-5xl font-black text-white">Investment planning</h1>
+        <span className="text-xs font-black text-amber-400 uppercase tracking-wider">INVESTMENT PLANS</span>
+        <h1 className="text-3xl sm:text-5xl font-black text-white">Choose your investment plan</h1>
         <p className="text-xs sm:text-sm text-slate-300 max-w-xl mx-auto">
-          Example amounts are for interface testing only. They are not live offers or promised returns.
+          Start with as little as $200 via USDT (TRC-20). Daily profit is credited on working days, and approved deposits stay locked for 30 working days. Returns are never guaranteed — please read the risk disclosure before investing.
         </p>
       </div>
 
@@ -35,7 +35,7 @@ export default function PlansPage({ onBackHome, onOpenAuth, onInvest, plans = de
           <div key={p.id} className="relative bg-[#071738] border-2 border-amber-400/40 rounded-3xl p-6 shadow-2xl flex flex-col justify-between text-center">
             {p.popular && (
               <div className="absolute -top-3.5 left-1/2 -translate-x-1/2 bg-gradient-to-r from-amber-400 to-yellow-400 text-slate-950 text-[10px] font-black px-4 py-1 rounded-full uppercase tracking-wider shadow-md">
-                POPULAR DEMO
+                MOST POPULAR
               </div>
             )}
             <div>
@@ -61,7 +61,7 @@ export default function PlansPage({ onBackHome, onOpenAuth, onInvest, plans = de
           <span className="text-xs font-bold text-amber-400 uppercase">REFERRAL FRAMEWORK</span>
           <h2 className="text-xl font-black text-white mt-1">Four-level referral settings</h2>
           <p className="text-xs text-slate-400">
-            Admin-configurable example rates. No referral rewards are credited or paid in this demo.
+            Earn commission on deposits made by members you invite — across four levels. Commissions are credited to your account and tracked in real time from your dashboard.
           </p>
         </div>
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-center">
@@ -87,16 +87,16 @@ export default function PlansPage({ onBackHome, onOpenAuth, onInvest, plans = de
       {/* Payment Options */}
       <div className="bg-[#071738] border border-[#173b7d] rounded-3xl p-6 space-y-3">
         <span className="text-xs font-bold text-amber-400 uppercase">PAYMENT OPTIONS</span>
-        <h3 className="text-lg font-black text-white">Payment methods configured by admin</h3>
+        <h3 className="text-lg font-black text-white">How to deposit</h3>
         <p className="text-xs text-slate-400">
-          Displayed for future integration planning only. No payment is collected in this demo.
+          Deposits are made in USDT on the TRC-20 network. Send your deposit to the gateway address shown in your dashboard, submit the transaction ID, and your investment activates as soon as our team verifies it.
         </p>
         <div className="flex flex-wrap gap-3 pt-2">
           <span className="px-4 py-2 rounded-xl bg-[#030a1a] border border-[#173b7d] text-xs font-bold text-slate-300">
-            Binance (display only)
+            USDT &middot; TRC-20 Network
           </span>
           <span className="px-4 py-2 rounded-xl bg-[#030a1a] border border-[#173b7d] text-xs font-bold text-slate-300">
-            Touch 'n Go eWallet (display only)
+            Minimum Deposit &middot; $200
           </span>
         </div>
       </div>

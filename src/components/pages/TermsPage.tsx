@@ -28,29 +28,29 @@ export default function TermsPage({ onBackHome }) {
           <div>
             <strong className="block font-bold text-white mb-1">General Risk Warning</strong>
             <span>
-              Trading financial markets, including Gold (XAUUSD) and Silver (XAGUSD), involves significant financial risk. Losses can occur, including loss of principal. Demo website only. No return is guaranteed.
+              Trading financial markets, including Gold (XAUUSD) and Silver (XAGUSD), involves significant financial risk. Losses can occur, including loss of principal. No return is guaranteed, and past performance does not indicate future results.
             </span>
           </div>
         </div>
 
         <div>
-          <h3 className="text-lg font-bold text-white mb-2">1. Nature of the Demo Platform</h3>
+          <h3 className="text-lg font-bold text-white mb-2">1. Nature of the Service</h3>
           <p>
-            SR Investment is presented as an interface prototype and demo business concept. No actual financial transactions, cash deposits, or real profit dividends occur through this software.
+            SR Investment provides an online platform for investing in gold and silver (XAUUSD / XAGUSD) market programmes. Deposits are made in USDT (TRC-20) with a minimum of $200. Approved deposits are locked for 30 working days, and daily profit is credited on working days only — weekends (Friday and Saturday) and public holidays are excluded.
           </p>
         </div>
 
         <div>
           <h3 className="text-lg font-bold text-white mb-2">2. No Financial Advice</h3>
           <p>
-            Any simulated charts, rates, or figures displayed are for conceptual illustration only and do not constitute financial advice, investment recommendations, or an offer of securities.
+            Market information, rates and figures displayed on this platform are provided for general information only and do not constitute financial advice, investment recommendations, or an offer of securities. You are responsible for your own investment decisions.
           </p>
         </div>
 
         <div>
-          <h3 className="text-lg font-bold text-white mb-2">3. Pre-Launch Requirement</h3>
+          <h3 className="text-lg font-bold text-white mb-2">3. Account Verification (KYC)</h3>
           <p>
-            Before public launch, replace this sample content with reviewed, accurate company information and jurisdiction-specific legal documents.
+            To use the deposit and withdrawal features, members must complete identity verification (KYC). We may request supporting documents at any time, and accounts that provide false, incomplete or misleading information may be suspended.
           </p>
         </div>
 

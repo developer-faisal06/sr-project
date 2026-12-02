@@ -3,7 +3,7 @@ import { AlertCircle, AlertTriangle, Info, Sparkles } from 'lucide-react';
 
 export default function TopNoticeBar({ settings }) {
   // Support both legacy notice fields and new SiteSettings requirements
-  const text = settings?.global_notice_text || settings?.notice_text || 'Demo mode only. Institutional Gold & Commodity trading operates 24/5.';
+  const text = settings?.global_notice_text || settings?.notice_text || 'Institutional Gold & Commodity trading operates 24/5.';
   const visible = settings?.global_notice_visible !== undefined
     ? settings.global_notice_visible
     : (settings?.notice_visible !== false);

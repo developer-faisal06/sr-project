@@ -22,28 +22,28 @@ export default function PrivacyPage({ onBackHome }) {
 
       <div className="bg-[#071738] border border-[#173b7d] rounded-3xl p-6 sm:p-8 space-y-6 text-sm text-slate-300 leading-relaxed">
         <div>
-          <h3 className="text-lg font-bold text-white mb-2">1. Demo Environment Data Collection</h3>
+          <h3 className="text-lg font-bold text-white mb-2">1. Information We Collect</h3>
           <p>
-            SR Investment operates solely as an educational demonstration environment. We do not solicit, collect, or store real financial accounts, credit card credentials, or personal banking documents. Any mock credentials entered are used strictly for session simulation.
+            To open and operate your SR Investment account, we collect the information you provide during registration and identity verification — such as your name, email address, phone number and KYC documents — together with records of your deposits, investments, profits and withdrawals. We use this information solely to run your account, process transactions, meet verification requirements and provide support.
           </p>
         </div>
 
         <div>
           <h3 className="text-lg font-bold text-white mb-2">2. Local Storage &amp; Cookies</h3>
           <p>
-            Our website uses local browser storage strictly to remember your active user session and preference settings (such as UI theme and demo balance calculations). No persistent third-party tracking cookies are deployed for commercial advertising.
+            Our website uses local browser storage strictly to remember your active user session and preference settings (such as UI theme and dashboard preferences). No persistent third-party tracking cookies are deployed for commercial advertising.
           </p>
         </div>
 
         <div>
-          <h3 className="text-lg font-bold text-white mb-2">3. Pre-Launch Data Security</h3>
+          <h3 className="text-lg font-bold text-white mb-2">3. Data Security</h3>
           <p>
-            All interface endpoints are protected with standard transport layer security (TLS 1.3 / HTTPS). Before any prospective public launch, full data privacy audits and ISO-compliant data protection frameworks will be implemented.
+            All data transmitted between your device and our platform is protected with transport layer security (TLS / HTTPS). Account passwords are stored using industry-standard hashing, and access to member data is restricted to authorised personnel only. We review our security practices regularly to keep your information safe.
           </p>
         </div>
 
         <div className="p-4 rounded-2xl bg-amber-500/10 border border-amber-400/30 text-xs text-amber-200">
-          <strong>Notice:</strong> This is an illustrative demo policy. Replace with reviewed, jurisdiction-specific legal documentation prior to commercial launch.
+          <strong>Questions?</strong> If you have any questions about this policy or how your data is handled, contact our team through Live Support inside your dashboard or via the Contact page.
         </div>
       </div>
     </div>

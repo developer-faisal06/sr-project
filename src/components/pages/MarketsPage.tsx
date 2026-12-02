@@ -18,11 +18,11 @@ export default function MarketsPage({ onBackHome }) {
 
       <div className="text-center space-y-2">
         <span className="text-xs font-black text-amber-400 uppercase tracking-wider">
-          MARKET FOCUS ● DEMO
+          MARKET FOCUS
         </span>
         <h1 className="text-3xl sm:text-5xl font-black text-white">Gold &amp; Silver Markets</h1>
         <p className="text-xs sm:text-sm text-amber-300 font-semibold">
-          Illustrative visual only — not live market data.
+          Reference prices below — market values move continuously during trading sessions.
         </p>
       </div>
 
@@ -69,7 +69,7 @@ export default function MarketsPage({ onBackHome }) {
         <div>
           <span className="text-xs font-bold text-amber-400 uppercase">WHAT WE FOCUS ON</span>
           <h2 className="text-xl font-black text-white">A disciplined market approach</h2>
-          <p className="text-xs text-slate-400">Our proposed activity and strategy areas.</p>
+          <p className="text-xs text-slate-400">The strategy areas our trading desk works in every session.</p>
         </div>
         <div className="grid grid-cols-1 md:grid-cols-3 gap-4 text-xs">
           <div className="bg-[#071738] p-4 rounded-2xl border border-amber-400/30">

@@ -2,7 +2,7 @@
 
 export const defaultSettings = {
   site_logo_url: '',
-  notice_text: 'Demo mode only. No real deposits, investments, profit payments or withdrawals are processed.',
+  notice_text: 'Welcome to SR Investment. Gold & Commodity markets operate 24/5 — deposits are reviewed promptly by our desk.',
   email_provider: 'smtp',
   email_host: 'smtp.gmail.com',
   email_port: 587,
@@ -15,7 +15,7 @@ export const defaultSettings = {
   sms_provider_secret_name: '', // secrets live ONLY in server env vars (Fix 1.4)
   sms_country_code: 'US',
   sms_rate_limit_per_day: 50,
-  notice_badge: 'DEMO MODE ONLY',
+  notice_badge: 'GLOBAL NOTICE',
   notice_theme: 'gold',
   notice_visible: true,
   withdraw_warning_text: 'Notice: First approved deposit and accrued profits require 30 completed working days before withdrawal eligibility. Referral commissions require 30 working days. Weekends (Friday & Saturday) and institutional holidays are excluded.',

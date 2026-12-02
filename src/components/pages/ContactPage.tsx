@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { ArrowLeft, Mail, Clock, Send, MessageSquare, MapPin } from 'lucide-react';
+import { ArrowLeft, Clock, Send, MessageSquare, MapPin } from 'lucide-react';
 import { notifySuccess } from '../../lib/notify';
 import { submitContactInquiry } from '../../services/api';
 
@@ -36,7 +36,7 @@ export default function ContactPage({ onBackHome }) {
         <span className="text-xs font-black text-amber-400 uppercase tracking-wider">COMMUNICATION DESK</span>
         <h1 className="text-3xl sm:text-4xl font-black text-white">Contact SR Investment</h1>
         <p className="text-xs sm:text-sm text-slate-300">
-          Inquiries regarding market education, proposed operations, and platform partnerships.
+          Questions about accounts, deposits, withdrawals or partnerships — send us a message and our team will get back to you.
         </p>
       </div>
 
@@ -49,25 +49,25 @@ export default function ContactPage({ onBackHome }) {
           <div className="flex items-start space-x-3 text-xs text-slate-300">
             <Clock className="w-5 h-5 text-amber-400 flex-shrink-0 mt-0.5" />
             <div>
-              <span className="block font-bold text-white">Operating Observation Sessions</span>
+              <span className="block font-bold text-white">Trading Desk Hours</span>
               <span>London Session (08:00–16:00 GMT)</span>
               <span className="block">New York Session (13:00–21:00 GMT)</span>
             </div>
           </div>
 
           <div className="flex items-start space-x-3 text-xs text-slate-300">
-            <Mail className="w-5 h-5 text-cyan-400 flex-shrink-0 mt-0.5" />
+            <MessageSquare className="w-5 h-5 text-cyan-400 flex-shrink-0 mt-0.5" />
             <div>
-              <span className="block font-bold text-white">Email Desk</span>
-              <span className="break-all">support@srinvestment-demo.com</span>
+              <span className="block font-bold text-white">Live Support</span>
+              <span>Chat with our support team instantly from inside your dashboard — available to all registered members.</span>
             </div>
           </div>
 
           <div className="flex items-start space-x-3 text-xs text-slate-300">
             <MapPin className="w-5 h-5 text-emerald-400 flex-shrink-0 mt-0.5" />
             <div>
-              <span className="block font-bold text-white">Demo Concept Hub</span>
-              <span>Pre-launch trading operations prototype</span>
+              <span className="block font-bold text-white">Our Platform</span>
+              <span>Gold &amp; Silver (XAUUSD / XAGUSD) investment services, available online 24/5.</span>
             </div>
           </div>
         </div>

@@ -18,16 +18,16 @@ export default function AboutPage({ onBackHome }) {
       <div className="text-center space-y-3">
         <div className="inline-flex items-center space-x-2 px-3.5 py-1 rounded-full bg-amber-500/10 border border-amber-400/30 text-amber-300 text-xs font-black uppercase">
           <Compass className="w-3.5 h-3.5" />
-          <span>Demo Concept &amp; Approach</span>
+          <span>Our Approach &amp; Focus</span>
         </div>
         <h1 className="text-3xl sm:text-5xl font-black text-white">
           About Us <span className="text-amber-400 font-normal text-2xl sm:text-3xl block mt-1">/ আমাদের সম্পর্কে</span>
         </h1>
         <p className="text-sm sm:text-base text-slate-300 max-w-3xl mx-auto">
-          SR Investment is presented here as a demo concept focused on gold and silver market education and trading operations.
+          SR Investment is a gold and silver investment platform that gives members structured access to the XAUUSD and XAGUSD markets. Deposits start from $200, daily profit is credited on working days, and every balance, lock period and payout is tracked transparently from your personal dashboard.
         </p>
         <p className="text-xs sm:text-sm text-amber-200/90 font-medium max-w-2xl mx-auto">
-          SR Investment এখানে গোল্ড ও সিলভার মার্কেটভিত্তিক ট্রেডিং কার্যক্রমের একটি ডেমো ধারণা হিসেবে উপস্থাপিত।
+          SR Investment একটি গোল্ড ও সিলভার বিনিয়োগ প্ল্যাটফর্ম — সদস্যরা এখানে XAUUSD ও XAGUSD মার্কেটে কাঠামোবদ্ধভাবে বিনিয়োগ করতে পারেন, আর প্রতিটি ব্যালেন্স ও লেনদেন নিজের ড্যাশবোর্ড থেকে সরাসরি দেখতে পারেন।
         </p>
       </div>
 
@@ -86,10 +86,10 @@ export default function AboutPage({ onBackHome }) {
       <div className="bg-amber-500/10 border-2 border-amber-400/50 rounded-2xl p-5 text-center space-y-2">
         <div className="flex items-center justify-center space-x-2 text-amber-400 font-bold text-xs uppercase">
           <ShieldAlert className="w-4 h-4" />
-          <span>Notice</span>
+          <span>Good to know</span>
         </div>
         <p className="text-xs text-amber-200/90 max-w-xl mx-auto font-medium">
-          Before public launch, replace this sample content with reviewed, accurate company information and jurisdiction-specific legal documents.
+          Profit is credited only on working days — Friday and Saturday weekends and public holidays are excluded. Approved deposits stay locked for 30 working days, and withdrawals open once your lock period completes. Please read our Terms &amp; Conditions for the full details.
         </p>
       </div>
 
