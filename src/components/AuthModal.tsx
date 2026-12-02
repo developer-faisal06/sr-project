@@ -387,7 +387,7 @@ export default function AuthModal({ isOpen, mode, recoveryMode = false, onClose,
                   pattern="[0-9]{4}"
                   maxLength={4}
                   required
-                  placeholder="------"
+                  placeholder="----"
                   value={(otp ?? '')}
                   onChange={(e) => setOtp(e.target.value.replace(/\D/g, '').slice(0, 4))}
                   className="w-full min-w-0 px-3 py-3 min-h-[52px] rounded-xl bg-[#030a1a] border border-amber-400/50 text-lg text-white tracking-[0.5em] text-center font-black focus:border-amber-400 focus:outline-none"
