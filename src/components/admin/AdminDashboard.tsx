@@ -13,7 +13,6 @@ import DailyProfitLogs from './DailyProfitLogs';
 
 
 import WithdrawalApproval from './WithdrawalApproval';
-import ExposureMonitor from './ExposureMonitor';
 import SystemConfig from './SystemConfig';
 import PlanManager from './PlanManager';
 import NoticeManager from './NoticeManager';
@@ -41,7 +40,7 @@ import AdminOverview from './AdminOverview';
 // and keeps re-saving the bad value, breaking every later visit.
 const ADMIN_TAB_IDS = [
   'dashboard', 'withdrawals', 'profit-logs', 'locks', 'deposits', 'plans', 'users',
-  'kyc-review', 'referral', 'payments', 'notice', 'config', 'exposure',
+  'kyc-review', 'referral', 'payments', 'notice', 'config',
   'ai-support', 'support-messages', 'support-tickets',
   'support-customization', 'support-builder', 'support-faq', 'inbox'
 ];
@@ -107,7 +106,7 @@ export default function AdminDashboard({
 
   // Bring the newly selected tab into view. Tab content renders below the
   // always-visible KPI cards and the page used to keep its old scroll
-  // position on a tab switch, so a short tab (e.g. Commodity Exposure) or
+  // position on a tab switch, so a short tab or
   // its loading state could open entirely off-screen and the switch looked
   // like nothing happened.
   React.useEffect(() => {
@@ -177,7 +176,6 @@ export default function AdminDashboard({
     'payments': 'Payment Gateway',
     'notice': 'Notice Bar',
     'config': 'System Config',
-    'exposure': 'Commodity Exposure',
     'ai-support': 'Live Support Control',
     'support-messages': 'Support Messages',
     'support-tickets': 'Support Tickets',
@@ -286,7 +284,6 @@ export default function AdminDashboard({
             <SystemConfig settings={settings} onSaveSettings={onSaveSettings} />
           )}
 
-          {activeTab === 'exposure' && <ExposureMonitor />}
           {activeTab === 'ai-support' && <AiSupportControl settings={settings} onSaveSettings={onSaveSettings} />}
           {activeTab === 'support-messages' && <SupportMessages initialConversationId={pendingConversationId} onConversationOpened={() => setPendingConversationId(null)} />}
           {activeTab === 'support-tickets' && <SupportTickets />}

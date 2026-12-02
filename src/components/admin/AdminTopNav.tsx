@@ -23,7 +23,6 @@ const tabLabels = {
   payments: 'Payment Gateway',
   notice: 'Notice Bar',
   config: 'System Config',
-  exposure: 'Commodity Exposure',
   'ai-support': 'Live Support Control',
   'support-messages': 'Support Messages',
   'support-tickets': 'Support Tickets',

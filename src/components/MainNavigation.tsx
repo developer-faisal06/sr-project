@@ -3,7 +3,7 @@ import {
   Menu, X, Home, Info, LineChart, Layers, ShieldCheck, LayoutDashboard, TrendingUp,
   Users, Bell, ArrowLeftRight, Download, Upload, RefreshCw, Headphones, Settings,
   LogOut, Clock, CreditCard, Wallet, Bot, MessagesSquare, Inbox, Sliders, LayoutPanelTop,
-  Activity, Megaphone, ChevronRight, Shield
+  Megaphone, ChevronRight, Shield
 } from 'lucide-react';
 
 const getNavPublicItems = (isLoggedIn, userRole) => {
@@ -52,8 +52,7 @@ const adminSections = [
       ['referral', 'Referral Network', Users],
       ['payments', 'Payment & QR Gateway', Wallet],
       ['notice', 'Notice Bar', Megaphone],
-      ['config', 'System Configuration', Settings],
-      ['exposure', 'Commodity Exposure', Activity]
+      ['config', 'System Configuration', Settings]
     ]
   },
   {
