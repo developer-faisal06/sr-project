@@ -84,17 +84,29 @@ export const SYSTEM_SETTINGS_PUBLIC_COLUMNS =
   'id,notice_text,notice_badge,notice_theme,notice_visible,min_deposit,min_referral_withdrawal,lvl1_commission,lvl2_commission,lvl3_commission,lvl4_commission,binance_address,usdt_address,qr_code_url,office_address,support_email,trading_hours,maintenance_mode,updated_at,base_currency,supported_currencies,exchange_rates,currency_converter_enabled,require_email_verification,registration_enabled,deposit_enabled,withdrawal_enabled,reinvestment_enabled,referral_enabled,support_enabled,maintenance_message,maintenance_duration_hours,maintenance_ends_at,max_login_attempts,session_timeout_minutes,binance_enabled,touchngo_enabled,bkash_enabled,nagad_enabled,usdt_enabled,ai_chatbot_enabled,ai_guest_access_enabled,ai_logged_in_access_enabled,ai_provider,ai_model,ai_system_prompt,ai_temperature,ai_max_tokens,ai_daily_message_limit,ai_streaming_enabled,human_support_enabled,whatsapp_enabled,whatsapp_provider,whatsapp_phone_number,whatsapp_phone_number_id,whatsapp_business_account_id,whatsapp_verify_token_name,whatsapp_welcome_message,whatsapp_offline_message,live_support_enabled,live_support_label,live_support_welcome_message,live_support_offline_message,live_support_business_hours,live_support_guest_enabled,live_support_message_limit,live_support_rate_limit,live_support_handoff_enabled,live_support_handoff_keywords,live_support_retention_days,live_support_attachment_enabled,live_support_max_attachment_mb,live_support_sound_enabled,live_support_typing_indicator,live_support_streaming_enabled,live_support_updated_at,support_logo_url,support_ai_avatar_url,support_agent_avatar_url,support_widget_avatar_url,live_support_notifications_enabled,live_support_custom_amount_enabled,support_theme,support_primary_color,support_accent_color,support_header_color,support_user_bubble_color,support_agent_bubble_color,support_text_color,support_widget_position,support_widget_size,support_border_radius,support_open_animation,support_message_animation,support_button_animation,support_animation_speed,support_time_format,support_date_format,support_language,support_quick_replies_enabled,support_typing_indicator_enabled,support_auto_scroll_enabled,support_realtime_enabled,support_center_title,support_center_subtitle,support_center_badge,support_center_response_time,support_center_online_text,support_center_offline_text,support_center_enabled,support_overview_enabled,support_ticket_form_enabled,support_my_tickets_enabled,support_live_chat_enabled,support_faq_enabled,support_contact_enabled,support_quick_actions_enabled,support_section_order,deposit_lock_working_days,referral_lock_working_days,lock_timezone,lock_weekend_days,lock_policy_enabled,email_provider,email_host,email_port,email_encryption,email_from_name,email_from_email,email_fallback_provider,sms_provider,sms_sender_id,sms_country_code,sms_rate_limit_per_day,withdraw_warning_text,invest_warning_text,global_notice_text,global_notice_visible,global_notice_style,site_logo_url,session_duration_days';
 
 export const SETTINGS_CACHE_KEY = 'sr_settings_cache_v1';
+// Secret columns must never sit in the local settings cache: caches written
+// by older app versions still hold them, and any save that spread the cached
+// object back into the settings upsert was rejected by the database.
+const stripSettingsSecrets = (obj) => {
+  if (!obj || typeof obj !== 'object') return obj;
+  const clean = { ...obj };
+  delete clean.email_provider_secret_name;
+  delete clean.sms_provider_secret_name;
+  delete clean.whatsapp_secret_name;
+  delete clean.ai_secret_name;
+  return clean;
+};
 export const loadCachedSettings = () => {
   try {
     const raw = localStorage.getItem(SETTINGS_CACHE_KEY);
     if (!raw) return null;
     const parsed = JSON.parse(raw);
     if (!parsed || typeof parsed !== 'object') return null;
-    return { ...defaultSettings, ...parsed };
+    return { ...defaultSettings, ...stripSettingsSecrets(parsed) };
   } catch { return null; }
 };
 export const cacheSettings = (s) => {
-  try { if (s && typeof s === 'object') localStorage.setItem(SETTINGS_CACHE_KEY, JSON.stringify(s)); } catch {}
+  try { if (s && typeof s === 'object') localStorage.setItem(SETTINGS_CACHE_KEY, JSON.stringify(stripSettingsSecrets(s))); } catch {}
 };
 
 export const defaultPlans = [
@@ -880,19 +892,26 @@ export async function updatePlatformSettings(settings) {
     payload.email_port = Number(settings.smtp_config.port || 587);
     payload.email_from_email = settings.smtp_config.fromEmail || settings.smtp_config.user;
     payload.email_from_name = settings.smtp_config.fromName;
-    // Only overwrite the stored app password when a new one was typed —
-    // the browser can no longer read the stored value, so an empty field
-    // means "keep the current password", never "clear it".
-    if (settings.smtp_config.pass) payload.email_provider_secret_name = settings.smtp_config.pass;
-    else delete payload.email_provider_secret_name;
     payload.email_provider = 'smtp';
   }
-  // Same keep-if-blank rule for every secret field that arrived via the
-  // settings object spread.
-  if (!payload.email_provider_secret_name) delete payload.email_provider_secret_name;
-  if (!payload.sms_provider_secret_name || payload.sms_provider_secret_name === ':') delete payload.sms_provider_secret_name;
-  if (!payload.whatsapp_secret_name) delete payload.whatsapp_secret_name;
-  if (!payload.ai_secret_name) delete payload.ai_secret_name;
+  // Secrets NEVER travel inside the settings upsert. An upsert that touches
+  // a column this role cannot SELECT is rejected wholesale (42501
+  // "permission denied for table system_settings") — that is why SystemConfig
+  // saves kept failing whenever a secret value rode along (typed into a
+  // form, or carried in from the local settings cache). Collect any
+  // non-blank secret values and route them through the admin-only
+  // SECURITY DEFINER RPC after the upsert; blank means "keep the stored
+  // value", exactly as before.
+  const secretValues = {
+    p_email_secret: payload.email_provider_secret_name || settings.smtp_config?.pass || null,
+    p_sms_secret: payload.sms_provider_secret_name && payload.sms_provider_secret_name !== ':' ? payload.sms_provider_secret_name : null,
+    p_whatsapp_secret: payload.whatsapp_secret_name || null,
+    p_ai_secret: payload.ai_secret_name || null
+  };
+  delete payload.email_provider_secret_name;
+  delete payload.sms_provider_secret_name;
+  delete payload.whatsapp_secret_name;
+  delete payload.ai_secret_name;
 
   // Delete non-column fields to prevent PGRST204 errors
   delete payload.smtp_config;
@@ -905,6 +924,10 @@ export async function updatePlatformSettings(settings) {
   // the payload that was written.
   const { error } = await supabase.from('system_settings').upsert(payload);
   if (error) throw error;
+  if (Object.values(secretValues).some(Boolean)) {
+    const { error: secretError } = await supabase.rpc('admin_set_settings_secrets', secretValues);
+    if (secretError) throw secretError;
+  }
   return {
     ...defaultSettings,
     ...payload,

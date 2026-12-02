@@ -257,6 +257,9 @@ export default function SystemConfig({ settings = defaultSettings, onSaveSetting
       </div>
 
       <form onSubmit={handleSaveAll} className='space-y-4 text-xs'>
+        {/* Top row: Logo | Minimum Deposit | Login Session — three columns
+            on desktop, stacked on mobile. */}
+        <div className='grid gap-4 lg:grid-cols-3 items-start'>
         {/* Branding: site logo shown in the mobile/desktop headers and nav drawer */}
         <div className='bg-[#030a1a] p-4 rounded-xl border border-amber-400/30 space-y-3'>
           <div className='flex flex-wrap justify-between items-center gap-2'>
@@ -267,7 +270,7 @@ export default function SystemConfig({ settings = defaultSettings, onSaveSetting
             <div className='w-16 h-16 rounded-xl bg-[#071738] border border-[#173b7d] flex items-center justify-center overflow-hidden shrink-0'>
               {siteLogoUrl ? <img src={siteLogoUrl} alt='Site logo' className='max-w-full max-h-full object-contain' /> : <span className='text-[9px] text-slate-500 font-bold text-center px-1'>NO LOGO</span>}
             </div>
-            <div className='flex-1 min-w-[200px] space-y-2'>
+            <div className='flex-1 min-w-[150px] space-y-2'>
               <input value={siteLogoUrl?.startsWith('data:') ? '' : (siteLogoUrl || '')} onChange={(e) => setSiteLogoUrl(e.target.value)} placeholder='Logo image URL (or upload)' className='w-full p-2 rounded bg-[#071738] border border-[#173b7d] text-white text-base sm:text-xs' />
               <div className='flex flex-wrap gap-2'>
                 <label className='px-3 py-2 rounded-lg bg-cyan-600 hover:bg-cyan-500 text-white font-bold text-[11px] cursor-pointer'>Upload Logo<input type='file' accept='image/*' className='hidden' onChange={(e) => { const file = e.target.files?.[0]; if (!file || !file.type.startsWith('image/')) return; if (file.size > 1024 * 1024) { notifyWarning('Logo Too Large', 'Please choose an image under 1 MB.'); return; } const reader = new FileReader(); reader.onload = () => setSiteLogoUrl(String(reader.result || '')); reader.readAsDataURL(file); }} /></label>
@@ -277,12 +280,19 @@ export default function SystemConfig({ settings = defaultSettings, onSaveSetting
             </div>
           </div>
         </div>
-        <div className='bg-[#030a1a] p-3 rounded-xl border border-[#173b7d] space-y-1'>
-          <label className='font-bold text-slate-300 block'>Minimum Deposit ($)</label>
-          <input
-            type='number' min='10' value={(minDeposit ?? '')} onChange={(e) => setMinDeposit(Number(e.target.value))}
-            className='w-full p-2 rounded bg-[#071738] border border-[#173b7d] text-white text-base sm:text-xs'
-          />
+        <div className='bg-[#030a1a] p-4 rounded-xl border border-[#173b7d] space-y-3'>
+          <div className='flex flex-wrap justify-between items-center gap-2'>
+            <span className='font-bold text-slate-300 uppercase block'>Minimum Deposit</span>
+            <button type='button' onClick={() => commitSection('Minimum Deposit', { min_deposit: minDeposit })} className='px-3 py-1.5 rounded bg-cyan-600 hover:bg-cyan-500 text-white font-bold text-[10px] cursor-pointer whitespace-nowrap shrink-0'>Update</button>
+          </div>
+          <div>
+            <label className='text-[10px] text-slate-400 block mb-1'>Minimum deposit amount ($)</label>
+            <input
+              type='number' min='10' value={(minDeposit ?? '')} onChange={(e) => setMinDeposit(Number(e.target.value))}
+              className='w-full p-2 rounded bg-[#071738] border border-[#173b7d] text-white text-base sm:text-xs'
+            />
+          </div>
+          <p className='text-[10px] text-slate-400'>The smallest deposit a user can submit. The Starter plan range starts at this amount too.</p>
         </div>
 
         {/* Login Session Duration */}
@@ -309,6 +319,7 @@ export default function SystemConfig({ settings = defaultSettings, onSaveSetting
               className='w-full p-2 rounded bg-[#071738] border border-[#173b7d] text-white text-base sm:text-xs'
             />
           </div>
+        </div>
         </div>
 
         {/* Currency Section 1: Primary Currency */}
