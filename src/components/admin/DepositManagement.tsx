@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { CheckCircle2, RefreshCw, XCircle, Eye, X, Clock, Smartphone, Monitor, Tablet, Copy, Check } from 'lucide-react';
 import { approveInvestmentOrder, rejectInvestmentOrder, fetchInvestmentOrdersForAdmin, dispatchApprovalEmail } from '../../services/api';
 import { notifyError, notifySuccess } from '../../lib/notify';
+import { inAppPrompt } from '../InAppPrompt';
 import { supabase } from '../../lib/supabaseClient';
 
 export default function DepositManagement() {
@@ -76,7 +77,17 @@ export default function DepositManagement() {
   }, []);
 
   const approve = async (order) => {
-    const note = window.prompt('Optional approval note:', 'Payment verified by admin');
+    // In-app prompt, NOT window.prompt: the native dialog is suppressed in
+    // WebView/in-app browsers and auto-dismissed (returns null) under
+    // automation, which silently aborted every approve/reject before the
+    // service call was ever reached.
+    const note = await inAppPrompt({
+      title: 'Approve Payment',
+      label: `Approve the ${order.currency || 'USD'} ${Number(order.amount || 0).toLocaleString()} deposit from ${order.user_name || order.user_id}? Optional approval note:`,
+      defaultValue: 'Payment verified by admin',
+      confirmText: 'Approve Payment',
+      multiline: true
+    });
     if (note === null) return;
     try {
       const updated = await approveInvestmentOrder(order.id, note);
@@ -103,7 +114,13 @@ export default function DepositManagement() {
   };
 
   const reject = async (order) => {
-    const note = window.prompt('Reason for rejection:', 'Transaction reference could not be verified');
+    const note = await inAppPrompt({
+      title: 'Reject Payment',
+      label: `Reject the ${order.currency || 'USD'} ${Number(order.amount || 0).toLocaleString()} deposit from ${order.user_name || order.user_id}? Reason for rejection (sent to the user):`,
+      defaultValue: 'Transaction reference could not be verified',
+      confirmText: 'Reject Payment',
+      multiline: true
+    });
     if (note === null) return;
     try {
       const updated = await rejectInvestmentOrder(order.id, note);

@@ -1,6 +1,6 @@
 ﻿import React, { useEffect, useState } from 'react';
 import { Bot, BookOpen, Phone, Save, Trash2, Pencil, X, Check } from 'lucide-react';
-import { notifyError, notifySuccess } from '../../lib/notify';
+import { notifyError, notifySuccess, notifyConfirm } from '../../lib/notify';
 import { fetchAiProviders, saveAiProvider, fetchKnowledgeDocuments, saveKnowledgeDocument, updateKnowledgeDocument, deleteKnowledgeDocument, saveWhatsappSettings, discoverGeminiModels } from '../../services/api';
 
 export default function AiSupportControl({ settings, onSaveSettings }) {
@@ -25,7 +25,7 @@ export default function AiSupportControl({ settings, onSaveSettings }) {
     } catch (e) { notifyError('Update Failed', e.message); }
   };
   const removeDoc = async (doc) => {
-    if (!window.confirm(`Delete "${doc.title}"? This cannot be undone.`)) return;
+    if (!await notifyConfirm('Delete Knowledge Document?', `Delete "${doc.title}"? This cannot be undone.`, 'Delete')) return;
     try { await deleteKnowledgeDocument(doc.id); setDocs(docs.filter((d) => d.id !== doc.id)); notifySuccess('Knowledge Deleted', 'Document removed.'); } catch (e) { notifyError('Delete Failed', e.message); }
   };
   const saveWA = async () => { try { await saveWhatsappSettings(wa); await onSaveSettings({ whatsapp_enabled: wa.enabled, whatsapp_provider: wa.provider, whatsapp_phone_number: wa.phone_number, whatsapp_secret_name: wa.secret_name }); notifySuccess('WhatsApp Saved', 'Server secret name saved.'); } catch (e) { notifyError('WhatsApp Failed', e.message); } };

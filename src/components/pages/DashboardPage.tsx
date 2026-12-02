@@ -182,8 +182,14 @@ export default function DashboardPage({
           }));
         }
 
-        // Load active investments specifically for this user
-        const currentUserId = targetId || user?.id;
+        // Load active investments specifically for this user.
+        // Use the RESOLVED profile id (pData.id), not the raw incoming id:
+        // the profile above is resolved through id → email → auth_user_id
+        // fallbacks, but transactions/investments were previously fetched
+        // with the unresolved id (often the auth UUID), which matches no
+        // investment_orders rows — the profile and KPIs loaded fine while
+        // the Transaction Ledger came back empty.
+        const currentUserId = pData?.id || targetId || user?.id;
         if (currentUserId) {
           try {
             const { data: invData } = await supabase.from('active_investments').select('*').eq('user_id', currentUserId);
@@ -270,6 +276,23 @@ export default function DashboardPage({
       unsubUser();
     };
   }, [user?.id, userData?.id, userData?.email]);
+
+  // The Transaction Ledger must always show the same merged, live list as
+  // the dashboard's Recent Transactions (fetchMyTransactions merges
+  // investment_orders + withdrawals + financial_ledger). Refetch it with
+  // the resolved profile id every time the ledger tab is opened, so the
+  // page can never sit on a stale/empty list left over from an earlier
+  // load that ran before the profile id was resolved.
+  useEffect(() => {
+    if (activeTab !== 'transactions' && activeTab !== 'recent-transactions') return;
+    const uid = user?.id;
+    if (!uid) return;
+    let cancelled = false;
+    fetchMyTransactions(uid)
+      .then((liveTxs) => { if (!cancelled) setTransactions(liveTxs || []); })
+      .catch(() => {});
+    return () => { cancelled = true; };
+  }, [activeTab, user?.id]);
 
   const cur = user.currency === 'BDT' ? '৳' : user.currency === 'EUR' ? '€' : '$';
   const fmt = (val) => `${cur}${Number(val || 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;

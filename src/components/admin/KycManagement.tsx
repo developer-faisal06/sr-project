@@ -2,6 +2,7 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { ShieldCheck, Search, CheckCircle2, XCircle, FileText, X, Eye } from 'lucide-react';
 import { fetchKycProfilesForAdmin, reviewKycProfile, fetchKycDocumentList, dispatchApprovalEmail } from '../../services/api';
 import { notifyError, notifySuccess, notifyWarning } from '../../lib/notify';
+import { inAppPrompt } from '../InAppPrompt';
 import { supabase } from '../../lib/supabaseClient';
 
 const statusMap = {
@@ -92,7 +93,13 @@ export default function KycManagement() {
   };
 
   const reject = async (record) => {
-    const note = reviewNote.trim() || window.prompt('Reject reason:', 'Document incomplete or not clear');
+    const note = reviewNote.trim() || await inAppPrompt({
+      title: 'Reject KYC',
+      label: 'Reject reason (sent to the user):',
+      defaultValue: 'Document incomplete or not clear',
+      confirmText: 'Reject KYC',
+      multiline: true
+    });
     if (!note || note.trim().length < 3) {
       notifyWarning('Reason required', 'A rejection reason of at least 3 characters is required.');
       return;

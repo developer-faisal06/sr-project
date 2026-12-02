@@ -3,6 +3,7 @@ import React, { useState, useEffect } from 'react';
 import { Settings, Save, CheckCircle } from 'lucide-react';
 import { defaultSettings, sendEmailVerificationOtp, dispatchApprovalEmail } from '../../services/api';
 import { notifySuccess, notifyWarning, notifyError } from '../../lib/notify';
+import { inAppPrompt } from '../InAppPrompt';
 
 export const GLOBAL_SMS_PROVIDERS = [
   { id: 'vonage', name: 'Vonage / Nexmo (Global Enterprise)' },
@@ -329,7 +330,12 @@ export default function SystemConfig({ settings = defaultSettings, onSaveSetting
               <button
                 type='button'
                 onClick={async () => {
-                  const targetEmail = window.prompt('Enter an email address to send test SMTP email OTP:', smtp.fromEmail || 'test@example.com');
+                  const targetEmail = await inAppPrompt({
+                    title: 'Send Test Email',
+                    label: 'Enter an email address to send test SMTP email OTP:',
+                    defaultValue: smtp.fromEmail || 'test@example.com',
+                    confirmText: 'Send Test Email'
+                  });
                   if (!targetEmail) return;
                   try {
                     const res = await dispatchApprovalEmail('TEST', { to: targetEmail });

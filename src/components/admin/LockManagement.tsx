@@ -3,6 +3,7 @@ import React, { useEffect, useState } from 'react';
 import { LockKeyhole, Plus, RefreshCw, Unlock, CalendarDays, Trash2, Save, Megaphone, ShieldAlert, Clock } from 'lucide-react';
 import { createManualWithdrawalLock, fetchAllWithdrawalLocks, releaseWithdrawalLock, fetchHolidays, createHolidaysWithNotification, deleteHoliday, updateSiteSettings } from '../../services/api';
 import { notifyError, notifySuccess, notifyWarning } from '../../lib/notify';
+import { inAppPrompt } from '../InAppPrompt';
 
 export default function LockManagement({ users = [], settings = {}, onSaveSettings }: any) {
   const [locks, setLocks] = useState([]);
@@ -121,7 +122,12 @@ export default function LockManagement({ users = [], settings = {}, onSaveSettin
   };
 
   const release = async (lock: any) => {
-    const reason = window.prompt('Enter a reason for releasing this lock:');
+    const reason = await inAppPrompt({
+      title: 'Release Lock',
+      label: 'Enter a reason for releasing this lock (saved to the audit log):',
+      confirmText: 'Release Lock',
+      multiline: true
+    });
     if (!reason || reason.trim().length < 3) return;
     try { 
       const updated = await releaseWithdrawalLock(lock.id, reason); 

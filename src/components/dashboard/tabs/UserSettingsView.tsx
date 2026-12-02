@@ -1,6 +1,7 @@
 import React, { useState } from "react";
 import { Settings, User, Lock, Bell, Shield, Save, CheckCircle2 } from "lucide-react";
 import { notifySuccess, notifyWarning, notifyError } from "../../../lib/notify";
+import { inAppPrompt } from "../../InAppPrompt";
 import { supabase } from '../../../lib/supabaseClient';
 import { sendPhoneVerificationOtp, verifyPhoneOtp, sendEmailVerificationOtp, verifyEmailOtp } from '../../../services/api';
 
@@ -128,7 +129,12 @@ export default function UserSettingsView({ user = {}, onSaveProfile, settings }:
                         try {
                           const res = await sendEmailVerificationOtp(user.email);
                           notifySuccess('OTP Sent via SMTP', res.message || `Verification code sent to ${user.email}`);
-                          const entered = window.prompt(`[SR INVESTMENT EMAIL VERIFICATION]\nEnter the 6-digit OTP code sent to ${user.email}:`);
+                          const entered = await inAppPrompt({
+                            title: 'Email Verification',
+                            label: `Enter the 6-digit OTP code sent to ${user.email}:`,
+                            confirmText: 'Verify',
+                            inputMode: 'numeric'
+                          });
                           if (entered) {
                             const vRes = await verifyEmailOtp(entered, user.email);
                             if (vRes.success) {
@@ -165,7 +171,12 @@ export default function UserSettingsView({ user = {}, onSaveProfile, settings }:
                         try {
                           const res = await sendPhoneVerificationOtp(phone);
                           notifySuccess('OTP Sent from SR INVESTMENT', res.message || `Verification code sent to ${phone}`);
-                          const entered = window.prompt(`[SR INVESTMENT SMS]\nEnter the 6-digit OTP code sent to ${phone}:`);
+                          const entered = await inAppPrompt({
+                            title: 'Phone Verification',
+                            label: `Enter the 6-digit OTP code sent to ${phone}:`,
+                            confirmText: 'Verify',
+                            inputMode: 'numeric'
+                          });
                           if (entered) {
                             const vRes = await verifyPhoneOtp(phone, entered);
                             if (vRes.success) {

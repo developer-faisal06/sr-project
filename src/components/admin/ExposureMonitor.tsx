@@ -1,5 +1,5 @@
-import React, { useEffect, useState } from 'react';
-import { ShieldCheck, BarChart3 } from 'lucide-react';
+import React, { useEffect, useRef, useState } from 'react';
+import { ShieldCheck, BarChart3, Loader2 } from 'lucide-react';
 import { supabase } from '../../lib/supabaseClient';
 
 // Fix R7.4: this panel previously displayed invented gold/silver
@@ -9,8 +9,12 @@ import { supabase } from '../../lib/supabaseClient';
 export default function ExposureMonitor() {
   const [stats, setStats] = useState<any>(null);
   const [error, setError] = useState('');
+  const [slow, setSlow] = useState(false);
+  const mounted = useRef(true);
 
   useEffect(() => {
+    mounted.current = true;
+    const slowTimer = setTimeout(() => { if (mounted.current) setSlow(true); }, 6000);
     (async () => {
       try {
         const [profiles, withdrawals, locks] = await Promise.all([
@@ -18,8 +22,13 @@ export default function ExposureMonitor() {
           supabase.from('withdrawals').select('amount, status').eq('status', 'Pending'),
           supabase.from('referral_commission_locks').select('commission_amount').eq('status', 'LOCKED')
         ]);
+        // Check every leg: previously only profiles.error was checked, so a
+        // failed withdrawals/locks query silently rendered wrong totals.
         if (profiles.error) throw profiles.error;
-        const sum = (rows: any[] = [], key: string) => rows.reduce((a, r) => a + Number(r?.[key] || 0), 0);
+        if (withdrawals.error) throw withdrawals.error;
+        if (locks.error) throw locks.error;
+        const sum = (rows: any[] = [], key: string) => (rows || []).reduce((a, r) => a + Number(r?.[key] || 0), 0);
+        if (!mounted.current) return;
         setStats({
           activeCapital: sum(profiles.data, 'active_capital'),
           locked: sum(profiles.data, 'locked_balance'),
@@ -30,15 +39,27 @@ export default function ExposureMonitor() {
           lockedReferral: sum(locks.data || [], 'commission_amount')
         });
       } catch (e: any) {
-        setError(e?.message || 'Could not load exposure data.');
+        if (mounted.current) setError(e?.message || 'Could not load exposure data.');
       }
     })();
+    return () => {
+      mounted.current = false;
+      clearTimeout(slowTimer);
+    };
   }, []);
 
   const fmt = (n: number) => '$' + Number(n || 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
-  if (error) return <div className="bg-[#071738] border border-red-500/40 rounded-2xl p-6 text-red-300 text-sm">{error}</div>;
-  if (!stats) return <div className="bg-[#071738] border border-[#173b7d] rounded-2xl p-6 text-slate-300 text-sm">Loading real exposure data…</div>;
+  if (error) return <div className="bg-[#071738] border border-red-500/40 rounded-2xl p-6 text-red-300 text-sm">Commodity Exposure could not be loaded: {error}</div>;
+  if (!stats) return (
+    <div className="bg-[#071738] border border-[#173b7d] rounded-2xl p-6 space-y-2">
+      <p className="text-slate-200 text-sm font-bold flex items-center gap-2">
+        <Loader2 className="w-4 h-4 animate-spin text-amber-400" />
+        Commodity Exposure — loading real exposure data…
+      </p>
+      {slow && <p className="text-slate-400 text-xs">Still loading — the database is taking longer than usual. Check your connection; the figures appear here as soon as they arrive.</p>}
+    </div>
+  );
 
   const cards = [
     { label: 'Active Capital (user principal at work)', value: stats.activeCapital },

@@ -31,6 +31,7 @@ import LockManagement from './LockManagement';
 import DepositManagement from './DepositManagement';
 import KycManagement from './KycManagement';
 import AdminTopNav from './AdminTopNav';
+import TabErrorBoundary from './TabErrorBoundary';
 
 
 export default function AdminDashboard({ 
@@ -80,6 +81,15 @@ export default function AdminDashboard({
     window.addEventListener('sr:navigate-admin-tab', navigateFromMain);
     return () => window.removeEventListener('sr:navigate-admin-tab', navigateFromMain);
   }, []);
+
+  // Bring the newly selected tab into view. Tab content renders below the
+  // always-visible KPI cards and the page used to keep its old scroll
+  // position on a tab switch, so a short tab (e.g. Commodity Exposure) or
+  // its loading state could open entirely off-screen and the switch looked
+  // like nothing happened.
+  React.useEffect(() => {
+    try { window.scrollTo({ top: 0, behavior: 'auto' }); } catch {}
+  }, [activeTab]);
 
   // Dispatch any DB-queued event emails (daily profit credits,
   // referral commissions) whenever the admin panel opens.
@@ -210,7 +220,8 @@ export default function AdminDashboard({
 
       {/* Main content is navigated by MainNavigation. */}
       <div className="min-w-0 space-y-6">
-  
+        <TabErrorBoundary key={activeTab} tabName={currentTabName}>
+
           {activeTab === 'withdrawals' && (
             <WithdrawalApproval withdrawals={withdrawals} onApprove={onApproveWithdrawal} onReject={onRejectWithdrawal} />
           )}
@@ -255,6 +266,13 @@ export default function AdminDashboard({
           {activeTab === 'support-builder' && <SupportCenterBuilder settings={settings} onSaveSettings={onSaveSettings} />}
           {activeTab === 'support-faq' && <SupportFaqManager />}
           {activeTab === 'inbox' && <Inbox />}
+
+          {!tabLabels[activeTab] && (
+            <div className="bg-[#071738] border border-[#173b7d] rounded-2xl p-6 text-slate-300 text-sm">
+              This section is not available. Use the menu to pick another section.
+            </div>
+          )}
+        </TabErrorBoundary>
         </div>
 
 

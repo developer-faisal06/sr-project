@@ -24,6 +24,7 @@ import AiChatWidget from './components/AiChatWidget';
 import { notifySuccess, notifyWarning, notifyConfirm, notifyError } from './lib/notify';
 import { defaultSettings, defaultPlans, fetchSystemSettings, saveSystemSettings, fetchPlans, savePlan, deletePlan, updateUserRole, fetchAdminUsers, createProfileRecord, updateProfileRecord, deleteProfileRecord, fetchPaymentGateways, updatePaymentGateway, updatePlatformSettings, updateUserStatus, fetchWithdrawalsForAdmin, reviewWithdrawal, subscribeToPlatformRealtime, fetchHolidays, dispatchApprovalEmail, captureReferralFromUrl } from './services/api';
 import MainNavigation from './components/MainNavigation';
+import { InAppPromptHost } from './components/InAppPrompt';
 
 
 const LS = 'sr_auth_v2';
@@ -872,6 +873,7 @@ export default function App() {
   return (
     <div className="min-h-screen w-full min-w-0 overflow-x-clip bg-[#040c1d] font-sans">
       <Toaster richColors position="top-center" theme="dark" closeButton />
+      <InAppPromptHost />
       <MainNavigation activePage={activePage} isLoggedIn={isLoggedIn} userRole={userRole} user={authUser || userData} onNavigate={nav} onOpenAuth={(m) => setAuthModal({ isOpen: true, mode: m })} onLogout={onLogout} logoUrl={settings?.site_logo_url || ''} />
       {showTopNotice && <TopNoticeBar settings={settings} />}
       <main>
