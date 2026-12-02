@@ -1,4 +1,5 @@
-import React, { useEffect } from 'react';
+import React, { useEffect, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { Bell, Clock, X } from 'lucide-react';
 
 const ICONS: Record<string, string> = { SUPPORT: '💬', TICKET: '🎫', DEPOSIT: '💳', WITHDRAWAL: '💸', INVESTMENT: '📈', INBOX: '✉️', ACCOUNT: '👤', SYSTEM: '🔔', REFERRAL: '👥' };
@@ -7,6 +8,12 @@ const ICONS: Record<string, string> = { SUPPORT: '💬', TICKET: '🎫', DEPOSIT
 // full message and time — when a user taps it in the bell dropdown or
 // in the Notifications tab.
 export default function NotificationDetailModal({ item, onClose, onAction }: any) {
+  // Rendered through a portal at body level: inside the sticky
+  // dashboard header the popup would otherwise be trapped in the
+  // header's stacking context and clipped/misplaced on mobile.
+  const [mounted, setMounted] = useState(false);
+  useEffect(() => { setMounted(true); }, []);
+
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose?.(); };
     document.addEventListener('keydown', onKey);
@@ -15,11 +22,11 @@ export default function NotificationDetailModal({ item, onClose, onAction }: any
     return () => { document.removeEventListener('keydown', onKey); document.body.style.overflow = prev; };
   }, [onClose]);
 
-  if (!item) return null;
+  if (!item || !mounted) return null;
   const category = String(item.category || 'SYSTEM').toUpperCase();
 
-  return (
-    <div className="fixed inset-0 z-[120] flex items-center justify-center p-4 bg-black/70 backdrop-blur-sm" onClick={onClose} role="dialog" aria-modal="true" aria-label="Notification details">
+  return createPortal(
+    <div className="fixed inset-0 z-[220] flex items-center justify-center p-4 bg-black/70 backdrop-blur-sm" onClick={onClose} role="dialog" aria-modal="true" aria-label="Notification details">
       <div className="relative w-full max-w-md rounded-2xl border border-amber-400/40 bg-[#07193d] shadow-2xl overflow-hidden" onClick={(e) => e.stopPropagation()}>
         <div className="h-1.5 w-full bg-gradient-to-r from-amber-500 via-yellow-400 to-amber-500" />
         <div className="p-5 sm:p-6">
@@ -48,6 +55,6 @@ export default function NotificationDetailModal({ item, onClose, onAction }: any
           )}
         </div>
       </div>
-    </div>
+    </div>, document.body
   );
 }

@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { Bell, CheckCheck, ExternalLink } from 'lucide-react';
 import { fetchNotifications, markAllNotificationsRead, markNotificationRead, markNotificationSeen, markBroadcastsRead, withBroadcastReadState } from '../services/api';
 import { supabase } from '../lib/supabaseClient';
@@ -10,23 +11,23 @@ const isOtpNotification = (item: any) => ['EMAIL_OTP', 'PHONE_OTP', 'PASSWORD_RE
 export default function NotificationCenter({ userId, isAdmin = false, onNavigate, onOpenNotificationsTab }: any) {
   const [open, setOpen] = useState(false);
   const [selected, setSelected] = useState<any>(null);
+  const [panelStyle, setPanelStyle] = useState<any>(null);
+  const btnRef = useRef<HTMLButtonElement>(null);
   const [items, setItems] = useState<any[]>([]);
   const known = useRef(new Set()); 
   const initialized = useRef(false);
   const dropdownRef = useRef<HTMLDivElement>(null);
 
+  // The panel is rendered in a portal at the body level (below), so
+  // outside taps are handled by its backdrop; here we only close on
+  // Escape / viewport resize.
   useEffect(() => {
-    const handleClickOutside = (e: MouseEvent) => {
-      if (dropdownRef.current && !dropdownRef.current.contains(e.target as Node)) {
-        setOpen(false);
-      }
-    };
-    if (open) {
-      document.addEventListener('mousedown', handleClickOutside);
-    }
-    return () => {
-      document.removeEventListener('mousedown', handleClickOutside);
-    };
+    if (!open) return undefined;
+    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') setOpen(false); };
+    const onResize = () => setOpen(false);
+    document.addEventListener('keydown', onKey);
+    window.addEventListener('resize', onResize);
+    return () => { document.removeEventListener('keydown', onKey); window.removeEventListener('resize', onResize); };
   }, [open]);
 
   const load = async () => {
@@ -103,15 +104,31 @@ export default function NotificationCenter({ userId, isAdmin = false, onNavigate
     setItems((rows) => rows.map((row) => ({ ...row, is_read: true })));
   };
 
+  // Position the panel from the bell's real on-screen rectangle:
+  // full-width sheet on phones, 360px card under the bell on desktop.
+  const toggle = () => {
+    if (open) { setOpen(false); return; }
+    const rect = btnRef.current?.getBoundingClientRect();
+    const vw = window.innerWidth;
+    if (rect) {
+      if (vw < 640) setPanelStyle({ top: Math.max(60, rect.bottom + 8), left: 12, right: 12 });
+      else setPanelStyle({ top: rect.bottom + 8, right: Math.max(12, vw - rect.right), width: 360 });
+    } else {
+      setPanelStyle({ top: 72, left: 12, right: 12 });
+    }
+    setOpen(true);
+  };
+
   return (
     <div className='relative' ref={dropdownRef}>
-      {/* Responsive notification popover: OTP events are excluded at the database layer. */}
-      <button type='button' onClick={() => setOpen((value) => !value)} className='relative w-11 h-11 sm:w-9 sm:h-9 rounded-full bg-[#081d45] border border-[#1b3d7d] flex items-center justify-center text-slate-200 hover:text-white shadow cursor-pointer'>
+      <button ref={btnRef} type='button' onClick={toggle} aria-label='Notifications' className='relative w-11 h-11 sm:w-9 sm:h-9 rounded-full bg-[#081d45] border border-[#1b3d7d] flex items-center justify-center text-slate-200 hover:text-white shadow cursor-pointer'>
         <Bell className='w-4 h-4'/>
         {unread > 0 && <span className='absolute -top-1 -right-1 min-w-4 h-4 px-1 bg-rose-500 text-white font-bold text-[9px] rounded-full flex items-center justify-center ring-2 ring-[#040d21]'>{unread > 9 ? '9+' : unread}</span>}
       </button>
-      {open && (
-        <div className='fixed inset-x-3 top-[4.5rem] sm:absolute sm:inset-x-auto sm:right-0 sm:top-full sm:mt-2 sm:w-[min(92vw,360px)] bg-[#07193d] border border-amber-400/40 rounded-2xl shadow-2xl z-[100] overflow-hidden'>
+      {open && createPortal(
+        <>
+          <div className='fixed inset-0 z-[200] bg-black/40 sm:bg-transparent' onClick={() => setOpen(false)} />
+          <div style={panelStyle || { top: 72, left: 12, right: 12 }} className='fixed z-[201] bg-[#07193d] border border-amber-400/40 rounded-2xl shadow-2xl overflow-hidden'>
           <div className='flex items-center justify-between p-3 border-b border-[#173a78]'>
             <div>
               <p className='text-sm font-black text-white'>Notifications</p>
@@ -121,7 +138,7 @@ export default function NotificationCenter({ userId, isAdmin = false, onNavigate
               <CheckCheck className='w-3 h-3'/> Mark all read
             </button>
           </div>
-          <div className='max-h-[min(380px,calc(100dvh-7rem))] overflow-y-auto'>
+          <div className='max-h-[min(420px,calc(100dvh-6rem))] overflow-y-auto overscroll-contain'>
             {items.length === 0 && <p className='p-8 text-center text-xs text-slate-500'>No notifications yet.</p>}
             {items.map((item) => (
               <button type='button' key={item.id} onClick={() => read(item)} className={'w-full text-left p-3 border-b border-[#173a78]/60 hover:bg-[#0c265e] flex gap-2 cursor-pointer ' + (item.is_read ? 'opacity-60' : 'bg-[#0c265e]/30')}>
@@ -140,8 +157,8 @@ export default function NotificationCenter({ userId, isAdmin = false, onNavigate
               </button>
             ))}
           </div>
-        </div>
-      )}
+          </div>
+        </>, document.body)}
       {selected && (
         <NotificationDetailModal
           item={selected}
