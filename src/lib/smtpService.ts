@@ -1,6 +1,34 @@
 import nodemailer from 'nodemailer';
 import { supabase } from './supabaseClient';
 
+// Server-only routes import this module, so SMTP settings and delivery logs
+// are read/written with the service-role client (bypasses RLS). Falls back to
+// the public client when the service key is not configured.
+let _adminClient: any = null;
+function serverClient(): any {
+  const key = process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.SUPABASE_SERVICE_KEY;
+  const url = process.env.NEXT_PUBLIC_SUPABASE_URL || process.env.SUPABASE_URL;
+  if (!key || !url) return supabase;
+  if (!_adminClient) {
+    try {
+      const { createClient } = require('@supabase/supabase-js');
+      _adminClient = createClient(url, key, { auth: { autoRefreshToken: false, persistSession: false } });
+    } catch {
+      return supabase;
+    }
+  }
+  return _adminClient;
+}
+
+async function logDelivery(row: Record<string, any>) {
+  try {
+    await serverClient().from('email_delivery_logs').insert(row);
+  } catch {
+    // Logging must never break email sending.
+  }
+}
+
+
 export interface SmtpConfig {
   host: string;
   port: number;
@@ -65,7 +93,7 @@ export function renderTemplate(templateStr: string, vars: Record<string, any>) {
 export async function getEmailSettings() {
   let dbSettings: any = null;
   try {
-    const { data } = await supabase.from('system_settings').select('*').eq('id', 'global_config').maybeSingle();
+    const { data } = await serverClient().from('system_settings').select('*').eq('id', 'global_config').maybeSingle();
     dbSettings = data;
   } catch (err) {
     console.warn('Failed to fetch system_settings for SMTP:', err);
@@ -170,12 +198,15 @@ export async function sendEmail({ to, subject, html }: { to: string; subject: st
   }
 
   const transporter = createMailerTransport(config);
+  const friendlyAuthError = (raw: string) =>
+    new Error(`Gmail rejected the SMTP login. Enable 2-Step Verification and use a 16-character Google App Password (not your regular Gmail password). [Gmail said: ${raw}]`);
   try {
     await transporter.verify();
   } catch (error: any) {
     const message = String(error?.message || 'SMTP verification failed');
+    await logDelivery({ recipient_email: to, subject, provider: 'gmail_smtp', status: 'failed', event_type: 'smtp_verify', error_message: message.slice(0, 1000) });
     if (message.includes('535') || /badcredentials|username and password not accepted/i.test(message)) {
-      throw new Error('Gmail rejected the SMTP login. Enable 2-Step Verification and use a 16-character Google App Password (not your regular Gmail password).');
+      throw friendlyAuthError(message);
     }
     throw error;
   }
@@ -186,11 +217,13 @@ export async function sendEmail({ to, subject, html }: { to: string; subject: st
       subject,
       html: baseTemplate(html)
     });
+    await logDelivery({ recipient_email: to, subject, provider: 'gmail_smtp', status: 'sent', event_type: 'email', message_id: info.messageId || null });
     return { success: true, messageId: info.messageId, response: info.response };
   } catch (error: any) {
     const message = String(error?.message || 'SMTP delivery failed');
+    await logDelivery({ recipient_email: to, subject, provider: 'gmail_smtp', status: 'failed', event_type: 'email', error_message: message.slice(0, 1000) });
     if (message.includes('535') || /badcredentials|username and password not accepted/i.test(message)) {
-      throw new Error('Gmail rejected the SMTP login. Enable 2-Step Verification and use a 16-character Google App Password (not your regular Gmail password).');
+      throw friendlyAuthError(message);
     }
     throw error;
   }
