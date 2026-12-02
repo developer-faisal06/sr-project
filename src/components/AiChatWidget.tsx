@@ -120,28 +120,36 @@ export default function AiChatWidget({ enabled = true, user, settings = {} }) {
       const id = await ensureConversation();
       const saved = await saveLiveMessage({ conversation_id: id, guest_token: user ? null : getLiveGuestToken(), sender_type: 'USER', sender_id: user?.id || null, content: text, message_status: 'SENT' });
       setMessages((previous) => [...previous, { ...saved, role: 'user', text, message_status: 'SENT' }]); setMessage('');
-      try {
-        // The support server intermittently drops calls mid-flight
-        // (measured live), so try up to 3 times with backoff before
-        // falling back to the saved-message notice.
-        let ai = null;
-        let aiError = null;
-        for (let attempt = 0; attempt < 4 && !ai; attempt += 1) {
+      // Ask the AI — carefully. The support server saves its reply to
+      // the database BEFORE responding, and its responses are
+      // intermittently dropped on the way back (measured live).
+      // Blindly re-asking made the bot generate — and save — a
+      // second, third and fourth reply to ONE user message. So after
+      // a failed attempt, first check the conversation for a reply
+      // the server already saved; only ask again when none exists.
+      // The reply is rendered from the database via loadMessages,
+      // never appended locally, so it can only ever appear once.
+      const since = saved?.created_at ? new Date(saved.created_at).getTime() - 2000 : Date.now() - 5000;
+      let answered = false;
+      let handoff = false;
+      for (let attempt = 0; attempt < 3 && !answered; attempt += 1) {
+        try {
+          const ai = await requestLiveAi({ conversationId: id, message: text, userId: user?.id || null });
+          if (ai) { answered = true; handoff = !!ai?.handoff_requested; }
+        } catch { /* the reply may still have been saved — checked below */ }
+        if (!answered) {
+          if (attempt < 2) await new Promise((resolve) => setTimeout(resolve, 1200 * (attempt + 1)));
           try {
-            ai = await requestLiveAi({ conversationId: id, message: text, userId: user?.id || null });
-          } catch (error) {
-            aiError = error;
-            if (attempt < 3) await new Promise((resolve) => setTimeout(resolve, 1200 * (attempt + 1)));
-          }
+            const rows = await fetchLiveMessages(id);
+            answered = rows.some((row) => row.sender_type === 'AI' && row.provider !== 'fallback' && new Date(row.created_at).getTime() >= since);
+          } catch { /* keep trying */ }
         }
-        if (!ai) throw aiError || new Error('Live Support did not respond.');
-        await updateMessageStatus(saved.id, 'DELIVERED');
-        const answer = ai?.answer || 'I could not generate an answer right now.';
-        setMessages((previous) => [...previous, { role: 'assistant', text: answer }]);
-        if (ai?.handoff_requested) {
-          setMessages((previous) => [...previous, { role: 'assistant', text: 'Your request has been forwarded to our support team. Please stay in this conversation.' }]);
-        }
-      } catch {
+      }
+      if (answered) {
+        await updateMessageStatus(saved.id, 'DELIVERED').catch(() => {});
+        await loadMessages(id);
+        if (handoff) setMessages((previous) => [...previous, { role: 'assistant', text: 'Your request has been forwarded to our support team. Please stay in this conversation.' }]);
+      } else {
         const fallback = 'Your message was saved. Live Support is temporarily unavailable; please stay in this conversation for a response.';
         const savedFallback = await saveLiveMessage({ conversation_id: id, guest_token: user ? null : getLiveGuestToken(), sender_type: 'AI', content: fallback, provider: 'fallback', model: 'offline' });
         if (savedFallback?.id) knownIds.current.add(savedFallback.id);
