@@ -426,7 +426,13 @@ export default function App({ initialSettings }: any = {}) {
           dispatchApprovalEmail('WELCOME', { to: currentUser.email, name: currentUser.name }).catch(() => {});
         }
       } catch {}
-      const stored = getStoredPage();
+      // Refresh restore: trust the RAW saved page together with the
+      // VERIFIED role from the database — getStoredPage() guards with
+      // the localStorage cache, which can be missing/stale and would
+      // bounce a logged-in admin/user to 'home' on refresh even though
+      // their session is perfectly valid.
+      let stored = null;
+      try { stored = localStorage.getItem(PAGE_KEY); } catch {}
       if (currentUser.role === 'admin') {
         setActivePage(stored || 'admin');
       } else {

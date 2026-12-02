@@ -70,18 +70,23 @@ export default function AdminDashboard({
   onLogout
 }: any) {
 
-  // Entering the admin panel always lands on the Admin Dashboard
-  // overview — the same screen the menu's "Admin Panel" entry opens.
-  // Sidebar clicks switch tabs from there via sr:navigate-admin-tab.
-  const [activeTab, setActiveTab] = useState('dashboard');
+  // Refresh-safe: the panel reopens on the tab the admin was actually
+  // on (persisted in localStorage), validated against the known ids —
+  // a browser refresh must never throw the admin back to the overview.
+  // Clicking "Admin Panel" in the sidebar still opens the overview:
+  // that click dispatches tab 'dashboard' through sr:navigate-admin-tab
+  // like every other menu item.
+  const [activeTab, setActiveTab] = useState(() => {
+    try { return validAdminTab(localStorage.getItem('sr_admin_active_tab') || 'dashboard'); }
+    catch { return 'dashboard'; }
+  });
 
-  // Keep the main menu's highlight on the "Admin Panel" item when the
-  // panel opens on its dashboard home.
+  // Sync the main menu's highlight to the tab restored on mount.
   React.useEffect(() => {
     try {
-      localStorage.setItem('sr_admin_active_tab', 'dashboard');
-      window.dispatchEvent(new CustomEvent('sr:navigate-admin-tab', { detail: { tab: 'dashboard' } }));
+      window.dispatchEvent(new CustomEvent('sr:navigate-admin-tab', { detail: { tab: activeTab } }));
     } catch {}
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   React.useEffect(() => {
