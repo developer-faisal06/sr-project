@@ -30,6 +30,10 @@ const fmtDate = (s) => {
   if (!s) return '—';
   try { const { y, m, d } = parseYmd(String(s).slice(0, 10)); return new Date(Date.UTC(y, m, d)).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric', timeZone: 'UTC' }); } catch { return String(s); }
 };
+const fmtDateShort = (s) => {
+  if (!s) return '—';
+  try { const { y, m, d } = parseYmd(String(s).slice(0, 10)); return new Date(Date.UTC(y, m, d)).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: '2-digit', timeZone: 'UTC' }); } catch { return String(s); }
+};
 const money = (n) => '$' + Number(n || 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 const WEEKDAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
 const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
@@ -268,7 +272,7 @@ export default function LockManagement({ users = [], settings = {}, onSaveSettin
         </div>
         <div className='rounded-xl bg-[#030a1a] border border-[#173b7d] px-2.5 sm:px-3 py-2.5 min-w-0'>
           <p className='text-[9px] sm:text-[10px] font-bold text-slate-400 uppercase tracking-wide truncate'>Next unlock</p>
-          <p className='text-sm sm:text-lg font-black text-cyan-300 truncate'>{nextUnlock ? fmtDate(nextUnlock) : '—'}</p>
+          <p className='text-sm sm:text-lg font-black text-cyan-300 truncate'>{nextUnlock ? fmtDateShort(nextUnlock) : '—'}</p>
         </div>
       </div>
 
@@ -291,10 +295,12 @@ export default function LockManagement({ users = [], settings = {}, onSaveSettin
               <input type='number' min='0' value={(referralLockDays ?? '')} onChange={(e) => setReferralLockDays(Number(e.target.value))} className={inputCls} required />
             </div>
           </div>
-          <p className='text-[11px] text-slate-400 flex items-start gap-1.5'>
+          <div className='flex items-start gap-1.5'>
             <ShieldAlert className='w-3.5 h-3.5 text-emerald-400 shrink-0 mt-px' />
-            Working days are <b className='text-slate-200'>Sunday–Thursday</b>. Weekend is <b className='text-slate-200'>Friday &amp; Saturday</b>, and the day-offs you set below are also skipped — for both daily profit and lock counting. A lock set for N working days unlocks exactly after N working days.
-          </p>
+            <p className='text-[11px] leading-relaxed text-slate-400 flex-1 min-w-0'>
+              Working days are <b className='text-slate-200'>Sunday–Thursday</b>. Weekend is <b className='text-slate-200'>Friday &amp; Saturday</b>, and the day-offs you set below are also skipped — for both daily profit and lock counting. A lock set for N working days unlocks exactly after N working days.
+            </p>
+          </div>
           <div className='flex flex-col sm:flex-row sm:items-center gap-3 pt-1'>
             <label className='flex items-start sm:items-center gap-2 text-[11px] font-bold text-slate-200 cursor-pointer flex-1 min-w-0'>
               <input type='checkbox' checked={lockPolicyEnabled} onChange={(e) => setLockPolicyEnabled(e.target.checked)} className='rounded accent-amber-400 w-4 h-4 shrink-0 mt-0.5 sm:mt-0' />
