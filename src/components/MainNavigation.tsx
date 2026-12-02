@@ -135,16 +135,15 @@ export default function MainNavigation({ activePage, isLoggedIn, userRole, user,
       return;
     }
     if (id === 'admin-panel') {
-      // The sidebar's "Admin Panel" tab: land on the panel's main screen —
-      // the same place the main menu's Admin Panel entry arrives at (the
-      // dashboard shell with its default tab) — without leaving the panel.
-      setActiveSubtab('admin-panel');
-      if (isAdminView) {
-        try { localStorage.setItem('sr_admin_active_tab', 'withdrawals'); } catch {}
-        window.dispatchEvent(new CustomEvent('sr:navigate-admin-tab', { detail: { tab: 'withdrawals' } }));
-      } else {
-        onNavigate('admin');
-      }
+      // Run the EXACT same action as the hamburger menu's "Admin Panel"
+      // entry (the public-menu item with id 'admin'): enter the panel via
+      // onNavigate('admin') and let AdminDashboard show the tab it
+      // restores on entry — the last-used tab saved in localStorage, or
+      // its default. No tab is forced and the saved tab is never
+      // overwritten, so this sidebar tab and the hamburger entry always
+      // land on the identical admin panel screen.
+      setActiveSubtab('admin');
+      onNavigate('admin');
       return;
     }
     setActiveSubtab(id);
