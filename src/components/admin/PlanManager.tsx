@@ -27,7 +27,7 @@ export default function PlanManager({ plans, onSavePlan, onDeletePlan }) {
 
   return (
     <div className="bg-[#071738] border border-[#173b7d] rounded-2xl p-5 shadow-xl space-y-4">
-      <div className="flex justify-between items-center pb-3 border-b border-[#173b7d]">
+      <div className="flex flex-wrap justify-between items-center gap-2 pb-3 border-b border-[#173b7d]">
         <div className="flex items-center space-x-2">
           <Gem className="w-5 h-5 text-amber-400" />
           <h3 className="font-black text-white text-base">Investment Plans Manager (Home Sync)</h3>
@@ -47,10 +47,10 @@ export default function PlanManager({ plans, onSavePlan, onDeletePlan }) {
             <button type="button" onClick={() => { setIsAdding(false); setEditingId(null); }}><X className="w-4 h-4" /></button>
           </div>
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
-            <input type="text" placeholder="Name" required value={(form.name ?? '')} onChange={(e) => setForm({ ...form, name: e.target.value })} className="p-2 rounded bg-[#071738] border border-[#173b7d] text-white" />
-            <input type="text" placeholder="Amount (e.g. $200)" required value={(form.amount ?? '')} onChange={(e) => setForm({ ...form, amount: e.target.value })} className="p-2 rounded bg-[#071738] border border-[#173b7d] text-white" />
-            <input type="text" placeholder="ROI (e.g. ~ 8%)" required value={(form.roi ?? '')} onChange={(e) => setForm({ ...form, roi: e.target.value })} className="p-2 rounded bg-[#071738] border border-[#173b7d] text-white" />
-            <select value={form.badgeColor} onChange={(e) => setForm({ ...form, badgeColor: e.target.value })} className="p-2 rounded bg-[#071738] border border-[#173b7d] text-white">
+            <input type="text" placeholder="Name" required value={(form.name ?? '')} onChange={(e) => setForm({ ...form, name: e.target.value })} className="p-2 rounded bg-[#071738] border border-[#173b7d] text-white text-base sm:text-xs" />
+            <input type="text" placeholder="Amount (e.g. $200)" required value={(form.amount ?? '')} onChange={(e) => setForm({ ...form, amount: e.target.value })} className="p-2 rounded bg-[#071738] border border-[#173b7d] text-white text-base sm:text-xs" />
+            <input type="text" placeholder="ROI (e.g. ~ 8%)" required value={(form.roi ?? '')} onChange={(e) => setForm({ ...form, roi: e.target.value })} className="p-2 rounded bg-[#071738] border border-[#173b7d] text-white text-base sm:text-xs" />
+            <select value={form.badgeColor} onChange={(e) => setForm({ ...form, badgeColor: e.target.value })} className="p-2 rounded bg-[#071738] border border-[#173b7d] text-white text-base sm:text-xs">
               <option value="bg-blue-600">Blue (Starter)</option>
               <option value="bg-emerald-600">Green (Popular)</option>
               <option value="bg-purple-700">Purple (Premium)</option>

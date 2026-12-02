@@ -60,7 +60,7 @@ export default function Hero({ onOpenAuth, onWatchVideo, onRegisterSuccess, onEx
                 />
                 <div className="min-w-0 flex-1">
                   <div className="flex items-center space-x-2 flex-wrap gap-y-1">
-                    <span className="text-base sm:text-lg font-black text-white tracking-wide">Richard E. Jones</span>
+                    <span className="text-base sm:text-lg font-black text-white tracking-wide break-words min-w-0">Richard E. Jones</span>
                     <ShieldCheck className="w-4 h-4 text-amber-400 shrink-0" />
                     <span className="text-[10px] sm:text-xs bg-amber-400/25 text-amber-300 px-2.5 py-0.5 rounded-full font-black border border-amber-400/40">
                       DESK LEAD
@@ -97,7 +97,7 @@ export default function Hero({ onOpenAuth, onWatchVideo, onRegisterSuccess, onEx
                   </div>
                   <div>
                     <h3 className="text-xl font-black text-white">{authUser?.name || 'Authorized Trader'}</h3>
-                    <p className="text-xs text-slate-400 font-mono mt-0.5">{authUser?.email}</p>
+                    <p className="text-xs text-slate-400 font-mono mt-0.5 break-all">{authUser?.email}</p>
                   </div>
                   <div className="flex items-center justify-center gap-2">
                     <span className={`inline-block px-3 py-1 rounded-full text-[10px] font-black uppercase tracking-wider ${userRole === 'admin' ? 'bg-amber-400/20 text-amber-300 border border-amber-400/40' : 'bg-emerald-500/20 text-emerald-400 border border-emerald-400/40'}`}>

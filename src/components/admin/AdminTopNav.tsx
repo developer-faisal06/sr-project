@@ -235,7 +235,7 @@ export default function AdminTopNav({
 
       {showProfileModal && (
         <div className='fixed inset-0 z-[100] flex items-center justify-center bg-black/80 backdrop-blur-sm p-4 animate-fade-in'>
-          <div className='bg-[#051330] border-2 border-amber-400/40 rounded-3xl p-6 max-w-md w-full shadow-2xl relative text-left'>
+          <div className='bg-[#051330] border-2 border-amber-400/40 rounded-3xl p-6 max-w-md w-full max-h-[90dvh] overflow-y-auto shadow-2xl relative text-left'>
             <div className='flex items-center justify-between pb-4 border-b border-slate-800'>
               <div className='flex items-center gap-2'>
                 <div className='w-8 h-8 rounded-xl bg-amber-400/20 text-amber-300 flex items-center justify-center'>
@@ -263,7 +263,7 @@ export default function AdminTopNav({
                   required 
                   value={adminProfileForm.name ?? ''} 
                   onChange={(e) => setAdminProfileForm(prev => ({ ...prev, name: e.target.value }))}
-                  className='w-full px-3.5 py-2.5 rounded-xl bg-[#030a1a] border border-[#173b7d] text-white focus:outline-none focus:border-amber-400'
+                  className='w-full px-3.5 py-2.5 rounded-xl bg-[#030a1a] border border-[#173b7d] text-white focus:outline-none focus:border-amber-400 text-base sm:text-xs'
                   placeholder='Admin Name'
                 />
               </div>
@@ -275,7 +275,7 @@ export default function AdminTopNav({
                   required 
                   value={adminProfileForm.email ?? ''} 
                   onChange={(e) => setAdminProfileForm(prev => ({ ...prev, email: e.target.value }))}
-                  className='w-full px-3.5 py-2.5 rounded-xl bg-[#030a1a] border border-[#173b7d] text-white focus:outline-none focus:border-amber-400'
+                  className='w-full px-3.5 py-2.5 rounded-xl bg-[#030a1a] border border-[#173b7d] text-white focus:outline-none focus:border-amber-400 text-base sm:text-xs'
                   placeholder='admin@srinvestment.com'
                 />
               </div>
@@ -286,7 +286,7 @@ export default function AdminTopNav({
                   type='text' 
                   value={adminProfileForm.phone ?? ''} 
                   onChange={(e) => setAdminProfileForm(prev => ({ ...prev, phone: e.target.value }))}
-                  className='w-full px-3.5 py-2.5 rounded-xl bg-[#030a1a] border border-[#173b7d] text-white focus:outline-none focus:border-amber-400'
+                  className='w-full px-3.5 py-2.5 rounded-xl bg-[#030a1a] border border-[#173b7d] text-white focus:outline-none focus:border-amber-400 text-base sm:text-xs'
                   placeholder='+8801700000000'
                 />
               </div>
@@ -297,7 +297,7 @@ export default function AdminTopNav({
                   type='password' 
                   value={adminProfileForm.password ?? ''} 
                   onChange={(e) => setAdminProfileForm(prev => ({ ...prev, password: e.target.value }))}
-                  className='w-full px-3.5 py-2.5 rounded-xl bg-[#030a1a] border border-[#173b7d] text-white focus:outline-none focus:border-amber-400'
+                  className='w-full px-3.5 py-2.5 rounded-xl bg-[#030a1a] border border-[#173b7d] text-white focus:outline-none focus:border-amber-400 text-base sm:text-xs'
                   placeholder='Leave blank to keep current'
                 />
               </div>

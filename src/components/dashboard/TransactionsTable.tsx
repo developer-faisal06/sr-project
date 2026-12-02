@@ -26,7 +26,7 @@ export default function TransactionsTable({ transactions = [], fmt }) {
         </div>
 
         <div className="sr-table-wrap sr-scroll-hint mt-2">
-          <table className="w-full text-left text-xs">
+          <table className="w-full min-w-[640px] text-left text-xs">
             <thead>
               <tr className="text-[10px] font-bold text-slate-400 border-b border-[#132c5b]">
                 <th className="py-2 px-1">#</th>

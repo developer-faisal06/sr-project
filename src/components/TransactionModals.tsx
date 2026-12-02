@@ -18,9 +18,9 @@ export function InvestModal({ isOpen, plan, onClose, onConfirm, settings }) {
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/85 backdrop-blur-md">
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-slate-950/85 backdrop-blur-md">
       <div className="sr-modal-shell relative w-full max-w-md bg-[#071738] border-2 border-amber-400/50 rounded-3xl p-4 sm:p-6 text-white shadow-2xl space-y-4">
-        <button onClick={onClose} className="absolute top-5 right-5 p-1 rounded-lg text-slate-400 hover:text-white">
+        <button onClick={onClose} className="sr-touch-target absolute top-3 right-3 sm:top-5 sm:right-5 p-2 rounded-lg text-slate-400 hover:text-white flex items-center justify-center">
           <X className="w-5 h-5" />
         </button>
         <div className="text-center">
@@ -41,7 +41,7 @@ export function InvestModal({ isOpen, plan, onClose, onConfirm, settings }) {
 
         {/* Deposit QR & Wallet */}
         <div className="bg-[#030a1a] p-4 rounded-2xl border border-amber-400/30 text-center space-y-3">
-          <div className="flex items-center justify-between">
+          <div className="flex flex-wrap items-center justify-between gap-2">
             <span className="text-[11px] font-bold text-amber-300 flex items-center space-x-1">
               <QrCode className="w-3.5 h-3.5" />
               <span>Scan QR Code to Pay</span>
@@ -149,9 +149,9 @@ export function WithdrawModal({ isOpen, balance, user, gateways = [], onClose, o
 
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/85 backdrop-blur-md">
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-slate-950/85 backdrop-blur-md">
       <div className="sr-modal-shell relative w-full max-w-md bg-[#071738] border-2 border-amber-400/50 rounded-3xl p-4 sm:p-6 text-white shadow-2xl space-y-5">
-        <button onClick={onClose} className="absolute top-5 right-5 p-1 rounded-lg text-slate-400 hover:text-white">
+        <button onClick={onClose} className="sr-touch-target absolute top-3 right-3 sm:top-5 sm:right-5 p-2 rounded-lg text-slate-400 hover:text-white flex items-center justify-center">
           <X className="w-5 h-5" />
         </button>
         <div className="text-center">
@@ -162,15 +162,15 @@ export function WithdrawModal({ isOpen, balance, user, gateways = [], onClose, o
         <form onSubmit={handleWithdraw} className="space-y-4">
           <div>
             <label className="block text-xs font-bold text-slate-300 mb-1">Payment Method</label>
-            <div className="grid grid-cols-3 gap-2 text-xs font-bold">
+            <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 text-xs font-bold">
               {withdrawalGateways.length > 0 ? withdrawalGateways.map((gateway) => (
                 <button 
                   key={gateway.code} type="button" onClick={() => setMethod(gateway.code)}
-                  className={`py-2 rounded-xl uppercase border ${method === gateway.code ? 'bg-amber-400 text-slate-950 border-amber-400' : 'bg-[#030a1a] border-[#173b7d] text-slate-300'}`}
+                  className={`py-2.5 min-h-[40px] px-1 break-words rounded-xl uppercase border ${method === gateway.code ? 'bg-amber-400 text-slate-950 border-amber-400' : 'bg-[#030a1a] border-[#173b7d] text-slate-300'}`}
                 >
                   {gateway.name || gateway.code}
                 </button>
-              )) : <p className="col-span-3 text-slate-400">No withdrawal gateway enabled.</p>}
+              )) : <p className="col-span-2 sm:col-span-3 text-slate-400">No withdrawal gateway enabled.</p>}
             </div>
           </div>
           <div>
@@ -178,7 +178,7 @@ export function WithdrawModal({ isOpen, balance, user, gateways = [], onClose, o
             <input 
               type="text" required placeholder="Enter Binance Pay ID, Wallet Address or Touch 'n Go Number" 
               value={(account ?? '')} onChange={(e) => setAccount(e.target.value)}
-              className="w-full px-4 py-2.5 rounded-xl bg-[#030a1a] border border-[#173b7d] text-sm text-white focus:outline-none focus:border-amber-400"
+              className="w-full px-4 py-2.5 min-h-[44px] rounded-xl bg-[#030a1a] border border-[#173b7d] text-base sm:text-sm text-white focus:outline-none focus:border-amber-400"
             />
           </div>
           <div>
@@ -186,7 +186,7 @@ export function WithdrawModal({ isOpen, balance, user, gateways = [], onClose, o
             <input 
               type="number" max={balance} min="20" required
               value={(amount ?? '')} onChange={(e) => setAmount(e.target.value)}
-              className="w-full px-4 py-2.5 rounded-xl bg-[#030a1a] border border-[#173b7d] text-sm text-white focus:outline-none focus:border-amber-400"
+              className="w-full px-4 py-2.5 min-h-[44px] rounded-xl bg-[#030a1a] border border-[#173b7d] text-base sm:text-sm text-white focus:outline-none focus:border-amber-400"
             />
           </div>
           <button 

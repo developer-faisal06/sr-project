@@ -53,11 +53,11 @@ export default function RoiCalculator({ onInvest, onOpenAuth }: any) {
               <label className="block text-xs font-black text-amber-300 uppercase tracking-wider mb-2">
                 Strategy Tier
               </label>
-              <div className="grid grid-cols-3 gap-2">
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
                 {(['starter', 'popular', 'vip'] as const).map((s) => (
                   <button 
                     key={s} type="button" onClick={() => setTier(s)}
-                    className={`py-2.5 rounded-xl text-xs font-black uppercase transition-all cursor-pointer ${
+                    className={`py-3 min-h-[44px] rounded-xl text-xs font-black uppercase transition-all cursor-pointer ${
                       tier === s 
                         ? 'bg-gradient-to-r from-amber-400 to-yellow-500 text-slate-950 shadow-md' 
                         : 'bg-[#091a3a] text-slate-300 border border-slate-700'
@@ -117,9 +117,9 @@ export default function RoiCalculator({ onInvest, onOpenAuth }: any) {
                   <span>Net Profit</span>
                   <span className="font-black text-emerald-400">+${netProfit.toLocaleString()}</span>
                 </div>
-                <div className="flex justify-between">
+                <div className="flex flex-wrap justify-between gap-2">
                   <span>Capital Safety</span>
-                  <span className="font-bold text-amber-300 flex items-center gap-1">
+                  <span className="font-bold text-amber-300 flex items-center gap-1 text-right">
                     <ShieldCheck className="w-3.5 h-3.5" /> 100% Principal Protected
                   </span>
                 </div>

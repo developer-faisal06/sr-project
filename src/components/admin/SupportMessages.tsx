@@ -184,7 +184,7 @@ export default function SupportMessages({ initialConversationId = null, onConver
                       </div>
                     )}
                     <div className="max-w-[75%]">
-                      <div className={`rounded-2xl px-3 py-2 text-xs leading-relaxed ${msg.sender_type === 'USER' ? 'bg-amber-400 text-slate-950' : msg.sender_type === 'AI' ? 'bg-[#0c265e] text-slate-200' : 'bg-emerald-500/15 border border-emerald-500/40 text-emerald-100'}`}>
+                      <div className={`rounded-2xl px-3 py-2 text-xs leading-relaxed break-words ${msg.sender_type === 'USER' ? 'bg-amber-400 text-slate-950' : msg.sender_type === 'AI' ? 'bg-[#0c265e] text-slate-200' : 'bg-emerald-500/15 border border-emerald-500/40 text-emerald-100'}`}>
                         {msg.quoted_content && <div className="mb-1 border-l-2 border-amber-300/60 pl-2 text-[10px] opacity-70">↳ {msg.quoted_content}</div>}
                         {msg.content}
                       </div>
@@ -206,7 +206,7 @@ export default function SupportMessages({ initialConversationId = null, onConver
               <form onSubmit={sendReply} className="p-3 border-t border-[#173b7d] flex gap-2 flex-wrap">
                 {replyTarget && <div className="w-full text-[10px] text-amber-300 border-l-2 border-amber-400 pl-2">Replying to: {replyTarget.content}<button type="button" onClick={() => setReplyTarget(null)} className="ml-2 text-slate-400">Cancel</button></div>}
                 {replyStatus && <span className={`self-center text-[10px] ${replyStatus === 'FAILED' ? 'text-rose-300' : 'text-emerald-300'}`}>{replyStatus === 'SENT' ? '✓ Sent' : '✕ Failed'}</span>}
-                <div className="flex-1 min-w-0 rounded-xl bg-[#071738] border border-[#173a78] focus-within:border-amber-400"><textarea value={reply} onChange={(e) => setReply(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); e.currentTarget.form?.requestSubmit(); } }} disabled={busy} rows={2} maxLength={2000} placeholder="Write a professional reply... (Enter to send, Shift+Enter for new line)" className="w-full resize-none bg-transparent px-3 py-2 text-white text-xs outline-none"/><div className="px-3 pb-1 text-right text-[9px] text-slate-500">{reply.length}/2000</div></div>
+                <div className="flex-1 min-w-0 rounded-xl bg-[#071738] border border-[#173a78] focus-within:border-amber-400"><textarea value={reply} onChange={(e) => setReply(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); e.currentTarget.form?.requestSubmit(); } }} disabled={busy} rows={2} maxLength={2000} placeholder="Write a professional reply... (Enter to send, Shift+Enter for new line)" className="w-full resize-none bg-transparent px-3 py-2 text-white text-base sm:text-xs outline-none"/><div className="px-3 pb-1 text-right text-[9px] text-slate-500">{reply.length}/2000</div></div>
                 <button disabled={busy || !reply.trim()} className="px-4 py-2 rounded-xl bg-amber-400 text-slate-950 flex items-center gap-1.5 text-xs font-black disabled:opacity-50">
                   <Send className="w-3.5 h-3.5" /> {busy ? 'Sending...' : 'Send'}
                 </button>

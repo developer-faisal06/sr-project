@@ -24,7 +24,7 @@ export default function ReferralPanel({ user, fmt, handleCopyLink }) {
           </button>
         </div>
 
-        <div className="grid grid-cols-3 gap-2 mt-3">
+        <div className="grid grid-cols-1 min-[420px]:grid-cols-3 gap-2 mt-3">
           <div className="bg-[#030c1f] border border-[#143269] rounded-xl p-2.5 text-center">
             <div className="w-6 h-6 rounded-full bg-emerald-500/20 text-emerald-400 mx-auto flex items-center justify-center mb-1 text-xs">
               👥
@@ -50,7 +50,7 @@ export default function ReferralPanel({ user, fmt, handleCopyLink }) {
           </div>
         </div>
 
-        <div className="grid grid-cols-3 gap-2 mt-3 pt-3 border-t border-[#122b59] text-center text-xs">
+        <div className="grid grid-cols-1 min-[420px]:grid-cols-3 gap-2 mt-3 pt-3 border-t border-[#122b59] text-center text-xs">
           <div>
             <span className="text-[10px] text-slate-400 block">Total Referrals</span>
             <span className="text-sm font-black text-white mt-0.5 block">{user.total_referrals}</span>

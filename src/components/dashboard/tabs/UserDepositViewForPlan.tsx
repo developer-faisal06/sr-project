@@ -1,4 +1,4 @@
-﻿import React, { useEffect, useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { ArrowLeft, Copy, Check, QrCode, Loader2, ShieldCheck, CheckCircle2, Clock, ArrowRight } from 'lucide-react';
 import { notifyError, notifySuccess, notifyWarning } from '../../../lib/notify';
 import { fetchPaymentGateways, createPaymentProof, createInvestmentOrder } from '../../../services/api';
@@ -450,7 +450,7 @@ export default function UserDepositViewForPlan({ plan, user, plans = [], onBack 
         </div>
       </div>}
 
-      <style>{`.field{width:100%;padding:.75rem;border-radius:.75rem;background:#030c1f;border:1px solid #173a78;color:white;outline:none}.field:focus{border-color:#fbbf24}.label{display:block;color:#cbd5e1;font-size:.75rem;font-weight:700;margin-bottom:.35rem}`}</style>
+      <style>{`.field{width:100%;padding:.75rem;font-size:1rem;border-radius:.75rem;background:#030c1f;border:1px solid #173a78;color:white;outline:none}.field:focus{border-color:#fbbf24}.label{display:block;color:#cbd5e1;font-size:.75rem;font-weight:700;margin-bottom:.35rem}`}</style>
     </div>
   );
 }

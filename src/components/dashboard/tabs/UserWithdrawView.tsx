@@ -301,7 +301,7 @@ export default function UserWithdrawView({ user, fmt, cur, settings = {} }) {
           <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 text-xs bg-[#030d0a] p-4 rounded-2xl border border-emerald-500/20">
             <div><span className="text-slate-400 text-[10px] block">Amount</span><span className="font-black text-emerald-300 text-sm block mt-0.5">{successData.amount} {successData.currency}</span></div>
             <div><span className="text-slate-400 text-[10px] block">Gateway</span><span className="font-bold text-amber-300 block mt-0.5">{successData.gatewayName}</span></div>
-            <div><span className="text-slate-400 text-[10px] block">To Account</span><span className="font-mono text-white block mt-0.5 text-[11px] truncate">{successData.accountName} ({successData.accountNumber})</span></div>
+            <div className="min-w-0"><span className="text-slate-400 text-[10px] block">To Account</span><span className="font-mono text-white block mt-0.5 text-[11px] truncate">{successData.accountName} ({successData.accountNumber})</span></div>
           </div>
           <button type="button" onClick={() => setSuccessData(null)} className="w-full py-2.5 rounded-xl border border-slate-600 text-slate-300 hover:text-white font-bold text-xs transition">← Back to Withdrawal Portal</button>
         </div>
@@ -350,7 +350,7 @@ export default function UserWithdrawView({ user, fmt, cur, settings = {} }) {
                           }
                         }
                       }}
-                      className="w-full px-3 py-2.5 rounded-xl bg-[#071738] border border-[#173b7d] text-white text-xs font-semibold focus:border-amber-400 outline-none"
+                      className="w-full px-3 py-2.5 rounded-xl bg-[#071738] border border-[#173b7d] text-white text-base sm:text-xs font-semibold focus:border-amber-400 outline-none"
                     >
                       <option value="">-- Select Payout Gateway (Binance, Touch 'n Go, Custom) --</option>
                       {withdrawalGateways.map(g => (
@@ -375,7 +375,7 @@ export default function UserWithdrawView({ user, fmt, cur, settings = {} }) {
                             value={(customGatewayName ?? '')}
                             onChange={(e) => setCustomGatewayName(e.target.value)}
                             placeholder="e.g. Bank Wire, TRON Wallet, Wise, Crypto..."
-                            className="w-full px-3 py-2 rounded-xl bg-[#071738] border border-[#173b7d] text-white text-xs focus:border-amber-400 outline-none"
+                            className="w-full px-3 py-2 rounded-xl bg-[#071738] border border-[#173b7d] text-white text-base sm:text-xs focus:border-amber-400 outline-none"
                           />
                         </div>
                       )}
@@ -388,7 +388,7 @@ export default function UserWithdrawView({ user, fmt, cur, settings = {} }) {
                           value={(newAccountName ?? '')}
                           onChange={(e) => setNewAccountName(e.target.value)}
                           placeholder="e.g. My Primary Account / Personal Wallet"
-                          className="w-full px-3 py-2 rounded-xl bg-[#071738] border border-[#173b7d] text-white text-xs focus:border-amber-400 outline-none"
+                          className="w-full px-3 py-2 rounded-xl bg-[#071738] border border-[#173b7d] text-white text-base sm:text-xs focus:border-amber-400 outline-none"
                         />
                       </div>
 
@@ -429,7 +429,7 @@ export default function UserWithdrawView({ user, fmt, cur, settings = {} }) {
                             value={(newAccountHolder ?? '')}
                             onChange={(e) => setNewAccountHolder(e.target.value)}
                             placeholder="Full Name as registered with Touch 'n Go"
-                            className="w-full px-2.5 py-2 rounded-xl bg-[#071738] border border-[#173b7d] text-white text-xs focus:border-amber-400 outline-none"
+                            className="w-full px-2.5 py-2 rounded-xl bg-[#071738] border border-[#173b7d] text-white text-base sm:text-xs focus:border-amber-400 outline-none"
                           />
                         </div>
                       )}
@@ -445,7 +445,7 @@ export default function UserWithdrawView({ user, fmt, cur, settings = {} }) {
                                 value={(newBankName ?? '')}
                                 onChange={(e) => setNewBankName(e.target.value)}
                                 placeholder="e.g. Dutch Bangla Bank, City Bank..."
-                                className="w-full px-2.5 py-2 rounded-lg bg-[#030c1f] border border-[#173b7d] text-white text-xs focus:border-amber-400 outline-none"
+                                className="w-full px-2.5 py-2 rounded-lg bg-[#030c1f] border border-[#173b7d] text-white text-base sm:text-xs focus:border-amber-400 outline-none"
                               />
                             </div>
                             <div>
@@ -454,7 +454,7 @@ export default function UserWithdrawView({ user, fmt, cur, settings = {} }) {
                                 value={newAccountHolder}
                                 onChange={(e) => setNewAccountHolder(e.target.value)}
                                 placeholder="Full Name as on Bank Account"
-                                className="w-full px-2.5 py-2 rounded-lg bg-[#030c1f] border border-[#173b7d] text-white text-xs focus:border-amber-400 outline-none"
+                                className="w-full px-2.5 py-2 rounded-lg bg-[#030c1f] border border-[#173b7d] text-white text-base sm:text-xs focus:border-amber-400 outline-none"
                               />
                             </div>
                           </div>
@@ -465,7 +465,7 @@ export default function UserWithdrawView({ user, fmt, cur, settings = {} }) {
                                 value={(newBranchName ?? '')}
                                 onChange={(e) => setNewBranchName(e.target.value)}
                                 placeholder="e.g. Motijheel Branch, Gulshan..."
-                                className="w-full px-2.5 py-2 rounded-lg bg-[#030c1f] border border-[#173b7d] text-white text-xs focus:border-amber-400 outline-none"
+                                className="w-full px-2.5 py-2 rounded-lg bg-[#030c1f] border border-[#173b7d] text-white text-base sm:text-xs focus:border-amber-400 outline-none"
                               />
                             </div>
                             <div>
@@ -474,7 +474,7 @@ export default function UserWithdrawView({ user, fmt, cur, settings = {} }) {
                                 value={(newRoutingNumber ?? '')}
                                 onChange={(e) => setNewRoutingNumber(e.target.value)}
                                 placeholder="e.g. 090271822"
-                                className="w-full px-2.5 py-2 rounded-lg bg-[#030c1f] border border-[#173b7d] text-white text-xs focus:border-amber-400 outline-none"
+                                className="w-full px-2.5 py-2 rounded-lg bg-[#030c1f] border border-[#173b7d] text-white text-base sm:text-xs focus:border-amber-400 outline-none"
                               />
                             </div>
                           </div>
@@ -507,7 +507,7 @@ export default function UserWithdrawView({ user, fmt, cur, settings = {} }) {
                               ? 'Enter Bank Account Number'
                               : 'Enter wallet address or account number'
                           }
-                          className="w-full px-3 py-2.5 rounded-xl bg-[#071738] border border-[#173b7d] text-white text-xs font-mono focus:border-amber-400 outline-none"
+                          className="w-full px-3 py-2.5 rounded-xl bg-[#071738] border border-[#173b7d] text-white text-base sm:text-xs font-mono focus:border-amber-400 outline-none"
                         />
                       </div>
 
@@ -542,14 +542,14 @@ export default function UserWithdrawView({ user, fmt, cur, settings = {} }) {
                               placeholder="Field Name"
                               value={(field.label ?? '')}
                               onChange={(e) => updateCustomField(idx, 'label', e.target.value)}
-                              className="w-2/5 px-2.5 py-1.5 rounded-lg bg-[#071738] border border-[#173b7d] text-white text-xs outline-none focus:border-amber-400"
+                              className="w-2/5 px-2.5 py-1.5 rounded-lg bg-[#071738] border border-[#173b7d] text-white text-base sm:text-xs outline-none focus:border-amber-400"
                             />
                             <input
                               type="text"
                               placeholder="Field Value"
                               value={(field.value ?? '')}
                               onChange={(e) => updateCustomField(idx, 'value', e.target.value)}
-                              className="w-3/5 px-2.5 py-1.5 rounded-lg bg-[#071738] border border-[#173b7d] text-white text-xs outline-none focus:border-amber-400"
+                              className="w-3/5 px-2.5 py-1.5 rounded-lg bg-[#071738] border border-[#173b7d] text-white text-base sm:text-xs outline-none focus:border-amber-400"
                             />
                             <button
                               type="button"
@@ -566,8 +566,8 @@ export default function UserWithdrawView({ user, fmt, cur, settings = {} }) {
                   )}
 
                   <div className="flex gap-2 pt-1">
-                    <button type="button" onClick={resetAddForm} className="flex-1 py-2 rounded-lg bg-slate-700 hover:bg-slate-600 text-white text-xs font-bold transition">Cancel</button>
-                    <button type="submit" disabled={saving || !newGatewayCode} className="flex-1 py-2 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-white text-xs font-black flex items-center justify-center gap-1 transition disabled:opacity-50">
+                    <button type="button" onClick={resetAddForm} className="flex-1 py-2 rounded-lg bg-slate-700 hover:bg-slate-600 text-white text-base sm:text-xs font-bold transition">Cancel</button>
+                    <button type="submit" disabled={saving || !newGatewayCode} className="flex-1 py-2 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-white text-base sm:text-xs font-black flex items-center justify-center gap-1 transition disabled:opacity-50">
                       {saving ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Check className="w-3.5 h-3.5" />} Save Account
                     </button>
                   </div>
@@ -640,7 +640,7 @@ export default function UserWithdrawView({ user, fmt, cur, settings = {} }) {
                   <select
                     value={selectedAccountId}
                     onChange={(e) => setSelectedAccountId(e.target.value)}
-                    className="w-full px-3.5 py-2.5 rounded-xl bg-[#030c1f] border border-[#173a78] text-white text-xs font-semibold focus:border-amber-400 outline-none cursor-pointer"
+                    className="w-full px-3.5 py-2.5 rounded-xl bg-[#030c1f] border border-[#173a78] text-white text-base sm:text-xs font-semibold focus:border-amber-400 outline-none cursor-pointer"
                   >
                     <option value="">-- Choose a saved payout account --</option>
                     {payoutAccounts.map((acc) => {
@@ -691,7 +691,7 @@ export default function UserWithdrawView({ user, fmt, cur, settings = {} }) {
                       value={(amount ?? '')}
                       onChange={(e) => setAmount(e.target.value)}
                       placeholder={`Enter amount (max ${fmt(availableBalance)})`}
-                      className="w-full px-4 py-2.5 bg-[#030c1f] border border-[#173a78] rounded-xl text-white font-bold text-sm focus:outline-none focus:border-amber-400"
+                      className="w-full px-4 py-2.5 bg-[#030c1f] border border-[#173a78] rounded-xl text-white font-bold text-base sm:text-sm focus:outline-none focus:border-amber-400"
                     />
                   </div>
 
@@ -703,10 +703,10 @@ export default function UserWithdrawView({ user, fmt, cur, settings = {} }) {
                     ) : (
                       <>
                         <div className="grid grid-cols-2 gap-2">
-                          <input value={wdEmailCode} onChange={(e) => setWdEmailCode(e.target.value.replace(/\D/g, '').slice(0, 4))} placeholder="Email code" inputMode="numeric" className="px-3 py-2 rounded-lg bg-[#071738] border border-[#173a78] text-white text-sm font-bold text-center tracking-[0.3em]" />
-                          <input value={wdPhoneCode} onChange={(e) => setWdPhoneCode(e.target.value.replace(/\D/g, '').slice(0, 4))} placeholder="Phone code" inputMode="numeric" className="px-3 py-2 rounded-lg bg-[#071738] border border-[#173a78] text-white text-sm font-bold text-center tracking-[0.3em]" />
+                          <input value={wdEmailCode} onChange={(e) => setWdEmailCode(e.target.value.replace(/\D/g, '').slice(0, 4))} placeholder="Email code" inputMode="numeric" className="px-3 py-2 rounded-lg bg-[#071738] border border-[#173a78] text-white text-base sm:text-sm font-bold text-center tracking-[0.3em]" />
+                          <input value={wdPhoneCode} onChange={(e) => setWdPhoneCode(e.target.value.replace(/\D/g, '').slice(0, 4))} placeholder="Phone code" inputMode="numeric" className="px-3 py-2 rounded-lg bg-[#071738] border border-[#173a78] text-white text-base sm:text-sm font-bold text-center tracking-[0.3em]" />
                         </div>
-                        <button type="button" onClick={verifyWdCodes} disabled={wdOtpBusy || wdOtpReady} className="w-full py-2 rounded-lg bg-emerald-600 text-white text-xs font-black disabled:opacity-50">{wdOtpReady ? '✓ Both Codes Verified' : wdOtpBusy ? 'Verifying…' : 'Verify Both Codes'}</button>
+                        <button type="button" onClick={verifyWdCodes} disabled={wdOtpBusy || wdOtpReady} className="w-full py-2 rounded-lg bg-emerald-600 text-white text-base sm:text-xs font-black disabled:opacity-50">{wdOtpReady ? '✓ Both Codes Verified' : wdOtpBusy ? 'Verifying…' : 'Verify Both Codes'}</button>
                       </>
                     )}
                   </div>

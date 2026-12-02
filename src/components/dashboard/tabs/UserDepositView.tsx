@@ -350,7 +350,7 @@ export default function UserDepositView({ user, fmt, cur, plans = [], initialPla
         <div className="lg:col-span-7 bg-[#051330] border border-[#173870] rounded-2xl p-6 shadow-xl">
           <form onSubmit={handleSubmit} className="space-y-4">
             <h3 className="text-sm font-black text-white uppercase tracking-wider">Investment &amp; Payment Confirmation</h3>
-            <select value={planId} onChange={(e) => setPlanId(e.target.value)} className="w-full px-4 py-2.5 bg-[#030c1f] border border-[#173a78] rounded-xl text-white text-xs">
+            <select value={planId} onChange={(e) => setPlanId(e.target.value)} className="w-full px-4 py-2.5 bg-[#030c1f] border border-[#173a78] rounded-xl text-white text-base sm:text-xs">
               {plans.filter((plan) => plan.enabled !== false).map((plan) => <option key={plan.id} value={plan.id}>{plan.name} — {plan.amount} / ROI {plan.roi}</option>)}
             </select>
 
@@ -363,7 +363,7 @@ export default function UserDepositView({ user, fmt, cur, plans = [], initialPla
                 readOnly={!isCustomAmountPlan}
                 min={minDeposit}
                 max={planMaxAmount || undefined}
-                className="w-full px-4 py-2.5 bg-[#030c1f] border border-[#173a78] rounded-xl text-white font-bold focus:outline-none focus:border-amber-400 read-only:opacity-70"
+                className="w-full px-4 py-2.5 bg-[#030c1f] border border-[#173a78] rounded-xl text-white font-bold text-base focus:outline-none focus:border-amber-400 read-only:opacity-70"
                 placeholder={isCustomAmountPlan ? `${minDeposit}${planMaxAmount ? ` - ${planMaxAmount}` : ''}` : 'Selected plan amount'}
               />
               {isCustomAmountPlan && <p className="mt-1 text-[10px] text-cyan-300">Custom amount range: {minDeposit} - {planMaxAmount || 'gateway maximum'} {current?.currency || cur}.</p>}
@@ -382,7 +382,7 @@ export default function UserDepositView({ user, fmt, cur, plans = [], initialPla
                 type="text" 
                 value={(txHash ?? '')}
                 onChange={(e) => setTxHash(e.target.value)}
-                className="w-full px-4 py-2.5 bg-[#030c1f] border border-[#173a78] rounded-xl text-white font-mono text-xs focus:outline-none focus:border-amber-400"
+                className="w-full px-4 py-2.5 bg-[#030c1f] border border-[#173a78] rounded-xl text-white font-mono text-base sm:text-xs focus:outline-none focus:border-amber-400"
                 placeholder={getReferencePlaceholder(current)}
               />
             </div>
@@ -395,7 +395,7 @@ export default function UserDepositView({ user, fmt, cur, plans = [], initialPla
                 type="text" 
                 value={(refId ?? '')}
                 onChange={(e) => setRefId(e.target.value)}
-                className="w-full px-4 py-2.5 bg-[#030c1f] border border-[#173a78] rounded-xl text-white font-mono text-xs focus:outline-none focus:border-amber-400"
+                className="w-full px-4 py-2.5 bg-[#030c1f] border border-[#173a78] rounded-xl text-white font-mono text-base sm:text-xs focus:outline-none focus:border-amber-400"
                 placeholder="e.g. SR100245 (Leave blank if none)"
               />
             </div>

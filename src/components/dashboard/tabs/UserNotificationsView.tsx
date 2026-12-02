@@ -148,7 +148,7 @@ export default function UserNotificationsView({ user, onNavigateTab, onWithdraw,
               </button>
             ))}
           </div>
-          <input type="text" placeholder="Search alerts..." value={(searchQuery ?? '')} onChange={(e) => setSearchQuery(e.target.value)} className="px-3.5 py-2 rounded-xl bg-[#030c1f] border border-[#173a78] text-white text-xs outline-none focus:border-amber-400 w-full sm:w-64" />
+          <input type="text" placeholder="Search alerts..." value={(searchQuery ?? '')} onChange={(e) => setSearchQuery(e.target.value)} className="px-3.5 py-2 rounded-xl bg-[#030c1f] border border-[#173a78] text-white text-base sm:text-xs outline-none focus:border-amber-400 w-full sm:w-64" />
         </div>
         <div className="flex items-center gap-2 overflow-x-auto pb-1 pt-1 scrollbar-none">
           {Object.entries(CATEGORY_MAP).map(([key, config]) => {

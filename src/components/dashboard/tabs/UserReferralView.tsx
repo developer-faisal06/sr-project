@@ -49,7 +49,7 @@ export default function UserReferralView({ user, fmt }) {
         </div>
 
         <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 bg-[#051330]/90 border border-amber-400/50 p-2 rounded-xl w-full md:w-auto">
-          <div className="flex flex-col px-2">
+          <div className="flex flex-col px-2 min-w-0">
             <span className="text-[9px] text-amber-300 font-bold uppercase">Your Referral Link</span>
             <span className="text-xs font-mono text-slate-200 truncate max-w-full sm:max-w-[240px]">{referralLink}</span>
           </div>
@@ -92,7 +92,7 @@ export default function UserReferralView({ user, fmt }) {
       </div>
 
       <div className="bg-[#051330] border border-amber-400/30 rounded-2xl p-5 shadow-xl space-y-3">
-        <div className="flex items-center justify-between"><div><h3 className="text-sm font-black text-white">Referral Commission Lock</h3><p className="text-[11px] text-slate-400">Referral commissions are shown here while their 45 working-day lock is active.</p></div><span className="text-xs font-black text-amber-300">{fmt(lockedCommissions.filter((item) => item.status === 'LOCKED' || item.status === 'PENDING').reduce((sum, item) => sum + Number(item.commission_amount || 0), 0))} locked</span></div>
+        <div className="flex flex-wrap items-center justify-between gap-2"><div><h3 className="text-sm font-black text-white">Referral Commission Lock</h3><p className="text-[11px] text-slate-400">Referral commissions are shown here while their 45 working-day lock is active.</p></div><span className="text-xs font-black text-amber-300">{fmt(lockedCommissions.filter((item) => item.status === 'LOCKED' || item.status === 'PENDING').reduce((sum, item) => sum + Number(item.commission_amount || 0), 0))} locked</span></div>
         {lockedCommissions.length > 0 ? <div className="space-y-2">{lockedCommissions.slice(0, 5).map((item) => <div key={item.id} className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-[#030c1f] border border-[#173a78] p-3 text-xs"><span className="text-slate-300">{item.status}</span><span className="font-black text-amber-300">{fmt(item.commission_amount)}</span><span className="text-slate-500">Unlock: {item.unlock_date ? new Date(item.unlock_date).toLocaleDateString() : 'Calculating...'}</span></div>)}</div> : <p className="text-xs text-slate-500">No referral lock records available yet.</p>}
       </div>
 
@@ -107,7 +107,7 @@ export default function UserReferralView({ user, fmt }) {
         </div>
 
         <div className="sr-table-wrap sr-scroll-hint">
-          <table className="w-full text-left text-xs">
+          <table className="w-full min-w-[640px] text-left text-xs">
             <thead>
               <tr className="text-[10px] font-bold text-slate-400 border-b border-[#132c5b]">
                 <th className="py-2.5 px-2">Member ID</th>

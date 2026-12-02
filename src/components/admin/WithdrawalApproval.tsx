@@ -15,7 +15,7 @@ export default function WithdrawalApproval({ withdrawals, onApprove, onReject })
         </div>
 
         {/* Filters */}
-        <div className="flex space-x-1.5 text-xs font-bold">
+        <div className="flex flex-wrap gap-1.5 text-xs font-bold">
           {['All', 'Pending', 'Approved', 'Rejected'].map((status) => (
             <button
               key={status}
@@ -56,12 +56,12 @@ export default function WithdrawalApproval({ withdrawals, onApprove, onReject })
                 <tr key={w.id} className="hover:bg-white/5 transition-colors">
                   <td className="py-3 px-4">
                     <div className="font-bold text-white">{w.userName}</div>
-                    <div className="text-[11px] text-slate-400">{w.userEmail}</div>
+                    <div className="text-[11px] text-slate-400 break-all">{w.userEmail}</div>
                   </td>
                   <td className="py-3 px-4 font-black text-amber-400 text-sm">${w.amount}</td>
                   <td className="py-3 px-4">
                     <span className="font-bold uppercase text-white">{w.method}</span>
-                    <div className="text-[11px] text-slate-400 font-mono">{w.account}</div>
+                    <div className="text-[11px] text-slate-400 font-mono break-all">{w.account}</div>
                   </td>
                   <td className="py-3 px-4 text-slate-400">{w.date}</td>
                   <td className="py-3 px-4">

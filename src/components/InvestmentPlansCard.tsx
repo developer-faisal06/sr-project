@@ -60,7 +60,7 @@ export default function InvestmentPlansCard({ plans = defaultPlans, onInvest }: 
             <div className="px-3">
               <button 
                 onClick={() => onInvest(p)}
-                className={`w-full py-2.5 rounded-xl ${p.btnColor || 'bg-blue-600 hover:bg-blue-700'} text-white text-xs font-bold flex items-center justify-center space-x-1.5 shadow-md transition-all cursor-pointer`}
+                className={`w-full py-3 min-h-[44px] rounded-xl ${p.btnColor || 'bg-blue-600 hover:bg-blue-700'} text-white text-xs font-bold flex items-center justify-center space-x-1.5 shadow-md transition-all cursor-pointer`}
               >
                 <span>Invest Now</span>
                 <ArrowRight className="w-3.5 h-3.5" />

@@ -110,7 +110,7 @@ export default function DepositManagement() {
 
   return (
     <div className="bg-[#071738] border border-[#173b7d] rounded-2xl p-5 shadow-xl space-y-4 text-xs">
-      <div className="flex justify-between items-center">
+      <div className="flex flex-wrap justify-between items-center gap-3">
         <div>
           <h3 className="text-lg font-black text-white">Deposit Review Queue</h3>
           <p className="text-slate-400">Review, verify, approve or reject payment proofs submitted by users.</p>
@@ -221,10 +221,10 @@ export default function DepositManagement() {
             
             <div className="bg-[#030c1f] p-4 rounded-2xl border border-[#173a78] space-y-2.5 text-xs">
               <div className="flex justify-between items-center"><span className="text-slate-400">Order ID:</span><span className="font-mono text-white font-bold">#{selectedOrder.id}</span></div>
-              <div className="flex justify-between items-center"><span className="text-slate-400">User ID:</span><span className="font-mono text-white font-bold">{selectedOrder.user_id}</span></div>
+              <div className="flex justify-between items-center gap-2"><span className="text-slate-400 shrink-0">User ID:</span><span className="font-mono text-white font-bold break-all text-right min-w-0">{selectedOrder.user_id}</span></div>
               <div className="flex justify-between items-center"><span className="text-slate-400">User Name:</span><span className="text-amber-300 font-bold">{selectedOrder.user_name || selectedOrder.userName || '—'}</span></div>
               {selectedOrder.user_email && (
-                <div className="flex justify-between items-center"><span className="text-slate-400">User Email:</span><span className="text-slate-300 font-mono">{selectedOrder.user_email}</span></div>
+                <div className="flex justify-between items-center gap-2"><span className="text-slate-400 shrink-0">User Email:</span><span className="text-slate-300 font-mono break-all text-right min-w-0">{selectedOrder.user_email}</span></div>
               )}
               <div className="flex justify-between items-center"><span className="text-slate-400">Plan ID:</span><span className="text-white font-bold capitalize">{selectedOrder.plan_id}</span></div>
               <div className="flex justify-between items-center"><span className="text-slate-400">Gateway:</span><span className="text-amber-300 font-bold uppercase">{selectedOrder.gateway_code}</span></div>
@@ -364,7 +364,7 @@ export default function DepositManagement() {
             </div>
 
             {/* Action Buttons in Modal */}
-            <div className="flex items-center justify-end gap-2 pt-2 border-t border-[#173b7d]/50">
+            <div className="flex flex-wrap items-center justify-end gap-2 pt-2 border-t border-[#173b7d]/50">
               <button
                 type="button"
                 onClick={() => setSelectedOrder(null)}

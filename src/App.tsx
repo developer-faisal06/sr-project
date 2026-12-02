@@ -827,7 +827,7 @@ export default function App() {
   const showTopNotice = !isAdminDashboard;
 
   return (
-    <div className="min-h-screen bg-[#040c1d] font-sans">
+    <div className="min-h-screen w-full min-w-0 overflow-x-clip bg-[#040c1d] font-sans">
       <Toaster richColors position="top-center" theme="dark" closeButton />
       <MainNavigation activePage={activePage} isLoggedIn={isLoggedIn} userRole={userRole} user={authUser || userData} onNavigate={nav} onOpenAuth={(m) => setAuthModal({ isOpen: true, mode: m })} onLogout={onLogout} />
       {showTopNotice && <TopNoticeBar settings={settings} />}
@@ -961,10 +961,10 @@ export default function App() {
 
 
         {activePage === 'admin' && !isAdmin && (
-          <div className="flex flex-col items-center justify-center min-h-[60vh] text-white space-y-4">
+          <div className="flex flex-col items-center justify-center min-h-[60vh] text-white space-y-4 px-4 text-center">
             <p className="text-2xl font-black text-rose-400">⛔ Access Denied</p>
             <p className="text-sm text-slate-400">You do not have permission to view this page.</p>
-            <button onClick={() => nav('home')} className="px-6 py-2 rounded-full bg-amber-400 text-slate-950 font-black text-sm">
+            <button onClick={() => nav('home')} className="px-6 py-2.5 min-h-[2.75rem] rounded-full bg-amber-400 text-slate-950 font-black text-sm">
               Go Home
             </button>
           </div>

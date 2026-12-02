@@ -1,4 +1,4 @@
-﻿import React, { useEffect, useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { ShieldCheck, Save, Loader2, CheckCircle2, AlertCircle, Upload, FileText } from 'lucide-react';
 import { notifyError, notifySuccess, notifyWarning } from '../../../lib/notify';
 import { fetchKycDocumentList, saveKycDocument } from '../../../services/api';
@@ -188,7 +188,7 @@ export default function UserKycView({ user, fetchKycProfile, saveKycProfile }) {
               <span className="text-[10px] text-slate-400">{documents.length} uploaded</span>
             </div>
             <div className="grid sm:grid-cols-3 gap-3">
-              <select value={docType} onChange={(e) => setDocType(e.target.value)} className="px-3 py-2.5 rounded-xl bg-[#071738] border border-[#173a78] text-white text-xs">
+              <select value={docType} onChange={(e) => setDocType(e.target.value)} className="px-3 py-2.5 rounded-xl bg-[#071738] border border-[#173a78] text-white text-base sm:text-xs">
                 <option value="NATIONAL_ID_FRONT">National ID (Front)</option>
                 <option value="NATIONAL_ID_BACK">National ID (Back)</option>
                 <option value="PASSPORT">Passport</option>
@@ -205,7 +205,7 @@ export default function UserKycView({ user, fetchKycProfile, saveKycProfile }) {
               </label>
             </div>
             {docPreview && <img src={docPreview} alt="Document preview" className="w-full max-h-40 object-contain rounded-xl border border-[#173a78] bg-[#071738]" />}
-            <button type="button" onClick={handleDocumentUpload} disabled={docSaving || !docFile} className="px-4 py-2 rounded-xl bg-blue-600 text-white font-black text-xs disabled:opacity-50 flex items-center gap-1.5">
+            <button type="button" onClick={handleDocumentUpload} disabled={docSaving || !docFile} className="px-4 py-2.5 rounded-xl bg-blue-600 text-white font-black text-xs disabled:opacity-50 flex items-center gap-1.5">
               {docSaving ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Upload className="w-3.5 h-3.5" />} Upload Document
             </button>
             {documents.length > 0 && <div className="grid sm:grid-cols-2 gap-2">
@@ -248,7 +248,7 @@ function Field({ label, value, onChange, type = 'text', className = '' }) {
         type={type}
         value={(value ?? '')}
         onChange={(e) => onChange(e.target.value)}
-        className="w-full px-4 py-2.5 rounded-xl bg-[#030c1f] border border-[#173a78] text-white text-xs outline-none focus:border-amber-400"
+        className="w-full px-4 py-2.5 rounded-xl bg-[#030c1f] border border-[#173a78] text-white text-base sm:text-xs outline-none focus:border-amber-400"
       />
     </label>
   );

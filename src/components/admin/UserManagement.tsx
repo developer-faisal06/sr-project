@@ -279,19 +279,19 @@ export default function UserManagement({ users = [], onToggleRole, onToggleStatu
         <form onSubmit={submit} className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 p-5 rounded-2xl bg-[#040d24] border-2 border-amber-400/40 shadow-xl">
           <div>
             <label className="text-[11px] font-bold text-amber-300 block mb-1">Full Name</label>
-            <input placeholder="Md. Rahman" value={(form.name ?? '')} onChange={(e) => update('name', e.target.value)} className="w-full px-3.5 py-2.5 bg-[#071738] border border-[#1b3f8a] rounded-xl text-white outline-none focus:border-amber-400" />
+            <input placeholder="Md. Rahman" value={(form.name ?? '')} onChange={(e) => update('name', e.target.value)} className="w-full px-3.5 py-2.5 bg-[#071738] border border-[#1b3f8a] rounded-xl text-white outline-none focus:border-amber-400 text-base sm:text-xs" />
           </div>
           <div>
             <label className="text-[11px] font-bold text-amber-300 block mb-1">Email Address</label>
-            <input placeholder="user@example.com" value={(form.email ?? '')} onChange={(e) => update('email', e.target.value)} className="w-full px-3.5 py-2.5 bg-[#071738] border border-[#1b3f8a] rounded-xl text-white outline-none focus:border-amber-400" />
+            <input placeholder="user@example.com" value={(form.email ?? '')} onChange={(e) => update('email', e.target.value)} className="w-full px-3.5 py-2.5 bg-[#071738] border border-[#1b3f8a] rounded-xl text-white outline-none focus:border-amber-400 text-base sm:text-xs" />
           </div>
           <div>
             <label className="text-[11px] font-bold text-amber-300 block mb-1">Set Password</label>
-            <input type="password" placeholder="Password (optional)" value={(form.password ?? '')} onChange={(e) => update('password', e.target.value)} className="w-full px-3.5 py-2.5 bg-[#071738] border border-[#1b3f8a] rounded-xl text-white outline-none focus:border-amber-400" />
+            <input type="password" placeholder="Password (optional)" value={(form.password ?? '')} onChange={(e) => update('password', e.target.value)} className="w-full px-3.5 py-2.5 bg-[#071738] border border-[#1b3f8a] rounded-xl text-white outline-none focus:border-amber-400 text-base sm:text-xs" />
           </div>
           <div>
             <label className="text-[11px] font-bold text-amber-300 block mb-1">Phone Number</label>
-            <input placeholder="+8801XXXXXXXXX" value={(form.phone ?? '')} onChange={(e) => update('phone', e.target.value)} className="w-full px-3.5 py-2.5 bg-[#071738] border border-[#1b3f8a] rounded-xl text-white outline-none focus:border-amber-400" />
+            <input placeholder="+8801XXXXXXXXX" value={(form.phone ?? '')} onChange={(e) => update('phone', e.target.value)} className="w-full px-3.5 py-2.5 bg-[#071738] border border-[#1b3f8a] rounded-xl text-white outline-none focus:border-amber-400 text-base sm:text-xs" />
           </div>
           <div className="sm:col-span-2 flex items-center gap-3 bg-[#071738] p-3 rounded-xl border border-[#1b3f8a]">
             <div className="w-12 h-12 rounded-full overflow-hidden border-2 border-amber-400/60 bg-[#030a1a] flex items-center justify-center text-amber-300 font-bold shrink-0 shadow">
@@ -301,7 +301,7 @@ export default function UserManagement({ users = [], onToggleRole, onToggleStatu
                 <Camera className="w-5 h-5 text-slate-400" />
               )}
             </div>
-            <div className="flex-1 space-y-1">
+            <div className="flex-1 min-w-0 space-y-1">
               <label className="text-[11px] font-bold text-amber-300 block">Avatar Photo (Upload or URL)</label>
               <div className="flex items-center gap-2">
                 <label className="px-3 py-1.5 rounded-xl bg-[#0c265e] border border-[#1d4ed8] text-blue-200 text-[11px] font-bold cursor-pointer hover:bg-[#133880] transition inline-flex items-center gap-1">
@@ -317,25 +317,25 @@ export default function UserManagement({ users = [], onToggleRole, onToggleStatu
                   placeholder="Or paste image URL..."
                   value={(form.avatar_url.startsWith('data:') ? '' : form.avatar_url ?? '')}
                   onChange={(e) => update('avatar_url', e.target.value)}
-                  className="flex-1 px-3 py-1.5 bg-[#030a1a] border border-[#1b3f8a] rounded-xl text-white outline-none focus:border-amber-400 text-xs"
+                  className="flex-1 min-w-0 px-3 py-1.5 bg-[#030a1a] border border-[#1b3f8a] rounded-xl text-white outline-none focus:border-amber-400 text-base sm:text-xs"
                 />
               </div>
             </div>
           </div>
           <div>
             <label className="text-[11px] font-bold text-amber-300 block mb-1">Country</label>
-            <input placeholder="Bangladesh" value={(form.country ?? '')} onChange={(e) => update('country', e.target.value)} className="w-full px-3.5 py-2.5 bg-[#071738] border border-[#1b3f8a] rounded-xl text-white outline-none focus:border-amber-400" />
+            <input placeholder="Bangladesh" value={(form.country ?? '')} onChange={(e) => update('country', e.target.value)} className="w-full px-3.5 py-2.5 bg-[#071738] border border-[#1b3f8a] rounded-xl text-white outline-none focus:border-amber-400 text-base sm:text-xs" />
           </div>
           <div>
             <label className="text-[11px] font-bold text-amber-300 block mb-1">System Role</label>
-            <select value={form.role} onChange={(e) => update('role', e.target.value)} className="w-full px-3.5 py-2.5 bg-[#071738] border border-[#1b3f8a] rounded-xl text-white outline-none focus:border-amber-400">
+            <select value={form.role} onChange={(e) => update('role', e.target.value)} className="w-full px-3.5 py-2.5 bg-[#071738] border border-[#1b3f8a] rounded-xl text-white outline-none focus:border-amber-400 text-base sm:text-xs">
               <option value="user">User</option>
               <option value="admin">Admin</option>
             </select>
           </div>
           <div>
             <label className="text-[11px] font-bold text-amber-300 block mb-1">Account Tier</label>
-            <select value={form.account_tier} onChange={(e) => update('account_tier', e.target.value)} className="w-full px-3.5 py-2.5 bg-[#071738] border border-[#1b3f8a] rounded-xl text-white outline-none focus:border-amber-400">
+            <select value={form.account_tier} onChange={(e) => update('account_tier', e.target.value)} className="w-full px-3.5 py-2.5 bg-[#071738] border border-[#1b3f8a] rounded-xl text-white outline-none focus:border-amber-400 text-base sm:text-xs">
               <option value="PROSPECT">Prospect</option>
               <option value="ACTIVE_INVESTOR">Active Investor</option>
               <option value="VIP_INSTITUTIONAL">VIP Institutional</option>
@@ -343,7 +343,7 @@ export default function UserManagement({ users = [], onToggleRole, onToggleStatu
           </div>
           <div>
             <label className="text-[11px] font-bold text-amber-300 block mb-1">Preferred Currency</label>
-            <select value={form.currency} onChange={(e) => update('currency', e.target.value)} className="w-full px-3.5 py-2.5 bg-[#071738] border border-[#1b3f8a] rounded-xl text-white outline-none focus:border-amber-400">
+            <select value={form.currency} onChange={(e) => update('currency', e.target.value)} className="w-full px-3.5 py-2.5 bg-[#071738] border border-[#1b3f8a] rounded-xl text-white outline-none focus:border-amber-400 text-base sm:text-xs">
               <option value="USD">USD ($)</option>
               <option value="BDT">BDT (৳)</option>
               <option value="EUR">EUR (€)</option>
@@ -354,15 +354,15 @@ export default function UserManagement({ users = [], onToggleRole, onToggleStatu
           </div>
           <div>
             <label className="text-[11px] font-bold text-amber-300 block mb-1">Timezone</label>
-            <input placeholder="Asia/Dhaka" value={(form.timezone ?? '')} onChange={(e) => update('timezone', e.target.value)} className="w-full px-3.5 py-2.5 bg-[#071738] border border-[#1b3f8a] rounded-xl text-white outline-none focus:border-amber-400" />
+            <input placeholder="Asia/Dhaka" value={(form.timezone ?? '')} onChange={(e) => update('timezone', e.target.value)} className="w-full px-3.5 py-2.5 bg-[#071738] border border-[#1b3f8a] rounded-xl text-white outline-none focus:border-amber-400 text-base sm:text-xs" />
           </div>
           <div>
             <label className="text-[11px] font-bold text-amber-300 block mb-1">Initial Investment ($)</label>
-            <input type="number" min="0" value={(form.invested ?? '')} onChange={(e) => update('invested', e.target.value)} className="w-full px-3.5 py-2.5 bg-[#071738] border border-[#1b3f8a] rounded-xl text-white outline-none focus:border-amber-400 font-bold text-amber-300" />
+            <input type="number" min="0" value={(form.invested ?? '')} onChange={(e) => update('invested', e.target.value)} className="w-full px-3.5 py-2.5 bg-[#071738] border border-[#1b3f8a] rounded-xl text-white outline-none focus:border-amber-400 font-bold text-amber-300 text-base sm:text-xs" />
           </div>
           <div>
             <label className="text-[11px] font-bold text-amber-300 block mb-1">Initial Balance ($)</label>
-            <input type="number" min="0" value={(form.balance ?? '')} onChange={(e) => update('balance', e.target.value)} className="w-full px-3.5 py-2.5 bg-[#071738] border border-[#1b3f8a] rounded-xl text-white outline-none focus:border-amber-400 font-bold text-emerald-400" />
+            <input type="number" min="0" value={(form.balance ?? '')} onChange={(e) => update('balance', e.target.value)} className="w-full px-3.5 py-2.5 bg-[#071738] border border-[#1b3f8a] rounded-xl text-white outline-none focus:border-amber-400 font-bold text-emerald-400 text-base sm:text-xs" />
           </div>
           <div className="sm:col-span-2 lg:col-span-4 flex justify-end gap-3 pt-2">
             <button type="button" onClick={() => setShowForm(false)} className="px-5 py-2.5 rounded-xl bg-slate-800 text-slate-300 font-bold hover:bg-slate-700 transition">Cancel</button>
@@ -372,7 +372,7 @@ export default function UserManagement({ users = [], onToggleRole, onToggleStatu
       )}
       <div className="relative">
         <Search className="w-4 h-4 absolute left-3.5 top-3.5 text-slate-400" />
-        <input value={(query ?? '')} onChange={(e) => setQuery(e.target.value)} placeholder="Search users or email..." className="w-full pl-10 pr-4 py-3 rounded-2xl bg-[#040d24] border border-[#1b3f8a] text-white text-xs outline-none focus:border-amber-400 shadow" />
+        <input value={(query ?? '')} onChange={(e) => setQuery(e.target.value)} placeholder="Search users or email..." className="w-full pl-10 pr-4 py-3 rounded-2xl bg-[#040d24] border border-[#1b3f8a] text-white text-base sm:text-xs outline-none focus:border-amber-400 shadow" />
       </div>
       <div className="sr-table-wrap sr-scroll-hint rounded-2xl border border-[#1b3f8a] bg-[#040d24]/60">
         <table className="w-full text-left border-collapse">
@@ -467,8 +467,8 @@ export default function UserManagement({ users = [], onToggleRole, onToggleStatu
       {selectedUser && (
         <div className="fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-md flex items-center justify-center p-4">
           <div className="sr-modal-shell bg-gradient-to-br from-[#071738] via-[#05112b] to-[#030919] border-2 border-amber-400/50 rounded-3xl max-w-3xl w-full p-4 sm:p-8 shadow-2xl space-y-6 text-xs text-slate-100">
-            <div className="flex items-center justify-between border-b border-[#1b3f8a] pb-4">
-              <div className="flex items-center gap-3">
+            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#1b3f8a] pb-4">
+              <div className="flex items-center gap-3 min-w-0">
                 <div className="w-14 h-14 rounded-2xl overflow-hidden border-2 border-amber-400/60 bg-[#07193d] flex items-center justify-center text-slate-950 font-black text-lg shrink-0 shadow-xl">
                   {selectedUser.avatar_url ? (
                     <img src={selectedUser.avatar_url} alt={selectedUser.name} className="w-full h-full object-cover" />
@@ -481,7 +481,7 @@ export default function UserManagement({ users = [], onToggleRole, onToggleStatu
                 <div>
                   <div className="flex items-center gap-2">
                     <span className="text-amber-400 font-black uppercase tracking-wider text-[10px]">User Profile & Capital Ledger Inspector</span>
-                    <span className="text-[10px] font-mono text-slate-300 bg-[#040d24] px-2 py-0.5 rounded border border-[#1b3f8a]">{selectedUser.id}</span>
+                    <span className="text-[10px] font-mono text-slate-300 bg-[#040d24] px-2 py-0.5 rounded border border-[#1b3f8a] break-all">{selectedUser.id}</span>
                   </div>
                   <h3 className="text-xl font-black text-white">{selectedUser.name}</h3>
                 </div>
@@ -499,7 +499,7 @@ export default function UserManagement({ users = [], onToggleRole, onToggleStatu
                 <button
                   type="button"
                   onClick={() => setModalTab('overview')}
-                  className={`px-3 py-1.5 rounded-xl font-bold text-xs transition cursor-pointer ${
+                  className={`px-3 py-1.5 rounded-xl font-bold text-xs transition cursor-pointer whitespace-nowrap shrink-0 ${
                     modalTab === 'overview'
                       ? 'bg-amber-400 text-slate-950 shadow-md'
                       : 'bg-[#040d24] text-slate-300 hover:text-white border border-[#1b3f8a]'
@@ -510,7 +510,7 @@ export default function UserManagement({ users = [], onToggleRole, onToggleStatu
                 <button
                   type="button"
                   onClick={() => setModalTab('kyc')}
-                  className={`px-3 py-1.5 rounded-xl font-bold text-xs transition cursor-pointer ${
+                  className={`px-3 py-1.5 rounded-xl font-bold text-xs transition cursor-pointer whitespace-nowrap shrink-0 ${
                     modalTab === 'kyc'
                       ? 'bg-amber-400 text-slate-950 shadow-md'
                       : 'bg-[#040d24] text-slate-300 hover:text-white border border-[#1b3f8a]'
@@ -521,7 +521,7 @@ export default function UserManagement({ users = [], onToggleRole, onToggleStatu
                 <button
                   type="button"
                   onClick={() => setModalTab('investments')}
-                  className={`px-3 py-1.5 rounded-xl font-bold text-xs transition cursor-pointer ${
+                  className={`px-3 py-1.5 rounded-xl font-bold text-xs transition cursor-pointer whitespace-nowrap shrink-0 ${
                     modalTab === 'investments'
                       ? 'bg-amber-400 text-slate-950 shadow-md'
                       : 'bg-[#040d24] text-slate-300 hover:text-white border border-[#1b3f8a]'
@@ -532,7 +532,7 @@ export default function UserManagement({ users = [], onToggleRole, onToggleStatu
                 <button
                   type="button"
                   onClick={() => setModalTab('withdrawals')}
-                  className={`px-3 py-1.5 rounded-xl font-bold text-xs transition cursor-pointer ${
+                  className={`px-3 py-1.5 rounded-xl font-bold text-xs transition cursor-pointer whitespace-nowrap shrink-0 ${
                     modalTab === 'withdrawals'
                       ? 'bg-amber-400 text-slate-950 shadow-md'
                       : 'bg-[#040d24] text-slate-300 hover:text-white border border-[#1b3f8a]'
@@ -549,15 +549,15 @@ export default function UserManagement({ users = [], onToggleRole, onToggleStatu
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <div>
                     <label className="text-[11px] font-semibold text-slate-300 block mb-1">Full Name</label>
-                    <input value={(editForm as any).name || ''} onChange={(e) => updateEdit('name', e.target.value)} className="w-full px-3.5 py-2.5 bg-[#071738] border border-[#1b3f8a] rounded-xl text-white outline-none focus:border-amber-400" />
+                    <input value={(editForm as any).name || ''} onChange={(e) => updateEdit('name', e.target.value)} className="w-full px-3.5 py-2.5 bg-[#071738] border border-[#1b3f8a] rounded-xl text-white outline-none focus:border-amber-400 text-base sm:text-xs" />
                   </div>
                   <div>
                     <label className="text-[11px] font-semibold text-slate-300 block mb-1">Email Address</label>
-                    <input value={(editForm as any).email || ''} onChange={(e) => updateEdit('email', e.target.value)} className="w-full px-3.5 py-2.5 bg-[#071738] border border-[#1b3f8a] rounded-xl text-white outline-none focus:border-amber-400" />
+                    <input value={(editForm as any).email || ''} onChange={(e) => updateEdit('email', e.target.value)} className="w-full px-3.5 py-2.5 bg-[#071738] border border-[#1b3f8a] rounded-xl text-white outline-none focus:border-amber-400 text-base sm:text-xs" />
                   </div>
                   <div>
                     <label className="text-[11px] font-semibold text-slate-300 block mb-1">Set New Password (optional)</label>
-                    <input type="password" placeholder="Leave blank to keep current" value={(editForm as any).password || ''} onChange={(e) => updateEdit('password', e.target.value)} className="w-full px-3.5 py-2.5 bg-[#071738] border border-[#1b3f8a] rounded-xl text-white outline-none focus:border-amber-400" />
+                    <input type="password" placeholder="Leave blank to keep current" value={(editForm as any).password || ''} onChange={(e) => updateEdit('password', e.target.value)} className="w-full px-3.5 py-2.5 bg-[#071738] border border-[#1b3f8a] rounded-xl text-white outline-none focus:border-amber-400 text-base sm:text-xs" />
                   </div>
                   <div className="sm:col-span-2 flex items-center gap-3 bg-[#071738] p-3 rounded-xl border border-[#1b3f8a]">
                     <div className="w-12 h-12 rounded-full overflow-hidden border-2 border-amber-400/60 bg-[#030a1a] flex items-center justify-center text-amber-300 font-bold shrink-0 shadow">
@@ -567,7 +567,7 @@ export default function UserManagement({ users = [], onToggleRole, onToggleStatu
                         <Camera className="w-5 h-5 text-slate-400" />
                       )}
                     </div>
-                    <div className="flex-1 space-y-1">
+                    <div className="flex-1 min-w-0 space-y-1">
                       <label className="text-[11px] font-bold text-amber-300 block">Avatar Photo (Upload or URL)</label>
                       <div className="flex items-center gap-2">
                         <label className="px-3 py-1.5 rounded-xl bg-[#0c265e] border border-[#1d4ed8] text-blue-200 text-[11px] font-bold cursor-pointer hover:bg-[#133880] transition inline-flex items-center gap-1">
@@ -583,22 +583,22 @@ export default function UserManagement({ users = [], onToggleRole, onToggleStatu
                           placeholder="Or paste image URL..."
                           value={((editForm as any).avatar_url || '').startsWith('data:') ? '' : ((editForm as any).avatar_url || '')}
                           onChange={(e) => updateEdit('avatar_url', e.target.value)}
-                          className="flex-1 px-3 py-1.5 bg-[#030a1a] border border-[#1b3f8a] rounded-xl text-white outline-none focus:border-amber-400 text-xs"
+                          className="flex-1 min-w-0 px-3 py-1.5 bg-[#030a1a] border border-[#1b3f8a] rounded-xl text-white outline-none focus:border-amber-400 text-base sm:text-xs"
                         />
                       </div>
                     </div>
                   </div>
                   <div>
                     <label className="text-[11px] font-semibold text-slate-300 block mb-1">Phone Number</label>
-                    <input value={(editForm as any).phone || ''} onChange={(e) => updateEdit('phone', e.target.value)} className="w-full px-3.5 py-2.5 bg-[#071738] border border-[#1b3f8a] rounded-xl text-white outline-none focus:border-amber-400" />
+                    <input value={(editForm as any).phone || ''} onChange={(e) => updateEdit('phone', e.target.value)} className="w-full px-3.5 py-2.5 bg-[#071738] border border-[#1b3f8a] rounded-xl text-white outline-none focus:border-amber-400 text-base sm:text-xs" />
                   </div>
                   <div>
                     <label className="text-[11px] font-semibold text-slate-300 block mb-1">Country</label>
-                    <input value={(editForm as any).country || ''} onChange={(e) => updateEdit('country', e.target.value)} placeholder="e.g. Bangladesh" className="w-full px-3.5 py-2.5 bg-[#071738] border border-[#1b3f8a] rounded-xl text-white outline-none focus:border-amber-400" />
+                    <input value={(editForm as any).country || ''} onChange={(e) => updateEdit('country', e.target.value)} placeholder="e.g. Bangladesh" className="w-full px-3.5 py-2.5 bg-[#071738] border border-[#1b3f8a] rounded-xl text-white outline-none focus:border-amber-400 text-base sm:text-xs" />
                   </div>
                   <div>
                     <label className="text-[11px] font-semibold text-slate-300 block mb-1">Preferred Currency</label>
-                    <select value={(editForm as any).currency || 'USD'} onChange={(e) => updateEdit('currency', e.target.value)} className="w-full px-3.5 py-2.5 bg-[#071738] border border-[#1b3f8a] rounded-xl text-white outline-none focus:border-amber-400">
+                    <select value={(editForm as any).currency || 'USD'} onChange={(e) => updateEdit('currency', e.target.value)} className="w-full px-3.5 py-2.5 bg-[#071738] border border-[#1b3f8a] rounded-xl text-white outline-none focus:border-amber-400 text-base sm:text-xs">
                       <option value="USD">USD ($)</option>
                       <option value="BDT">BDT (৳)</option>
                       <option value="EUR">EUR (€)</option>
@@ -609,11 +609,11 @@ export default function UserManagement({ users = [], onToggleRole, onToggleStatu
                   </div>
                   <div>
                     <label className="text-[11px] font-semibold text-slate-300 block mb-1">Timezone</label>
-                    <input value={(editForm as any).timezone || 'Asia/Dhaka'} onChange={(e) => updateEdit('timezone', e.target.value)} placeholder="e.g. Asia/Dhaka" className="w-full px-3.5 py-2.5 bg-[#071738] border border-[#1b3f8a] rounded-xl text-white outline-none focus:border-amber-400" />
+                    <input value={(editForm as any).timezone || 'Asia/Dhaka'} onChange={(e) => updateEdit('timezone', e.target.value)} placeholder="e.g. Asia/Dhaka" className="w-full px-3.5 py-2.5 bg-[#071738] border border-[#1b3f8a] rounded-xl text-white outline-none focus:border-amber-400 text-base sm:text-xs" />
                   </div>
                   <div>
                     <label className="text-[11px] font-semibold text-slate-300 block mb-1">Account Tier</label>
-                    <select value={(editForm as any).account_tier || 'PROSPECT'} onChange={(e) => updateEdit('account_tier', e.target.value)} className="w-full px-3.5 py-2.5 bg-[#071738] border border-[#1b3f8a] rounded-xl text-white outline-none focus:border-amber-400">
+                    <select value={(editForm as any).account_tier || 'PROSPECT'} onChange={(e) => updateEdit('account_tier', e.target.value)} className="w-full px-3.5 py-2.5 bg-[#071738] border border-[#1b3f8a] rounded-xl text-white outline-none focus:border-amber-400 text-base sm:text-xs">
                       <option value="PROSPECT">Prospect</option>
                       <option value="ACTIVE_INVESTOR">Active Investor</option>
                       <option value="VIP_INSTITUTIONAL">VIP Institutional</option>
@@ -621,33 +621,33 @@ export default function UserManagement({ users = [], onToggleRole, onToggleStatu
                   </div>
                   <div>
                     <label className="text-[11px] font-semibold text-slate-300 block mb-1">System Role</label>
-                    <select value={(editForm as any).role || 'user'} onChange={(e) => updateEdit('role', e.target.value)} className="w-full px-3.5 py-2.5 bg-[#071738] border border-[#1b3f8a] rounded-xl text-white outline-none focus:border-amber-400">
+                    <select value={(editForm as any).role || 'user'} onChange={(e) => updateEdit('role', e.target.value)} className="w-full px-3.5 py-2.5 bg-[#071738] border border-[#1b3f8a] rounded-xl text-white outline-none focus:border-amber-400 text-base sm:text-xs">
                       <option value="user">User</option>
                       <option value="admin">Admin</option>
                     </select>
                   </div>
                   <div>
                     <label className="text-[11px] font-semibold text-slate-300 block mb-1">Account Status</label>
-                    <select value={(editForm as any).status || 'Active'} onChange={(e) => updateEdit('status', e.target.value)} className="w-full px-3.5 py-2.5 bg-[#071738] border border-[#1b3f8a] rounded-xl text-white outline-none focus:border-amber-400">
+                    <select value={(editForm as any).status || 'Active'} onChange={(e) => updateEdit('status', e.target.value)} className="w-full px-3.5 py-2.5 bg-[#071738] border border-[#1b3f8a] rounded-xl text-white outline-none focus:border-amber-400 text-base sm:text-xs">
                       <option value="Active">Active</option>
                       <option value="Suspended">Suspended</option>
                     </select>
                   </div>
                   <div>
                     <label className="text-[11px] font-semibold text-slate-300 block mb-1">Invested Capital ($)</label>
-                    <input type="number" value={(editForm as any).invested ?? 0} onChange={(e) => updateEdit('invested', Number(e.target.value))} className="w-full px-3.5 py-2.5 bg-[#071738] border border-[#1b3f8a] rounded-xl text-white outline-none focus:border-amber-400 font-bold text-amber-300" />
+                    <input type="number" value={(editForm as any).invested ?? 0} onChange={(e) => updateEdit('invested', Number(e.target.value))} className="w-full px-3.5 py-2.5 bg-[#071738] border border-[#1b3f8a] rounded-xl text-white outline-none focus:border-amber-400 font-bold text-amber-300 text-base sm:text-xs" />
                   </div>
                   <div>
                     <label className="text-[11px] font-semibold text-slate-300 block mb-1">Available Balance ($)</label>
-                    <input type="number" value={(editForm as any).balance ?? 0} onChange={(e) => updateEdit('balance', Number(e.target.value))} className="w-full px-3.5 py-2.5 bg-[#071738] border border-[#1b3f8a] rounded-xl text-white outline-none focus:border-amber-400 font-bold text-emerald-400" />
+                    <input type="number" value={(editForm as any).balance ?? 0} onChange={(e) => updateEdit('balance', Number(e.target.value))} className="w-full px-3.5 py-2.5 bg-[#071738] border border-[#1b3f8a] rounded-xl text-white outline-none focus:border-amber-400 font-bold text-emerald-400 text-base sm:text-xs" />
                   </div>
                   <div>
                     <label className="text-[11px] font-semibold text-slate-300 block mb-1">Earned Profit ($)</label>
-                    <input type="number" value={(editForm as any).profit ?? 0} onChange={(e) => updateEdit('profit', Number(e.target.value))} className="w-full px-3.5 py-2.5 bg-[#071738] border border-[#1b3f8a] rounded-xl text-white outline-none focus:border-amber-400 font-bold text-cyan-400" />
+                    <input type="number" value={(editForm as any).profit ?? 0} onChange={(e) => updateEdit('profit', Number(e.target.value))} className="w-full px-3.5 py-2.5 bg-[#071738] border border-[#1b3f8a] rounded-xl text-white outline-none focus:border-amber-400 font-bold text-cyan-400 text-base sm:text-xs" />
                   </div>
                   <div>
                     <label className="text-[11px] font-semibold text-slate-300 block mb-1">Referral Earnings ($)</label>
-                    <input type="number" value={(editForm as any).referral ?? (editForm as any).referral_earned ?? 0} onChange={(e) => { updateEdit('referral', Number(e.target.value)); updateEdit('referral_earned', Number(e.target.value)); }} className="w-full px-3.5 py-2.5 bg-[#071738] border border-[#1b3f8a] rounded-xl text-white outline-none focus:border-amber-400 font-bold text-amber-300" />
+                    <input type="number" value={(editForm as any).referral ?? (editForm as any).referral_earned ?? 0} onChange={(e) => { updateEdit('referral', Number(e.target.value)); updateEdit('referral_earned', Number(e.target.value)); }} className="w-full px-3.5 py-2.5 bg-[#071738] border border-[#1b3f8a] rounded-xl text-white outline-none focus:border-amber-400 font-bold text-amber-300 text-base sm:text-xs" />
                   </div>
                 </div>
                 <div className="flex justify-end gap-3 pt-3">
@@ -660,7 +660,7 @@ export default function UserManagement({ users = [], onToggleRole, onToggleStatu
                 <div className="grid grid-cols-2 sm:grid-cols-3 gap-3.5">
                   <div className="bg-[#040d24] p-3 rounded-2xl border border-[#1b3f8a] space-y-1 shadow">
                     <span className="text-slate-400 block text-[10px] uppercase font-bold">User Unique ID</span>
-                    <span className="font-mono font-black text-amber-300 text-sm">{selectedUser.id}</span>
+                    <span className="font-mono font-black text-amber-300 text-sm break-all block">{selectedUser.id}</span>
                   </div>
                   <div className="bg-[#040d24] p-3 rounded-2xl border border-[#1b3f8a] space-y-1 shadow">
                     <span className="text-slate-400 block text-[10px] uppercase font-bold flex items-center gap-1"><Mail className="w-3 h-3 text-blue-400" /> Email</span>
@@ -833,10 +833,10 @@ export default function UserManagement({ users = [], onToggleRole, onToggleStatu
                   {userWithdrawals.length > 0 ? (
                     <div className="space-y-2">
                       {userWithdrawals.map((w: any, idx: number) => (
-                        <div key={idx} className="flex items-center justify-between p-3 rounded-xl bg-[#071738] border border-[#1b3f8a]">
-                          <div>
+                        <div key={idx} className="flex items-center justify-between gap-2 p-3 rounded-xl bg-[#071738] border border-[#1b3f8a]">
+                          <div className="min-w-0">
                             <span className="font-bold text-white block">{w.method || 'Gateway Payout'}</span>
-                            <span className="text-[10px] text-slate-400">Account: {w.account || '—'} • {w.date || new Date(w.date_created || Date.now()).toLocaleDateString()}</span>
+                            <span className="text-[10px] text-slate-400 break-all block">Account: {w.account || '—'} • {w.date || new Date(w.date_created || Date.now()).toLocaleDateString()}</span>
                           </div>
                           <div className="text-right">
                             <span className="font-mono font-black text-amber-300 text-sm block">${w.amount || 0}</span>

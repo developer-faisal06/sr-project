@@ -25,7 +25,7 @@ export default function Navbar({ activePage, onNavigate, onOpenAuth, isLoggedIn,
       <div className="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8">
         <div className="flex items-center justify-between min-h-16 sm:min-h-20 py-2 gap-3">
           
-          <div className="flex items-center space-x-3 cursor-pointer" onClick={() => onNavigate('home')}>
+          <div className="flex items-center space-x-3 cursor-pointer min-w-0" onClick={() => onNavigate('home')}>
             <div className="w-10 h-10 rounded-xl bg-gradient-to-tr from-amber-600 to-yellow-300 p-0.5 shadow-lg flex items-center justify-center">
               <div className="w-full h-full bg-[#06132d] rounded-[9px] flex items-end justify-center p-1.5 space-x-1">
                 <div className="w-1.5 h-3 bg-amber-400 rounded-sm"></div>
@@ -91,7 +91,7 @@ export default function Navbar({ activePage, onNavigate, onOpenAuth, isLoggedIn,
             <button
               key={item.id}
               onClick={() => { onNavigate(item.id); setMobileMenuOpen(false); }}
-              className={`w-full text-left px-3 py-2 rounded-lg font-bold flex items-center space-x-2 ${
+              className={`w-full text-left px-3 py-3 min-h-[44px] rounded-lg font-bold flex items-center space-x-2 ${
                 item.isAdmin 
                   ? 'bg-amber-400/20 text-amber-300 border border-amber-400/30' 
                   : (activePage === item.id ? 'bg-amber-400 text-slate-950' : 'text-slate-200')
@@ -103,11 +103,11 @@ export default function Navbar({ activePage, onNavigate, onOpenAuth, isLoggedIn,
           ))}
           <div className="pt-2">
             {isLoggedIn ? (
-              <button onClick={() => { onLogout(); setMobileMenuOpen(false); }} className="w-full py-2 rounded bg-rose-600/20 text-rose-300 text-xs font-bold">
+              <button onClick={() => { onLogout(); setMobileMenuOpen(false); }} className="w-full py-3 min-h-[44px] rounded bg-rose-600/20 text-rose-300 text-xs font-bold">
                 Logout
               </button>
             ) : (
-              <button onClick={() => { onOpenAuth('login'); setMobileMenuOpen(false); }} className="w-full py-2 rounded bg-amber-400 text-slate-950 text-xs font-bold">
+              <button onClick={() => { onOpenAuth('login'); setMobileMenuOpen(false); }} className="w-full py-3 min-h-[44px] rounded bg-amber-400 text-slate-950 text-xs font-bold">
                 Login / Register
               </button>
             )}

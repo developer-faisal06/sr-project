@@ -31,7 +31,7 @@ export default function NoticeManager({ settings, onSaveSettings }) {
 
   return (
     <div className="bg-[#071738] border border-[#173b7d] rounded-2xl p-5 shadow-xl space-y-4 text-xs">
-      <div className="flex justify-between items-center pb-2 border-b border-[#173b7d]">
+      <div className="flex flex-wrap justify-between items-center gap-2 pb-2 border-b border-[#173b7d]">
         <div className="flex items-center space-x-2">
           <Megaphone className="w-4 h-4 text-amber-400" />
           <h3 className="font-black text-white text-sm">Notice Bar Controller (Live Home Sync)</h3>
@@ -58,17 +58,17 @@ export default function NoticeManager({ settings, onSaveSettings }) {
       <form onSubmit={handleSave} className="space-y-3">
         <div>
           <label className="font-bold text-slate-300 block mb-1">Notice Message Text</label>
-          <input type="text" required value={(text ?? '')} onChange={(e) => setText(e.target.value)} className="w-full p-2 rounded bg-[#030a1a] border border-[#173b7d] text-white" />
+          <input type="text" required value={(text ?? '')} onChange={(e) => setText(e.target.value)} className="w-full p-2 rounded bg-[#030a1a] border border-[#173b7d] text-white text-base sm:text-xs" />
         </div>
 
         <div className="grid grid-cols-2 gap-2">
           <div>
             <label className="font-bold text-slate-300 block mb-1">Badge Tag</label>
-            <input type="text" required value={(badge ?? '')} onChange={(e) => setBadge(e.target.value.toUpperCase())} className="w-full p-2 rounded bg-[#030a1a] border border-[#173b7d] text-white font-mono" />
+            <input type="text" required value={(badge ?? '')} onChange={(e) => setBadge(e.target.value.toUpperCase())} className="w-full p-2 rounded bg-[#030a1a] border border-[#173b7d] text-white font-mono text-base sm:text-xs" />
           </div>
           <div>
             <label className="font-bold text-slate-300 block mb-1">Theme Gradient</label>
-            <select value={theme} onChange={(e) => setTheme(e.target.value)} className="w-full p-2 rounded bg-[#030a1a] border border-[#173b7d] text-white">
+            <select value={theme} onChange={(e) => setTheme(e.target.value)} className="w-full p-2 rounded bg-[#030a1a] border border-[#173b7d] text-white text-base sm:text-xs">
               <option value="gold">👑 Gold Luxury (Default)</option>
               <option value="cyan">💎 Cyber Neon Blue</option>
               <option value="emerald">🟢 Emerald Green</option>

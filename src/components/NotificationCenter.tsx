@@ -77,7 +77,7 @@ export default function NotificationCenter({ userId, isAdmin = false, onNavigate
   return (
     <div className='relative' ref={dropdownRef}>
       {/* Responsive notification popover: OTP events are excluded at the database layer. */}
-      <button type='button' onClick={() => setOpen((value) => !value)} className='relative w-8 h-8 rounded-full bg-[#081d45] border border-[#1b3d7d] flex items-center justify-center text-slate-200 hover:text-white shadow cursor-pointer'>
+      <button type='button' onClick={() => setOpen((value) => !value)} className='relative w-10 h-10 sm:w-8 sm:h-8 rounded-full bg-[#081d45] border border-[#1b3d7d] flex items-center justify-center text-slate-200 hover:text-white shadow cursor-pointer'>
         <Bell className='w-4 h-4'/>
         {unread > 0 && <span className='absolute -top-1 -right-1 min-w-4 h-4 px-1 bg-rose-500 text-white font-bold text-[9px] rounded-full flex items-center justify-center ring-2 ring-[#040d21]'>{unread > 9 ? '9+' : unread}</span>}
       </button>
@@ -92,7 +92,7 @@ export default function NotificationCenter({ userId, isAdmin = false, onNavigate
               <CheckCheck className='w-3 h-3'/> Mark all read
             </button>
           </div>
-          <div className='max-h-[380px] overflow-y-auto'>
+          <div className='max-h-[min(380px,calc(100dvh-7rem))] overflow-y-auto'>
             {items.length === 0 && <p className='p-8 text-center text-xs text-slate-500'>No notifications yet.</p>}
             {items.map((item) => (
               <button type='button' key={item.id} onClick={() => read(item)} className={'w-full text-left p-3 border-b border-[#173a78]/60 hover:bg-[#0c265e] flex gap-2 cursor-pointer ' + (item.is_read ? 'opacity-60' : 'bg-[#0c265e]/30')}>
@@ -102,7 +102,7 @@ export default function NotificationCenter({ userId, isAdmin = false, onNavigate
                     <strong className='text-xs text-white truncate'>{item.title}</strong>
                     {!item.is_read && <span className='w-2 h-2 rounded-full bg-amber-400 shrink-0'/>}
                   </span>
-                  <span className='block text-[11px] text-slate-300 mt-0.5'>{item.message}</span>
+                  <span className='block text-[11px] text-slate-300 mt-0.5 break-words'>{item.message}</span>
                   <span className='text-[9px] text-slate-500 mt-1 flex items-center gap-1'>
                     {item.created_at ? new Date(item.created_at).toLocaleString() : ''}
                     {item.related_type && <ExternalLink className='inline w-2.5 h-2.5'/>}

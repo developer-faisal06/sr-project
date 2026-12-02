@@ -46,7 +46,7 @@ export default function PlansPage({ onBackHome, onOpenAuth, onInvest, plans = de
             <div className="pt-6">
               <button 
                 onClick={() => onInvest?.(p)}
-                className="w-full py-2.5 rounded-xl bg-gradient-to-r from-amber-400 to-yellow-400 text-slate-950 font-black text-xs uppercase"
+                className="w-full py-3 min-h-[44px] rounded-xl bg-gradient-to-r from-amber-400 to-yellow-400 text-slate-950 font-black text-xs uppercase"
               >
                 Invest Now
               </button>

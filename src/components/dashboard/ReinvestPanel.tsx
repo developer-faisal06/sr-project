@@ -32,7 +32,7 @@ export default function ReinvestPanel({
               type="number" 
               value={(reinvestAmount ?? '')}
               onChange={(e) => setReinvestAmount(e.target.value)}
-              className="w-full px-2.5 py-1 rounded-lg bg-[#030c1f] border border-[#173a78] text-white font-bold text-xs focus:outline-none focus:border-amber-400"
+              className="w-full px-2.5 py-2 rounded-lg bg-[#030c1f] border border-[#173a78] text-white font-bold text-base sm:text-xs focus:outline-none focus:border-amber-400"
             />
           </div>
         </div>

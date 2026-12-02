@@ -59,7 +59,7 @@ export default function ContactPage({ onBackHome }) {
             <Mail className="w-5 h-5 text-cyan-400 flex-shrink-0 mt-0.5" />
             <div>
               <span className="block font-bold text-white">Email Desk</span>
-              <span>support@srinvestment-demo.com</span>
+              <span className="break-all">support@srinvestment-demo.com</span>
             </div>
           </div>
 
@@ -81,7 +81,7 @@ export default function ContactPage({ onBackHome }) {
               <input 
                 type="text" required placeholder="Md. Rahman"
                 value={(name ?? '')} onChange={(e) => setName(e.target.value)}
-                className="w-full px-4 py-2.5 rounded-xl bg-[#030a1a] border border-[#173b7d] text-sm text-white focus:outline-none focus:border-amber-400"
+                className="w-full px-4 py-2.5 min-h-[44px] rounded-xl bg-[#030a1a] border border-[#173b7d] text-base sm:text-sm text-white focus:outline-none focus:border-amber-400"
               />
             </div>
             <div>
@@ -89,7 +89,7 @@ export default function ContactPage({ onBackHome }) {
               <input 
                 type="email" required placeholder="name@example.com"
                 value={(email ?? '')} onChange={(e) => setEmail(e.target.value)}
-                className="w-full px-4 py-2.5 rounded-xl bg-[#030a1a] border border-[#173b7d] text-sm text-white focus:outline-none focus:border-amber-400"
+                className="w-full px-4 py-2.5 min-h-[44px] rounded-xl bg-[#030a1a] border border-[#173b7d] text-base sm:text-sm text-white focus:outline-none focus:border-amber-400"
               />
             </div>
             <div>
@@ -97,7 +97,7 @@ export default function ContactPage({ onBackHome }) {
               <textarea 
                 rows={3} required placeholder="Your inquiry or partnership proposal..."
                 value={(message ?? '')} onChange={(e) => setMessage(e.target.value)}
-                className="w-full px-4 py-2.5 rounded-xl bg-[#030a1a] border border-[#173b7d] text-sm text-white focus:outline-none focus:border-amber-400"
+                className="w-full px-4 py-2.5 min-h-[44px] rounded-xl bg-[#030a1a] border border-[#173b7d] text-base sm:text-sm text-white focus:outline-none focus:border-amber-400"
               ></textarea>
             </div>
             <button 

@@ -59,7 +59,7 @@ export default function TopNoticeBar({ settings }) {
         <IconComponent className="w-3 h-3 animate-pulse" />
         <span>{config.badgeText}</span>
       </span>
-      <span className="truncate max-w-4xl text-[11px] sm:text-xs text-slate-200">
+      <span className="min-w-0 flex-1 break-words text-left sm:text-center max-w-4xl text-[11px] sm:text-xs text-slate-200">
         {text}
       </span>
     </div>

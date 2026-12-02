@@ -465,12 +465,12 @@ export default function DashboardPage({
 
           {activeTab === 'reinvestment' && (
             <div className="space-y-6">
-              <div className="bg-[#051330] border border-[#173870] rounded-3xl p-6 shadow-xl">
+              <div className="bg-[#051330] border border-[#173870] rounded-3xl p-4 sm:p-6 shadow-xl">
                 <span className="text-xs font-bold text-amber-300 uppercase tracking-wider block">Capital Growth</span>
                 <h2 className="text-2xl font-black text-white mt-1">Reinvestment Manager</h2>
                 <p className="text-slate-300 text-xs">Reinvest your profits instantly to compound your earnings.</p>
               </div>
-              <div className="bg-[#051330] border border-[#173870] rounded-2xl p-6 shadow-xl space-y-4 max-w-xl">
+              <div className="bg-[#051330] border border-[#173870] rounded-2xl p-4 sm:p-6 shadow-xl space-y-4 max-w-xl w-full">
                 <div className="flex justify-between text-sm">
                   <span className="text-slate-400">Available Reinvestment Balance:</span>
                   <span className="text-emerald-400 font-bold">{fmt(user.reinvestment_balance)}</span>

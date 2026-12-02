@@ -84,7 +84,7 @@ export default function CurrencyRatesBanner({ settings, user }: CurrencyRatesBan
               min="1"
               value={calcAmount}
               onChange={(e) => setCalcAmount(Math.max(0, Number(e.target.value)))}
-              className="w-28 px-2.5 py-1 rounded-lg bg-[#071738] border border-cyan-400/50 text-white font-mono font-bold text-xs text-right"
+              className="w-28 px-2.5 py-1.5 rounded-lg bg-[#071738] border border-cyan-400/50 text-white font-mono font-bold text-base sm:text-xs text-right"
             />
           </div>
           <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2">

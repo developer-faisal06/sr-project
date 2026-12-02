@@ -112,7 +112,7 @@ export default function UserSettingsView({ user = {}, onSaveProfile, settings }:
             </h3>
             <form onSubmit={handleProfileSave} className="space-y-4">
               <div><label className="text-xs font-semibold text-slate-300 block mb-1">Full Name</label>
-                <input type="text" value={(name ?? '')} onChange={(e) => setName(e.target.value)} className="w-full px-4 py-2.5 bg-[#030c1f] border border-[#173a78] rounded-xl text-white text-xs focus:outline-none focus:border-amber-400" /></div>
+                <input type="text" value={(name ?? '')} onChange={(e) => setName(e.target.value)} className="w-full px-4 py-2.5 bg-[#030c1f] border border-[#173a78] rounded-xl text-white text-base sm:text-xs focus:outline-none focus:border-amber-400" /></div>
               <div>
                 <div className="flex items-center justify-between mb-1">
                   <label className="text-xs font-semibold text-slate-300">Email Address</label>
@@ -148,7 +148,7 @@ export default function UserSettingsView({ user = {}, onSaveProfile, settings }:
                     </button>
                   )}
                 </div>
-                <input type="email" readOnly value={(user.email ?? '')} className="w-full px-4 py-2.5 bg-[#030c1f] border border-[#173a78] rounded-xl text-slate-300 text-xs font-mono cursor-not-allowed" />
+                <input type="email" readOnly value={(user.email ?? '')} className="w-full px-4 py-2.5 bg-[#030c1f] border border-[#173a78] rounded-xl text-slate-300 text-base sm:text-xs font-mono cursor-not-allowed" />
               </div>
               <div>
                 <div className="flex items-center justify-between mb-1">
@@ -185,12 +185,12 @@ export default function UserSettingsView({ user = {}, onSaveProfile, settings }:
                     </button>
                   )}
                 </div>
-                <input type="text" value={(phone ?? '')} onChange={(e) => setPhone(e.target.value)} placeholder="+880 1700 000000" className="w-full px-4 py-2.5 bg-[#030c1f] border border-[#173a78] rounded-xl text-white text-xs focus:outline-none focus:border-amber-400" />
+                <input type="text" value={(phone ?? '')} onChange={(e) => setPhone(e.target.value)} placeholder="+880 1700 000000" className="w-full px-4 py-2.5 bg-[#030c1f] border border-[#173a78] rounded-xl text-white text-base sm:text-xs focus:outline-none focus:border-amber-400" />
               </div>
               <div>
                 <label className="text-xs font-semibold text-slate-300 block mb-1">Profile Avatar</label>
-                <div className="flex items-center gap-3 mb-2"><div className="w-14 h-14 rounded-full overflow-hidden border-2 border-amber-400/60 bg-[#07193d] flex items-center justify-center text-amber-300 font-black">{avatarUrl ? <img src={avatarUrl} alt="Avatar preview" className="w-full h-full object-cover" /> : (name || 'U').split(/\s+/).map((part) => part[0]).slice(0, 2).join('').toUpperCase()}</div><label className="px-3 py-2 rounded-lg bg-[#0c265e] border border-[#1d4ed8] text-blue-200 text-[11px] font-bold cursor-pointer">Choose Image<input type="file" accept="image/*" onChange={handleAvatarFile} className="hidden" /></label>{avatarUrl && <button type="button" onClick={() => setAvatarUrl('')} className="px-3 py-2 rounded-lg bg-rose-500/15 border border-rose-500/40 text-rose-300 text-[11px] font-bold">Remove</button>}</div>
-                <input type="url" value={(avatarUrl.startsWith('data:') ? '' : avatarUrl ?? '')} onChange={(e) => setAvatarUrl(e.target.value)} placeholder="Or paste image URL" className="w-full px-4 py-2.5 bg-[#030c1f] border border-[#173a78] rounded-xl text-white text-xs focus:outline-none focus:border-amber-400" />
+                <div className="flex flex-wrap items-center gap-3 mb-2"><div className="w-14 h-14 rounded-full overflow-hidden border-2 border-amber-400/60 bg-[#07193d] flex items-center justify-center text-amber-300 font-black">{avatarUrl ? <img src={avatarUrl} alt="Avatar preview" className="w-full h-full object-cover" /> : (name || 'U').split(/\s+/).map((part) => part[0]).slice(0, 2).join('').toUpperCase()}</div><label className="px-3 py-2 rounded-lg bg-[#0c265e] border border-[#1d4ed8] text-blue-200 text-[11px] font-bold cursor-pointer">Choose Image<input type="file" accept="image/*" onChange={handleAvatarFile} className="hidden" /></label>{avatarUrl && <button type="button" onClick={() => setAvatarUrl('')} className="px-3 py-2 rounded-lg bg-rose-500/15 border border-rose-500/40 text-rose-300 text-[11px] font-bold">Remove</button>}</div>
+                <input type="url" value={(avatarUrl.startsWith('data:') ? '' : avatarUrl ?? '')} onChange={(e) => setAvatarUrl(e.target.value)} placeholder="Or paste image URL" className="w-full px-4 py-2.5 bg-[#030c1f] border border-[#173a78] rounded-xl text-white text-base sm:text-xs focus:outline-none focus:border-amber-400" />
               </div>
               <div className="grid grid-cols-2 gap-3">
                 <div>
@@ -198,7 +198,7 @@ export default function UserSettingsView({ user = {}, onSaveProfile, settings }:
                   <select 
                     value={(currency ?? 'USD')} 
                     onChange={(e) => setCurrency(e.target.value)} 
-                    className="w-full px-3 py-2.5 bg-[#030c1f] border border-[#173a78] rounded-xl text-white text-xs focus:outline-none focus:border-amber-400"
+                    className="w-full px-3 py-2.5 bg-[#030c1f] border border-[#173a78] rounded-xl text-white text-base sm:text-xs focus:outline-none focus:border-amber-400"
                   >
                     {(() => {
                       const currencySymbols: Record<string, { symbol: string; flag: string }> = {
@@ -238,16 +238,16 @@ export default function UserSettingsView({ user = {}, onSaveProfile, settings }:
                   </select>
                 </div>
                 <div><label className="text-xs font-semibold text-slate-300 block mb-1">Timezone</label>
-                  <select value={(timezone ?? 'Asia/Dhaka')} onChange={(e) => setTimezone(e.target.value)} className="w-full px-3 py-2.5 bg-[#030c1f] border border-[#173a78] rounded-xl text-white text-xs"><option value="Asia/Dhaka">Dhaka</option><option value="Asia/Kolkata">Kolkata</option><option value="UTC">UTC</option></select></div>
+                  <select value={(timezone ?? 'Asia/Dhaka')} onChange={(e) => setTimezone(e.target.value)} className="w-full px-3 py-2.5 bg-[#030c1f] border border-[#173a78] rounded-xl text-white text-base sm:text-xs"><option value="Asia/Dhaka">Dhaka</option><option value="Asia/Kolkata">Kolkata</option><option value="UTC">UTC</option></select></div>
               </div>
               <div className="grid grid-cols-2 gap-3">
                 <div>
                   <label className="text-xs font-semibold text-slate-300 block mb-1">Country</label>
-                  <input type="text" value={(country ?? '')} onChange={(e) => setCountry(e.target.value)} placeholder="e.g. Bangladesh" className="w-full px-4 py-2.5 bg-[#030c1f] border border-[#173a78] rounded-xl text-white text-xs focus:outline-none focus:border-amber-400" />
+                  <input type="text" value={(country ?? '')} onChange={(e) => setCountry(e.target.value)} placeholder="e.g. Bangladesh" className="w-full px-4 py-2.5 bg-[#030c1f] border border-[#173a78] rounded-xl text-white text-base sm:text-xs focus:outline-none focus:border-amber-400" />
                 </div>
                 <div>
                   <label className="text-xs font-semibold text-slate-300 block mb-1">User ID</label>
-                  <input type="text" readOnly value={(user.id ?? '')} className="w-full px-4 py-2.5 bg-[#030c1f] border border-[#173a78] rounded-xl text-slate-400 text-xs font-mono cursor-not-allowed" />
+                  <input type="text" readOnly value={(user.id ?? '')} className="w-full px-4 py-2.5 bg-[#030c1f] border border-[#173a78] rounded-xl text-slate-400 text-base sm:text-xs font-mono cursor-not-allowed" />
                 </div>
               </div>
               <button type="submit" className="w-full py-2.5 rounded-xl bg-gradient-to-r from-amber-400 to-yellow-400 text-slate-950 font-black text-xs shadow-lg hover:brightness-110 transition flex items-center justify-center space-x-2">
@@ -276,11 +276,11 @@ export default function UserSettingsView({ user = {}, onSaveProfile, settings }:
             </h3>
             <form onSubmit={handlePassChange} className="space-y-4">
               <div><label className="text-xs font-semibold text-slate-300 block mb-1">Current Password</label>
-                <input type="password" value={(oldPass ?? '')} onChange={(e) => setOldPass(e.target.value)} placeholder="Enter current password" className="w-full px-4 py-2.5 bg-[#030c1f] border border-[#173a78] rounded-xl text-white text-xs focus:outline-none focus:border-amber-400" /></div>
+                <input type="password" value={(oldPass ?? '')} onChange={(e) => setOldPass(e.target.value)} placeholder="Enter current password" className="w-full px-4 py-2.5 bg-[#030c1f] border border-[#173a78] rounded-xl text-white text-base sm:text-xs focus:outline-none focus:border-amber-400" /></div>
               <div><label className="text-xs font-semibold text-slate-300 block mb-1">New Password</label>
-                <input type="password" value={(newPass ?? '')} onChange={(e) => setNewPass(e.target.value)} placeholder="Min. 6 characters" className="w-full px-4 py-2.5 bg-[#030c1f] border border-[#173a78] rounded-xl text-white text-xs focus:outline-none focus:border-amber-400" /></div>
+                <input type="password" value={(newPass ?? '')} onChange={(e) => setNewPass(e.target.value)} placeholder="Min. 6 characters" className="w-full px-4 py-2.5 bg-[#030c1f] border border-[#173a78] rounded-xl text-white text-base sm:text-xs focus:outline-none focus:border-amber-400" /></div>
               <div><label className="text-xs font-semibold text-slate-300 block mb-1">Confirm New Password</label>
-                <input type="password" value={(confPass ?? '')} onChange={(e) => setConfPass(e.target.value)} placeholder="Re-enter new password" className="w-full px-4 py-2.5 bg-[#030c1f] border border-[#173a78] rounded-xl text-white text-xs focus:outline-none focus:border-amber-400" /></div>
+                <input type="password" value={(confPass ?? '')} onChange={(e) => setConfPass(e.target.value)} placeholder="Re-enter new password" className="w-full px-4 py-2.5 bg-[#030c1f] border border-[#173a78] rounded-xl text-white text-base sm:text-xs focus:outline-none focus:border-amber-400" /></div>
               <button type="submit" className="w-full py-2.5 rounded-xl bg-gradient-to-r from-blue-600 to-cyan-600 text-white font-black text-xs shadow-lg hover:brightness-110 transition flex items-center justify-center space-x-2">
                 <Lock className="w-3.5 h-3.5" /><span>Update Password</span>
               </button>

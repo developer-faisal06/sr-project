@@ -31,7 +31,7 @@ export default function ReferralCard({ rates, onCopyReferral }: any) {
             
             {/* 4th Level */}
             <div className="flex items-center justify-center space-x-2.5 sm:space-x-3 w-full">
-              <div className="w-20 sm:w-28 h-8 sm:h-9 bg-gradient-to-r from-amber-400 to-amber-500 rounded-t-xl flex items-center justify-center shadow-md text-white font-bold shrink-0">
+              <div className="w-20 sm:w-28 h-8 sm:h-9 bg-gradient-to-r from-amber-400 to-amber-500 rounded-t-xl flex items-center justify-center shadow-md text-white font-bold shrink min-w-0">
                 <User className="w-3.5 h-3.5 sm:w-4 sm:h-4 fill-white" />
               </div>
               <div className="text-left leading-tight w-20 sm:w-24 shrink-0">
@@ -42,7 +42,7 @@ export default function ReferralCard({ rates, onCopyReferral }: any) {
 
             {/* 3rd Level */}
             <div className="flex items-center justify-center space-x-2.5 sm:space-x-3 w-full">
-              <div className="w-28 sm:w-40 h-8 sm:h-9 bg-gradient-to-r from-teal-400 to-teal-500 rounded-md flex items-center justify-center shadow-md text-white font-bold shrink-0">
+              <div className="w-28 sm:w-40 h-8 sm:h-9 bg-gradient-to-r from-teal-400 to-teal-500 rounded-md flex items-center justify-center shadow-md text-white font-bold shrink min-w-0">
                 <User className="w-3.5 h-3.5 sm:w-4 sm:h-4 fill-white" />
               </div>
               <div className="text-left leading-tight w-20 sm:w-24 shrink-0">
@@ -53,7 +53,7 @@ export default function ReferralCard({ rates, onCopyReferral }: any) {
 
             {/* 2nd Level */}
             <div className="flex items-center justify-center space-x-2.5 sm:space-x-3 w-full">
-              <div className="w-36 sm:w-52 h-8 sm:h-9 bg-gradient-to-r from-blue-500 to-blue-600 rounded-md flex items-center justify-center shadow-md text-white font-bold shrink-0">
+              <div className="w-36 sm:w-52 h-8 sm:h-9 bg-gradient-to-r from-blue-500 to-blue-600 rounded-md flex items-center justify-center shadow-md text-white font-bold shrink min-w-0">
                 <User className="w-3.5 h-3.5 sm:w-4 sm:h-4 fill-white" />
               </div>
               <div className="text-left leading-tight w-20 sm:w-24 shrink-0">
@@ -64,7 +64,7 @@ export default function ReferralCard({ rates, onCopyReferral }: any) {
 
             {/* 1st Level */}
             <div className="flex items-center justify-center space-x-2.5 sm:space-x-3 w-full">
-              <div className="w-44 sm:w-64 h-9 sm:h-10 bg-gradient-to-r from-purple-600 to-indigo-700 rounded-b-xl flex items-center justify-center shadow-md text-white font-bold shrink-0">
+              <div className="w-44 sm:w-64 h-9 sm:h-10 bg-gradient-to-r from-purple-600 to-indigo-700 rounded-b-xl flex items-center justify-center shadow-md text-white font-bold shrink min-w-0">
                 <User className="w-3.5 h-3.5 sm:w-4 sm:h-4 fill-white" />
               </div>
               <div className="text-left leading-tight w-20 sm:w-24 shrink-0">

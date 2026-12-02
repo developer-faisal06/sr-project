@@ -208,19 +208,19 @@ export default function SystemConfig({ settings = defaultSettings, onSaveSetting
           <label className='font-bold text-slate-300 block'>Minimum Deposit ($)</label>
           <input 
             type='number' min='10' value={(minDeposit ?? '')} onChange={(e) => setMinDeposit(Number(e.target.value))}
-            className='w-full p-2 rounded bg-[#071738] border border-[#173b7d] text-white'
+            className='w-full p-2 rounded bg-[#071738] border border-[#173b7d] text-white text-base sm:text-xs'
           />
         </div>
 
         {/* Currency Section 1: Primary Currency */}
         <div className='bg-[#030a1a] p-4 rounded-xl border border-cyan-400/30 space-y-3'>
-          <div className='flex justify-between items-center'>
+          <div className='flex flex-wrap justify-between items-center gap-2'>
             <span className='font-bold text-cyan-300 uppercase block'>Primary Platform Currency</span>
             <button type='button' onClick={() => commitSection('Primary Currency', { base_currency: baseCurrency })} className='px-3 py-1 rounded bg-cyan-600 hover:bg-cyan-500 text-white font-bold text-[10px] cursor-pointer'>Update Primary Currency</button>
           </div>
           <div>
             <label className='text-[10px] text-slate-400 block mb-1'>Select Default Base Currency</label>
-            <select value={baseCurrency} onChange={(e) => setBaseCurrency(e.target.value)} className='w-full p-2 rounded bg-[#071738] text-white text-xs border border-[#173b7d]'>
+            <select value={baseCurrency} onChange={(e) => setBaseCurrency(e.target.value)} className='w-full p-2 rounded bg-[#071738] text-white text-base sm:text-xs border border-[#173b7d]'>
               {Object.keys(rates).map((code) => <option key={code} value={code}>{code}</option>)}
             </select>
           </div>
@@ -228,15 +228,15 @@ export default function SystemConfig({ settings = defaultSettings, onSaveSetting
 
         {/* Currency Section 2: Multiple Supported Currencies & Exchange Rates */}
         <div className='bg-[#030a1a] p-4 rounded-xl border border-cyan-400/30 space-y-3'>
-          <div className='flex justify-between items-center'>
+          <div className='flex flex-wrap justify-between items-center gap-2'>
             <span className='font-bold text-cyan-300 uppercase block'>Multiple Currencies Manager (Exchange Rates)</span>
             <button type='button' onClick={() => commitSection('Currencies', { exchange_rates: rates, supported_currencies: Object.keys(rates) })} className='px-3 py-1 rounded bg-cyan-600 hover:bg-cyan-500 text-white font-bold text-[10px] cursor-pointer'>Update Currencies</button>
           </div>
           <div className='space-y-2'>
             {Object.entries(rates).map(([curr, rate]) => (
-              <div key={curr} className='flex items-center gap-2 bg-[#071738] p-2 rounded-lg border border-[#173b7d]'>
+              <div key={curr} className='flex flex-wrap items-center gap-2 bg-[#071738] p-2 rounded-lg border border-[#173b7d]'>
                 <span className='font-mono font-black text-amber-300 w-16'>{curr}</span>
-                <input type='number' step='0.0001' value={(rate as any ?? '')} onChange={(e) => { const val = Number(e.target.value); setRates(prev => ({ ...prev, [curr]: val })); }} className='w-32 p-1 rounded bg-[#030a1a] text-white font-bold text-xs' />
+                <input type='number' step='0.0001' value={(rate as any ?? '')} onChange={(e) => { const val = Number(e.target.value); setRates(prev => ({ ...prev, [curr]: val })); }} className='w-32 p-1 rounded bg-[#030a1a] text-white font-bold text-base sm:text-xs' />
                 <span className='text-slate-400 text-[10px]'>vs 1 USD</span>
                 {curr !== 'USD' && (
                   <button type='button' onClick={() => { const next = { ...rates }; delete next[curr]; setRates(next); }} className='ml-auto px-2 py-1 rounded bg-rose-500/20 text-rose-300 text-[10px] font-bold cursor-pointer'>Remove</button>
@@ -244,9 +244,9 @@ export default function SystemConfig({ settings = defaultSettings, onSaveSetting
               </div>
             ))}
           </div>
-          <div className='flex items-center gap-2 pt-1'>
-            <input id='new-curr-code' placeholder='Code (e.g. GBP)' className='p-2 rounded bg-[#071738] text-white font-bold text-xs uppercase w-28 border border-[#173b7d]' />
-            <input id='new-curr-rate' type='number' step='0.0001' placeholder='Rate vs USD' className='p-2 rounded bg-[#071738] text-white font-bold text-xs w-36 border border-[#173b7d]' />
+          <div className='flex flex-wrap items-center gap-2 pt-1'>
+            <input id='new-curr-code' placeholder='Code (e.g. GBP)' className='p-2 rounded bg-[#071738] text-white font-bold text-base sm:text-xs uppercase w-28 border border-[#173b7d]' />
+            <input id='new-curr-rate' type='number' step='0.0001' placeholder='Rate vs USD' className='p-2 rounded bg-[#071738] text-white font-bold text-base sm:text-xs w-36 border border-[#173b7d]' />
             <button type='button' onClick={() => {
               const codeEl = document.getElementById('new-curr-code');
               const rateEl = document.getElementById('new-curr-rate');
@@ -263,7 +263,7 @@ export default function SystemConfig({ settings = defaultSettings, onSaveSetting
 
         {/* SMTP Gmail Configuration Section (Dedicated & Separate) */}
         <div className='bg-[#030a1a] p-4 rounded-xl border border-indigo-400/30 space-y-3'>
-          <div className='flex justify-between items-center'>
+          <div className='flex flex-wrap justify-between items-center gap-2'>
             <span className='font-bold text-indigo-300 uppercase block'>SMTP Email Configuration</span>
             <div className='flex gap-2'>
               <button
@@ -290,12 +290,12 @@ export default function SystemConfig({ settings = defaultSettings, onSaveSetting
             </div>
           </div>
           <div className='grid grid-cols-1 sm:grid-cols-2 gap-3 text-[10px] text-slate-400'>
-            <label>SMTP Host<input value={(smtp.host ?? '')} onChange={(e) => setSmtp(prev => ({ ...prev, host: e.target.value }))} className='w-full p-2 mt-1 rounded bg-[#071738] text-white text-xs border border-[#173b7d]' /></label>
-            <label>SMTP Port<input type='number' value={(smtp.port ?? '')} onChange={(e) => setSmtp(prev => ({ ...prev, port: Number(e.target.value) }))} className='w-full p-2 mt-1 rounded bg-[#071738] text-white text-xs border border-[#173b7d]' /></label>
-            <label>Gmail Username / Email<input value={(smtp.user ?? '')} onChange={(e) => setSmtp(prev => ({ ...prev, user: e.target.value }))} placeholder='admin@gmail.com' className='w-full p-2 mt-1 rounded bg-[#071738] text-white text-xs border border-[#173b7d]' /></label>
-            <label>App Password / Secret<input type='password' value={(smtp.pass ?? '')} onChange={(e) => setSmtp(prev => ({ ...prev, pass: e.target.value }))} placeholder='16-char app password' className='w-full p-2 mt-1 rounded bg-[#071738] text-white text-xs border border-[#173b7d]' /></label>
-            <label>From Email<input value={(smtp.fromEmail ?? '')} onChange={(e) => setSmtp(prev => ({ ...prev, fromEmail: e.target.value }))} placeholder='noreply@srinvestment.com' className='w-full p-2 mt-1 rounded bg-[#071738] text-white text-xs border border-[#173b7d]' /></label>
-            <label>Sender Name<input value={(smtp.fromName ?? '')} onChange={(e) => setSmtp(prev => ({ ...prev, fromName: e.target.value }))} className='w-full p-2 mt-1 rounded bg-[#071738] text-white text-xs border border-[#173b7d]' /></label>
+            <label>SMTP Host<input value={(smtp.host ?? '')} onChange={(e) => setSmtp(prev => ({ ...prev, host: e.target.value }))} className='w-full p-2 mt-1 rounded bg-[#071738] text-white text-base sm:text-xs border border-[#173b7d]' /></label>
+            <label>SMTP Port<input type='number' value={(smtp.port ?? '')} onChange={(e) => setSmtp(prev => ({ ...prev, port: Number(e.target.value) }))} className='w-full p-2 mt-1 rounded bg-[#071738] text-white text-base sm:text-xs border border-[#173b7d]' /></label>
+            <label>Gmail Username / Email<input value={(smtp.user ?? '')} onChange={(e) => setSmtp(prev => ({ ...prev, user: e.target.value }))} placeholder='admin@gmail.com' className='w-full p-2 mt-1 rounded bg-[#071738] text-white text-base sm:text-xs border border-[#173b7d]' /></label>
+            <label>App Password / Secret<input type='password' value={(smtp.pass ?? '')} onChange={(e) => setSmtp(prev => ({ ...prev, pass: e.target.value }))} placeholder='16-char app password' className='w-full p-2 mt-1 rounded bg-[#071738] text-white text-base sm:text-xs border border-[#173b7d]' /></label>
+            <label>From Email<input value={(smtp.fromEmail ?? '')} onChange={(e) => setSmtp(prev => ({ ...prev, fromEmail: e.target.value }))} placeholder='noreply@srinvestment.com' className='w-full p-2 mt-1 rounded bg-[#071738] text-white text-base sm:text-xs border border-[#173b7d]' /></label>
+            <label>Sender Name<input value={(smtp.fromName ?? '')} onChange={(e) => setSmtp(prev => ({ ...prev, fromName: e.target.value }))} className='w-full p-2 mt-1 rounded bg-[#071738] text-white text-base sm:text-xs border border-[#173b7d]' /></label>
           </div>
         </div>
         {/* Email Notification Triggers & Templates Builder (Right under SMTP Setup) */}
@@ -386,7 +386,7 @@ export default function SystemConfig({ settings = defaultSettings, onSaveSetting
 
             {/* Template Fields for Active Template */}
             <div className='bg-[#071738] border border-[#173b7d] rounded-xl p-3.5 space-y-3 text-xs'>
-              <div className='flex items-center justify-between'>
+              <div className='flex flex-wrap items-center justify-between gap-2'>
                 <span className='font-bold text-amber-300 text-xs uppercase'>
                   Editing: {activeTpl.replace('_', ' ').toUpperCase()} Template
                 </span>
@@ -407,7 +407,7 @@ export default function SystemConfig({ settings = defaultSettings, onSaveSetting
                       [activeTpl]: { ...(prev[activeTpl] || {}), subject: val }
                     }));
                   }}
-                  className='w-full p-2 rounded-lg bg-[#030c1f] text-white border border-[#173b7d] text-xs font-mono outline-none focus:border-amber-400'
+                  className='w-full p-2 rounded-lg bg-[#030c1f] text-white border border-[#173b7d] text-base sm:text-xs font-mono outline-none focus:border-amber-400'
                 />
               </div>
 
@@ -424,7 +424,7 @@ export default function SystemConfig({ settings = defaultSettings, onSaveSetting
                         [activeTpl]: { ...(prev[activeTpl] || {}), heading: val }
                       }));
                     }}
-                    className='w-full p-2 rounded-lg bg-[#030c1f] text-white border border-[#173b7d] text-xs outline-none focus:border-amber-400'
+                    className='w-full p-2 rounded-lg bg-[#030c1f] text-white border border-[#173b7d] text-base sm:text-xs outline-none focus:border-amber-400'
                   />
                 </div>
                 <div>
@@ -465,7 +465,7 @@ export default function SystemConfig({ settings = defaultSettings, onSaveSetting
                       [activeTpl]: { ...(prev[activeTpl] || {}), body: val }
                     }));
                   }}
-                  className='w-full p-2 rounded-lg bg-[#030c1f] text-white border border-[#173b7d] text-xs outline-none focus:border-amber-400'
+                  className='w-full p-2 rounded-lg bg-[#030c1f] text-white border border-[#173b7d] text-base sm:text-xs outline-none focus:border-amber-400'
                 />
               </div>
             </div>
@@ -474,7 +474,7 @@ export default function SystemConfig({ settings = defaultSettings, onSaveSetting
 
         {/* International SMS Gateways (50+ Global Gateways Supported) */}
         <div className='bg-[#030a1a] p-4 rounded-xl border border-purple-400/30 space-y-3'>
-          <div className='flex justify-between items-center'>
+          <div className='flex flex-wrap justify-between items-center gap-2'>
             <div>
               <span className='font-bold text-purple-300 uppercase block'>International SMS Gateways (50+ Providers)</span>
               <span className='text-[10px] text-slate-400'>Select from 50+ global telecommunication &amp; SMS gateways</span>
@@ -486,7 +486,7 @@ export default function SystemConfig({ settings = defaultSettings, onSaveSetting
               <select 
                 value={smsIntl.provider} 
                 onChange={(e) => setSmsIntl(prev => ({ ...prev, provider: e.target.value }))} 
-                className='w-full p-2 mt-1 rounded bg-[#030a1a] text-white text-xs border border-[#173b7d] focus:border-amber-400 font-bold'
+                className='w-full p-2 mt-1 rounded bg-[#030a1a] text-white text-base sm:text-xs border border-[#173b7d] focus:border-amber-400 font-bold'
               >
                 {GLOBAL_SMS_PROVIDERS.map((p) => (
                   <option key={p.id} value={p.id}>{p.name}</option>
@@ -498,16 +498,16 @@ export default function SystemConfig({ settings = defaultSettings, onSaveSetting
                 <input type='checkbox' checked={Boolean(smsIntl.enabled)} onChange={(e) => setSmsIntl(prev => ({ ...prev, enabled: e.target.checked }))} className='accent-amber-400' /> Enable selected SMS provider
               </label>
               <label className='text-[10px] text-slate-400 block'>Provider API URL
-                <input value={(smsIntl.baseUrl ?? '')} onChange={(e) => setSmsIntl(prev => ({ ...prev, baseUrl: e.target.value }))} placeholder='https://provider.example/api/send' className='w-full p-2 mt-1 rounded bg-[#030a1a] text-white text-xs border border-[#173b7d]' />
+                <input value={(smsIntl.baseUrl ?? '')} onChange={(e) => setSmsIntl(prev => ({ ...prev, baseUrl: e.target.value }))} placeholder='https://provider.example/api/send' className='w-full p-2 mt-1 rounded bg-[#030a1a] text-white text-base sm:text-xs border border-[#173b7d]' />
               </label>
               <label className='text-[10px] text-slate-400 block'>API Key / Account SID
-                <input value={(smsIntl.apiKey ?? '')} onChange={(e) => setSmsIntl(prev => ({ ...prev, apiKey: e.target.value }))} className='w-full p-2 mt-1 rounded bg-[#030a1a] text-white text-xs border border-[#173b7d]' />
+                <input value={(smsIntl.apiKey ?? '')} onChange={(e) => setSmsIntl(prev => ({ ...prev, apiKey: e.target.value }))} className='w-full p-2 mt-1 rounded bg-[#030a1a] text-white text-base sm:text-xs border border-[#173b7d]' />
               </label>
               <label className='text-[10px] text-slate-400 block'>API Secret / Auth Token
-                <input type='password' value={(smsIntl.apiSecret ?? '')} onChange={(e) => setSmsIntl(prev => ({ ...prev, apiSecret: e.target.value }))} className='w-full p-2 mt-1 rounded bg-[#030a1a] text-white text-xs border border-[#173b7d]' />
+                <input type='password' value={(smsIntl.apiSecret ?? '')} onChange={(e) => setSmsIntl(prev => ({ ...prev, apiSecret: e.target.value }))} className='w-full p-2 mt-1 rounded bg-[#030a1a] text-white text-base sm:text-xs border border-[#173b7d]' />
               </label>
               <label className='text-[10px] text-slate-400 block'>Global Sender ID
-                <input value={(smsIntl.senderId ?? '')} onChange={(e) => setSmsIntl(prev => ({ ...prev, senderId: e.target.value }))} className='w-full p-2 mt-1 rounded bg-[#030a1a] text-white text-xs border border-[#173b7d]' />
+                <input value={(smsIntl.senderId ?? '')} onChange={(e) => setSmsIntl(prev => ({ ...prev, senderId: e.target.value }))} className='w-full p-2 mt-1 rounded bg-[#030a1a] text-white text-base sm:text-xs border border-[#173b7d]' />
               </label>
             </div>
           </div>

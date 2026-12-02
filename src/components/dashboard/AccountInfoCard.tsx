@@ -31,19 +31,19 @@ export default function AccountInfoCard({ user, onEditProfile }) {
         </button>
       </div>
 
-      <div className="grid grid-cols-12 gap-2 text-xs">
-        <div className="col-span-7 space-y-1.5 text-xs text-slate-300">
-          <div className="flex"><span className="w-20 text-slate-400">Full Name</span>: <strong className="text-white ml-1 font-semibold truncate">{user.name}</strong></div>
-          <div className="flex"><span className="w-20 text-slate-400">User ID</span>: <strong className="text-amber-400 ml-1 font-mono font-bold">{user.id}</strong></div>
-          <div className="flex"><span className="w-20 text-slate-400">Email</span>: <span className="text-white ml-1 font-medium truncate">{user.email}</span></div>
-          <div className="flex"><span className="w-20 text-slate-400">Phone</span>: <span className="text-white ml-1 font-medium">{user.phone || 'Not provided'}</span></div>
-          <div className="flex"><span className="w-20 text-slate-400">Country</span>: <span className="text-white ml-1 font-medium">{user.country || 'Global'}</span></div>
-          <div className="flex"><span className="w-20 text-slate-400">Joined</span>: <span className="text-slate-300 ml-1">{user.reg_date || user.joined_date || user.joinedDate || '—'}</span></div>
-          <div className="flex"><span className="w-20 text-slate-400">Role</span>: <span className="text-amber-300 ml-1 font-bold uppercase">{user.role || 'user'}</span></div>
-          <div className="flex"><span className="w-20 text-slate-400">Tier</span>: <span className="text-cyan-300 ml-1 font-bold">{user.account_tier || 'PROSPECT'}</span></div>
+      <div className="grid grid-cols-1 sm:grid-cols-12 gap-2 text-xs">
+        <div className="sm:col-span-7 space-y-1.5 text-xs text-slate-300 min-w-0">
+          <div className="flex"><span className="w-20 shrink-0 text-slate-400">Full Name</span>: <strong className="text-white ml-1 font-semibold truncate min-w-0">{user.name}</strong></div>
+          <div className="flex"><span className="w-20 shrink-0 text-slate-400">User ID</span>: <strong className="text-amber-400 ml-1 font-mono font-bold">{user.id}</strong></div>
+          <div className="flex"><span className="w-20 shrink-0 text-slate-400">Email</span>: <span className="text-white ml-1 font-medium truncate min-w-0">{user.email}</span></div>
+          <div className="flex"><span className="w-20 shrink-0 text-slate-400">Phone</span>: <span className="text-white ml-1 font-medium">{user.phone || 'Not provided'}</span></div>
+          <div className="flex"><span className="w-20 shrink-0 text-slate-400">Country</span>: <span className="text-white ml-1 font-medium">{user.country || 'Global'}</span></div>
+          <div className="flex"><span className="w-20 shrink-0 text-slate-400">Joined</span>: <span className="text-slate-300 ml-1">{user.reg_date || user.joined_date || user.joinedDate || '—'}</span></div>
+          <div className="flex"><span className="w-20 shrink-0 text-slate-400">Role</span>: <span className="text-amber-300 ml-1 font-bold uppercase">{user.role || 'user'}</span></div>
+          <div className="flex"><span className="w-20 shrink-0 text-slate-400">Tier</span>: <span className="text-cyan-300 ml-1 font-bold">{user.account_tier || 'PROSPECT'}</span></div>
         </div>
 
-        <div className="col-span-5 flex flex-col justify-center space-y-2 text-[10px] font-bold">
+        <div className="sm:col-span-5 flex flex-col justify-center space-y-2 text-[10px] font-bold">
           <StatusRow ok={emailVerified}>{emailVerified ? 'Email Verified' : 'Email Unverified'}</StatusRow>
           <StatusRow ok={phoneVerified}>{phoneVerified ? 'Phone Verified' : 'Phone Unverified'}</StatusRow>
         </div>

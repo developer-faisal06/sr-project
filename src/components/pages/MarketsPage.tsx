@@ -27,16 +27,16 @@ export default function MarketsPage({ onBackHome }) {
       </div>
 
       <div className="bg-[#071738] border-2 border-amber-400/40 rounded-3xl p-6 shadow-2xl space-y-5">
-        <div className="flex border-b border-[#173b7d] pb-3 space-x-4">
+        <div className="flex flex-wrap gap-2 border-b border-[#173b7d] pb-3 sm:space-x-4">
           <button 
             onClick={() => setActiveTab('gold')}
-            className={`px-4 py-2 rounded-xl text-xs font-black ${activeTab === 'gold' ? 'bg-amber-400 text-slate-950' : 'text-slate-400'}`}
+            className={`px-4 py-2.5 min-h-[40px] rounded-xl text-xs font-black ${activeTab === 'gold' ? 'bg-amber-400 text-slate-950' : 'text-slate-400'}`}
           >
             Gold XAUUSD
           </button>
           <button 
             onClick={() => setActiveTab('silver')}
-            className={`px-4 py-2 rounded-xl text-xs font-black ${activeTab === 'silver' ? 'bg-cyan-400 text-slate-950' : 'text-slate-400'}`}
+            className={`px-4 py-2.5 min-h-[40px] rounded-xl text-xs font-black ${activeTab === 'silver' ? 'bg-cyan-400 text-slate-950' : 'text-slate-400'}`}
           >
             Silver XAGUSD
           </button>
@@ -44,7 +44,7 @@ export default function MarketsPage({ onBackHome }) {
 
         {activeTab === 'gold' ? (
           <div className="space-y-3">
-            <div className="flex justify-between items-baseline">
+            <div className="flex flex-wrap justify-between items-baseline gap-2">
               <span className="text-2xl font-black text-amber-400">$2,348.50</span>
               <span className="text-xs font-bold text-emerald-400">+1.42%</span>
             </div>
@@ -54,7 +54,7 @@ export default function MarketsPage({ onBackHome }) {
           </div>
         ) : (
           <div className="space-y-3">
-            <div className="flex justify-between items-baseline">
+            <div className="flex flex-wrap justify-between items-baseline gap-2">
               <span className="text-2xl font-black text-cyan-400">$28.45</span>
               <span className="text-xs font-bold text-emerald-400">+2.10%</span>
             </div>

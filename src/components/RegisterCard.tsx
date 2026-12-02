@@ -48,7 +48,7 @@ export default function RegisterCard({ onOpenAuth, onRegisterSuccess }: any) {
               autoComplete="name"
               type="text" required placeholder="Full Legal / Trading Name" 
               value={(name ?? '')} onChange={(e) => setName(e.target.value)} 
-              className="w-full pl-10 pr-4 py-2.5 rounded-xl border border-slate-700 bg-[#020713]/80 text-sm text-white placeholder-slate-400 focus:outline-none focus:border-amber-400 focus:ring-1 focus:ring-amber-400/40" 
+              className="w-full pl-10 pr-4 py-2.5 min-h-[44px] rounded-xl border border-slate-700 bg-[#020713]/80 text-base sm:text-sm text-white placeholder-slate-400 focus:outline-none focus:border-amber-400 focus:ring-1 focus:ring-amber-400/40" 
             />
           </div>
 
@@ -60,7 +60,7 @@ export default function RegisterCard({ onOpenAuth, onRegisterSuccess }: any) {
               autoComplete="email"
               type="email" required placeholder="yourmail@gmail.com" 
               value={(email ?? '')} onChange={(e) => setEmail(e.target.value)} 
-              className="w-full pl-10 pr-4 py-2.5 rounded-xl border border-slate-700 bg-[#020713]/80 text-sm text-white placeholder-slate-400 focus:outline-none focus:border-amber-400 focus:ring-1 focus:ring-amber-400/40" 
+              className="w-full pl-10 pr-4 py-2.5 min-h-[44px] rounded-xl border border-slate-700 bg-[#020713]/80 text-base sm:text-sm text-white placeholder-slate-400 focus:outline-none focus:border-amber-400 focus:ring-1 focus:ring-amber-400/40" 
             />
           </div>
 
@@ -72,7 +72,7 @@ export default function RegisterCard({ onOpenAuth, onRegisterSuccess }: any) {
               autoComplete="new-password"
               type={showPass ? 'text' : 'password'} required placeholder="Create Secure Password" 
               value={(password ?? '')} onChange={(e) => setPassword(e.target.value)} 
-              className="w-full pl-10 pr-11 py-2.5 rounded-xl border border-slate-700 bg-[#020713]/80 text-sm text-white placeholder-slate-400 focus:outline-none focus:border-amber-400 focus:ring-1 focus:ring-amber-400/40" 
+              className="w-full pl-10 pr-11 py-2.5 min-h-[44px] rounded-xl border border-slate-700 bg-[#020713]/80 text-base sm:text-sm text-white placeholder-slate-400 focus:outline-none focus:border-amber-400 focus:ring-1 focus:ring-amber-400/40" 
             />
             <button 
               type="button" onClick={() => setShowPass(!showPass)} 

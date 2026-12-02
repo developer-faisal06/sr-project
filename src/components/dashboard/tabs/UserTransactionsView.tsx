@@ -44,7 +44,7 @@ export default function UserTransactionsView({ transactions = [], fmt }) {
             placeholder="Search txn ID / method / status..."
             value={(searchQuery ?? '')}
             onChange={(e) => setSearchQuery(e.target.value)}
-            className="w-full pl-9 pr-3 py-2 bg-[#030c1f] border border-[#173a78] rounded-xl text-xs text-white placeholder-slate-500 focus:outline-none focus:border-amber-400"
+            className="w-full pl-9 pr-3 py-2 bg-[#030c1f] border border-[#173a78] rounded-xl text-base sm:text-xs text-white placeholder-slate-500 focus:outline-none focus:border-amber-400"
           />
         </div>
       </div>
@@ -102,7 +102,7 @@ export default function UserTransactionsView({ transactions = [], fmt }) {
       {/* Ledger Table */}
       <div className="bg-[#051330] border border-[#173870] rounded-2xl p-5 shadow-xl">
         <div className="sr-table-wrap sr-scroll-hint">
-          <table className="w-full text-left text-xs">
+          <table className="w-full min-w-[640px] text-left text-xs">
             <thead>
               <tr className="text-[10px] font-bold text-slate-400 border-b border-[#132c5b]">
                 <th className="py-2.5 px-2">#</th>

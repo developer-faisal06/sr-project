@@ -116,7 +116,7 @@ export default function KycManagement() {
         </div>
         <div className="relative w-full sm:w-64">
           <Search className="w-4 h-4 absolute left-3 top-3 text-slate-400" />
-          <input value={(query ?? '')} onChange={(e) => setQuery(e.target.value)} className="w-full pl-9 py-2 rounded-lg bg-[#030a1a] border border-[#173b7d] text-white" placeholder="Search user or name" />
+          <input value={(query ?? '')} onChange={(e) => setQuery(e.target.value)} className="w-full pl-9 py-2 rounded-lg bg-[#030a1a] border border-[#173b7d] text-white text-base sm:text-xs" placeholder="Search user or name" />
         </div>
       </div>
 
@@ -263,11 +263,11 @@ export default function KycManagement() {
                 value={reviewNote}
                 onChange={(e) => setReviewNote(e.target.value)}
                 placeholder="Optional review note or reason if rejecting..."
-                className="w-full px-3.5 py-2 rounded-xl bg-[#040d24] border border-[#1b3f8a] text-white text-xs outline-none focus:border-amber-400"
+                className="w-full px-3.5 py-2 rounded-xl bg-[#040d24] border border-[#1b3f8a] text-white text-base sm:text-xs outline-none focus:border-amber-400"
               />
             </div>
 
-            <div className="flex items-center justify-between pt-2 border-t border-[#1b3f8a]">
+            <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-[#1b3f8a]">
               <button
                 type="button"
                 onClick={() => reject(selectedRecord)}

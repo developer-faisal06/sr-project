@@ -133,7 +133,7 @@ export default function PaymentGatewayManager({ gateways = [], onSaveGateway }) 
                     <Image className="w-4 h-4 text-slate-600" />
                   </div>
                 )}
-                <div>
+                <div className="min-w-0">
                   <h4 className="text-sm font-black text-white">{gateway.name}</h4>
                   <div className="flex items-center gap-1.5 flex-wrap mt-1">
                     <span className="text-[10px] text-slate-400">{gateway.code} · {gateway.currency || 'USD'}</span>
@@ -251,7 +251,7 @@ export default function PaymentGatewayManager({ gateways = [], onSaveGateway }) 
         ))}
       </div>
 
-      <style>{`.field{width:100%;padding:.55rem .7rem;border-radius:.6rem;background:#071738;border:1px solid #173b7d;color:white;outline:none}.field:focus{border-color:#fbbf24}`}</style>
+      <style>{`.field{width:100%;padding:.55rem .7rem;border-radius:.6rem;background:#071738;border:1px solid #173b7d;color:white;outline:none}.field:focus{border-color:#fbbf24}@media (max-width:640px){.field{font-size:1rem}}`}</style>
     </div>
   );
 }

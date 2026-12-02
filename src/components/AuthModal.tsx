@@ -318,10 +318,10 @@ export default function AuthModal({ isOpen, mode, recoveryMode = false, onClose,
 
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/85 backdrop-blur-md">
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-slate-950/85 backdrop-blur-md">
       <div className="sr-modal-shell relative w-full max-w-md bg-[#071738] border-2 border-amber-400/50 rounded-3xl p-4 sm:p-6 shadow-2xl space-y-4 text-white">
         
-        <button onClick={onClose} className="absolute top-5 right-5 p-1 rounded-lg text-slate-400 hover:text-white">
+        <button onClick={onClose} className="sr-touch-target absolute top-3 right-3 sm:top-5 sm:right-5 p-2 rounded-lg text-slate-400 hover:text-white flex items-center justify-center">
           <X className="w-5 h-5" />
         </button>
 
@@ -341,7 +341,7 @@ export default function AuthModal({ isOpen, mode, recoveryMode = false, onClose,
           <p className="text-xs text-slate-300 leading-relaxed">Enter your registered email address. A 4-digit verification code will be sent to your email.</p>
         )}
         {(view === 'otp' || view === 'register-otp') && (
-          <p className="text-xs text-slate-300 leading-relaxed">Enter the 4-digit verification code sent to <span className="text-amber-300 font-bold">{email || registeredEmail}</span>.</p>
+          <p className="text-xs text-slate-300 leading-relaxed">Enter the 4-digit verification code sent to <span className="text-amber-300 font-bold break-all">{email || registeredEmail}</span>.</p>
         )}
         {view === 'new-password' && (
           <p className="text-xs text-slate-300 leading-relaxed">Choose a secure new password for your SR Investment account.</p>
@@ -356,7 +356,7 @@ export default function AuthModal({ isOpen, mode, recoveryMode = false, onClose,
                 </div>
                 <p className="text-xs text-slate-200 font-semibold">Verification Code Dispatched</p>
                 <p className="text-[11px] text-slate-400 mt-0.5">
-                  We sent a 4-digit OTP code to <span className="text-indigo-300 font-mono font-bold">{email || registeredEmail}</span>.
+                  We sent a 4-digit OTP code to <span className="text-indigo-300 font-mono font-bold break-all">{email || registeredEmail}</span>.
                 </p>
               </div>
               <div>
@@ -370,10 +370,10 @@ export default function AuthModal({ isOpen, mode, recoveryMode = false, onClose,
                   placeholder="------"
                   value={(otp ?? '')}
                   onChange={(e) => setOtp(e.target.value.replace(/\D/g, '').slice(0, 4))}
-                  className="w-full px-3 py-2.5 rounded-xl bg-[#030a1a] border border-amber-400/50 text-lg text-white tracking-[0.5em] text-center font-black focus:border-amber-400 focus:outline-none"
+                  className="w-full min-w-0 px-3 py-3 min-h-[52px] rounded-xl bg-[#030a1a] border border-amber-400/50 text-lg text-white tracking-[0.5em] text-center font-black focus:border-amber-400 focus:outline-none"
                 />
               </div>
-              <div className="flex items-center justify-between text-[11px] pt-1">
+              <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] pt-1">
                 <button
                   type="button"
                   disabled={loading || resendTimer > 0}
@@ -404,13 +404,13 @@ export default function AuthModal({ isOpen, mode, recoveryMode = false, onClose,
               <div>
                 <label className="block text-xs font-bold text-slate-300 mb-1">New Password</label>
                 <div className="relative">
-                  <input id="sr-modal-new-password" name="new-password" autoComplete="new-password" type={showPassword ? 'text' : 'password'} required minLength={8} placeholder="At least 8 characters" value={(newPassword ?? '')} onChange={(e) => setNewPassword(e.target.value)} className="w-full px-3 py-2 pr-10 rounded-xl bg-[#030a1a] border border-[#173b7d] text-sm text-white" />
-                  <button type="button" onClick={() => setShowPassword(!showPassword)} className="absolute right-3 top-2.5 text-slate-400 hover:text-amber-400">{showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}</button>
+                  <input id="sr-modal-new-password" name="new-password" autoComplete="new-password" type={showPassword ? 'text' : 'password'} required minLength={8} placeholder="At least 8 characters" value={(newPassword ?? '')} onChange={(e) => setNewPassword(e.target.value)} className="w-full px-3 py-2.5 min-h-[44px] pr-10 rounded-xl bg-[#030a1a] border border-[#173b7d] text-base sm:text-sm text-white" />
+                  <button type="button" onClick={() => setShowPassword(!showPassword)} className="sr-touch-target absolute right-1 top-0 h-full px-2 flex items-center text-slate-400 hover:text-amber-400">{showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}</button>
                 </div>
               </div>
               <div>
                 <label className="block text-xs font-bold text-slate-300 mb-1">Confirm New Password</label>
-                <input id="sr-modal-confirm-password" name="confirm-password" autoComplete="new-password" type={showPassword ? 'text' : 'password'} required minLength={8} placeholder="Repeat your new password" value={(confirmPassword ?? '')} onChange={(e) => setConfirmPassword(e.target.value)} className="w-full px-3 py-2 rounded-xl bg-[#030a1a] border border-[#173b7d] text-sm text-white" />
+                <input id="sr-modal-confirm-password" name="confirm-password" autoComplete="new-password" type={showPassword ? 'text' : 'password'} required minLength={8} placeholder="Repeat your new password" value={(confirmPassword ?? '')} onChange={(e) => setConfirmPassword(e.target.value)} className="w-full px-3 py-2.5 min-h-[44px] rounded-xl bg-[#030a1a] border border-[#173b7d] text-base sm:text-sm text-white" />
               </div>
             </>
           ) : (
@@ -418,17 +418,17 @@ export default function AuthModal({ isOpen, mode, recoveryMode = false, onClose,
               {!isLogin && view === 'auth' && (
                 <div>
                   <label className="block text-xs font-bold text-slate-300 mb-1">Full Name</label>
-                  <input id="sr-modal-name" name="name" autoComplete="name" type="text" required placeholder="Md. Rahman" value={(name ?? '')} onChange={(e) => setName(e.target.value)} className="w-full px-3 py-2 rounded-xl bg-[#030a1a] border border-[#173b7d] text-sm text-white" />
+                  <input id="sr-modal-name" name="name" autoComplete="name" type="text" required placeholder="Md. Rahman" value={(name ?? '')} onChange={(e) => setName(e.target.value)} className="w-full px-3 py-2.5 min-h-[44px] rounded-xl bg-[#030a1a] border border-[#173b7d] text-base sm:text-sm text-white" />
                 </div>
               )}
               <div>
                 <label className="block text-xs font-bold text-slate-300 mb-1">Email</label>
-                <input id="sr-modal-email" name="email" autoComplete="username" type="email" required placeholder="yourmail@gmail.com" value={(email ?? '')} onChange={(e) => setEmail(e.target.value)} className="w-full px-3 py-2 rounded-xl bg-[#030a1a] border border-[#173b7d] text-sm text-white" />
+                <input id="sr-modal-email" name="email" autoComplete="username" type="email" required placeholder="yourmail@gmail.com" value={(email ?? '')} onChange={(e) => setEmail(e.target.value)} className="w-full px-3 py-2.5 min-h-[44px] rounded-xl bg-[#030a1a] border border-[#173b7d] text-base sm:text-sm text-white" />
               </div>
               {!isLogin && view === 'auth' && (
                 <div>
                   <label className="block text-xs font-bold text-slate-300 mb-1">Phone Number</label>
-                  <input id="sr-modal-phone" name="phone" autoComplete="tel" type="tel" required placeholder="+8801700000000" value={(phone ?? '')} onChange={(e) => setPhone(e.target.value)} className="w-full px-3 py-2 rounded-xl bg-[#030a1a] border border-[#173b7d] text-sm text-white" />
+                  <input id="sr-modal-phone" name="phone" autoComplete="tel" type="tel" required placeholder="+8801700000000" value={(phone ?? '')} onChange={(e) => setPhone(e.target.value)} className="w-full px-3 py-2.5 min-h-[44px] rounded-xl bg-[#030a1a] border border-[#173b7d] text-base sm:text-sm text-white" />
                   <p className="text-[10px] text-slate-500 mt-1">Use country code format. You can verify it from your profile.</p>
                 </div>
               )}
@@ -437,8 +437,8 @@ export default function AuthModal({ isOpen, mode, recoveryMode = false, onClose,
                   <div>
                     <div className="flex items-center justify-between mb-1"><label className="block text-xs font-bold text-slate-300">Password</label>{isLogin && <button type="button" onClick={() => setView('forgot')} className="text-xs text-amber-400 font-bold hover:underline">Forgot Password?</button>}</div>
                     <div className="relative">
-                      <input id="sr-modal-password" name="password" autoComplete={isLogin ? "current-password" : "new-password"} type={showPassword ? 'text' : 'password'} required placeholder="••••••••" value={(password ?? '')} onChange={(e) => setPassword(e.target.value)} className="w-full px-3 py-2 pr-10 rounded-xl bg-[#030a1a] border border-[#173b7d] text-sm text-white" />
-                      <button type="button" onClick={() => setShowPassword(!showPassword)} className="absolute right-3 top-2.5 text-slate-400 hover:text-amber-400">{showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}</button>
+                      <input id="sr-modal-password" name="password" autoComplete={isLogin ? "current-password" : "new-password"} type={showPassword ? 'text' : 'password'} required placeholder="••••••••" value={(password ?? '')} onChange={(e) => setPassword(e.target.value)} className="w-full px-3 py-2.5 min-h-[44px] pr-10 rounded-xl bg-[#030a1a] border border-[#173b7d] text-base sm:text-sm text-white" />
+                      <button type="button" onClick={() => setShowPassword(!showPassword)} className="sr-touch-target absolute right-1 top-0 h-full px-2 flex items-center text-slate-400 hover:text-amber-400">{showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}</button>
                     </div>
                   </div>
                   {isLogin && <label className="flex items-center space-x-2 text-xs text-slate-300 cursor-pointer"><input type="checkbox" checked={rememberMe} onChange={(e) => setRememberMe(e.target.checked)} className="accent-amber-400" /><span>Keep me signed in</span></label>}

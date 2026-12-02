@@ -27,18 +27,18 @@ export default function DashboardPreviewCard({ onWithdraw, onReinvest, userData 
         
         {/* User Profile Bar */}
         <div className="flex items-center justify-between pb-3 border-b border-slate-100">
-          <div className="flex items-center space-x-3">
-            <div className="w-11 h-11 rounded-full bg-gradient-to-tr from-blue-600 to-indigo-700 flex items-center justify-center text-white shadow-md">
+          <div className="flex items-center space-x-3 min-w-0">
+            <div className="w-11 h-11 shrink-0 rounded-full bg-gradient-to-tr from-blue-600 to-indigo-700 flex items-center justify-center text-white shadow-md">
               <span className="font-extrabold text-sm">
                 {(user.name || 'MR').split(' ').map((n: string) => n[0]).join('').slice(0, 2).toUpperCase()}
               </span>
             </div>
             <div>
-              <h4 className="font-black text-slate-900 text-sm">{user.name}</h4>
+              <h4 className="font-black text-slate-900 text-sm truncate">{user.name}</h4>
               <p className="text-[11px] font-semibold text-slate-500">ID: {user.id}</p>
             </div>
           </div>
-          <span className="flex items-center space-x-1 px-2.5 py-1 rounded-full bg-emerald-500 text-white text-[11px] font-bold shadow-sm">
+          <span className="flex shrink-0 items-center space-x-1 px-2.5 py-1 rounded-full bg-emerald-500 text-white text-[11px] font-bold shadow-sm">
             <Check className="w-3 h-3 stroke-[3]" />
             <span>Active</span>
           </span>
@@ -89,7 +89,7 @@ export default function DashboardPreviewCard({ onWithdraw, onReinvest, userData 
         <div className="grid grid-cols-2 gap-3 pt-2">
           <button 
             onClick={onWithdraw}
-            className="w-full py-2.5 rounded-xl bg-gradient-to-r from-emerald-600 to-green-600 hover:from-emerald-500 hover:to-green-500 text-white text-xs font-bold flex items-center justify-center space-x-1.5 shadow-md shadow-emerald-600/30 transition-all cursor-pointer"
+            className="w-full py-3 min-h-[44px] rounded-xl bg-gradient-to-r from-emerald-600 to-green-600 hover:from-emerald-500 hover:to-green-500 text-white text-xs font-bold flex items-center justify-center space-x-1.5 shadow-md shadow-emerald-600/30 transition-all cursor-pointer"
           >
             <Banknote className="w-3.5 h-3.5" />
             <span>Withdraw &rarr;</span>
@@ -97,7 +97,7 @@ export default function DashboardPreviewCard({ onWithdraw, onReinvest, userData 
           
           <button 
             onClick={onReinvest}
-            className="w-full py-2.5 rounded-xl bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-500 hover:to-indigo-500 text-white text-xs font-bold flex items-center justify-center space-x-1.5 shadow-md shadow-blue-600/30 transition-all cursor-pointer"
+            className="w-full py-3 min-h-[44px] rounded-xl bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-500 hover:to-indigo-500 text-white text-xs font-bold flex items-center justify-center space-x-1.5 shadow-md shadow-blue-600/30 transition-all cursor-pointer"
           >
             <RefreshCw className="w-3.5 h-3.5" />
             <span>Reinvest &rarr;</span>

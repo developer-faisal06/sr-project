@@ -77,7 +77,7 @@ export default function ReferralNetwork({ users, settings, onSaveSettings }) {
             <input 
               type="number" step="0.1" value={(formData.lvl1_commission ?? '')} 
               onChange={(e) => setFormData({ ...formData, lvl1_commission: e.target.value })} 
-              className="w-full p-1 rounded bg-[#071738] border border-[#173b7d] text-white text-[10px] font-bold" 
+              className="w-full p-1 rounded bg-[#071738] border border-[#173b7d] text-white text-base sm:text-[10px] font-bold" 
             />
           </div>
           <div className="bg-[#030a1a] p-2 rounded border border-[#173b7d]">
@@ -85,7 +85,7 @@ export default function ReferralNetwork({ users, settings, onSaveSettings }) {
             <input 
               type="number" value={(formData.lvl2_commission ?? '')} 
               onChange={(e) => setFormData({ ...formData, lvl2_commission: e.target.value })} 
-              className="w-full p-1 rounded bg-[#071738] border border-[#173b7d] text-white text-[10px] font-bold" 
+              className="w-full p-1 rounded bg-[#071738] border border-[#173b7d] text-white text-base sm:text-[10px] font-bold" 
             />
           </div>
           <div className="bg-[#030a1a] p-2 rounded border border-[#173b7d]">
@@ -93,7 +93,7 @@ export default function ReferralNetwork({ users, settings, onSaveSettings }) {
             <input 
               type="number" value={(formData.lvl3_commission ?? '')} 
               onChange={(e) => setFormData({ ...formData, lvl3_commission: e.target.value })} 
-              className="w-full p-1 rounded bg-[#071738] border border-[#173b7d] text-white text-[10px] font-bold" 
+              className="w-full p-1 rounded bg-[#071738] border border-[#173b7d] text-white text-base sm:text-[10px] font-bold" 
             />
           </div>
           <div className="bg-[#030a1a] p-2 rounded border border-[#173b7d]">
@@ -101,7 +101,7 @@ export default function ReferralNetwork({ users, settings, onSaveSettings }) {
             <input 
               type="number" value={(formData.lvl4_commission ?? '')} 
               onChange={(e) => setFormData({ ...formData, lvl4_commission: e.target.value })} 
-              className="w-full p-1 rounded bg-[#071738] border border-[#173b7d] text-white text-[10px] font-bold" 
+              className="w-full p-1 rounded bg-[#071738] border border-[#173b7d] text-white text-base sm:text-[10px] font-bold" 
             />
           </div>
           <div className="bg-[#030a1a] p-3 rounded-xl border border-[#173b7d] flex flex-col items-center justify-center">
@@ -109,7 +109,7 @@ export default function ReferralNetwork({ users, settings, onSaveSettings }) {
             <input 
               type="number" value={(formData.min_referral_withdrawal ?? '')} 
               onChange={(e) => setFormData({ ...formData, min_referral_withdrawal: e.target.value })} 
-              className="w-full p-2 rounded bg-[#071738] border border-[#173b7d] text-white text-[10px] font-bold" 
+              className="w-full p-2 rounded bg-[#071738] border border-[#173b7d] text-white text-base sm:text-[10px] font-bold" 
             />
           </div>
         </div>

@@ -26,7 +26,7 @@ export default function UserInvestmentsView({ portfolio = [], user, fmt, onDepos
       </div>
 
       {/* 3 Metric Cards */}
-      <div className="grid grid-cols-1 sm:grid-cols-4 gap-4">
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         <div className="bg-[#051330] border border-[#173870] rounded-2xl p-4 shadow-xl">
           <span className="text-xs font-semibold text-slate-400 block">Total Deposited</span>
           <span className="text-2xl font-black text-cyan-400 mt-1 block">{fmt(user.total_deposited || 0)}</span>
@@ -72,7 +72,7 @@ export default function UserInvestmentsView({ portfolio = [], user, fmt, onDepos
             )}
           </div>
         ) : (
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
             {activePortfolio.map((item, idx) => (
               <div key={item.id || idx} className="bg-[#051330] border border-[#173870] hover:border-amber-400/50 rounded-2xl p-5 shadow-xl flex flex-col justify-between space-y-4 transition">
                 <div>
@@ -117,7 +117,7 @@ export default function UserInvestmentsView({ portfolio = [], user, fmt, onDepos
                   </div>
                 </div>
 
-                <div className="flex items-center justify-between text-[11px] pt-1">
+                <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] pt-1">
                   <span className="text-slate-400 flex items-center space-x-1">
                     <ShieldCheck className="w-3.5 h-3.5 text-blue-400" />
                     <span>SIPC Insured</span>

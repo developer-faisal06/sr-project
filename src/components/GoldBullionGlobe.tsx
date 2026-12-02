@@ -2,7 +2,7 @@ import React from 'react';
 
 export default function GoldBullionGlobe({ className = '' }: { className?: string }) {
   return (
-    <div className={`relative flex flex-col items-center justify-center pointer-events-none select-none ${className}`}>
+    <div className={`relative flex w-full max-w-full flex-col items-center justify-center overflow-visible pointer-events-none select-none ${className}`}>
       
       {/* Ambient Radial Golden Glow */}
       <div className="absolute -inset-4 bg-gradient-to-tr from-amber-500/20 via-yellow-400/25 to-transparent rounded-full blur-2xl opacity-80 animate-pulse" />

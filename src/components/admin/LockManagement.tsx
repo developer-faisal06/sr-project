@@ -151,7 +151,7 @@ export default function LockManagement({ users = [], settings = {}, onSaveSettin
 
       {/* Working-Day Lock Policy Section */}
       <section className='rounded-2xl border border-amber-400/40 bg-[#030a1a] p-4 space-y-4'>
-        <div className='flex items-center justify-between'>
+        <div className='flex flex-wrap items-center justify-between gap-2'>
           <h4 className='flex items-center gap-2 text-sm font-black text-amber-300'>
             <Clock className='w-4 h-4' /> Working-Day Lock Policy Configuration
           </h4>
@@ -169,7 +169,7 @@ export default function LockManagement({ users = [], settings = {}, onSaveSettin
                 min='0' 
                 value={(depositLockDays ?? '')} 
                 onChange={(e) => setDepositLockDays(Number(e.target.value))} 
-                className='w-full p-2.5 rounded-lg bg-[#071738] border border-[#173b7d] text-white outline-none focus:border-amber-400' 
+                className='w-full p-2.5 rounded-lg bg-[#071738] border border-[#173b7d] text-white outline-none focus:border-amber-400 text-base sm:text-xs' 
                 required
               />
               <span className='text-[9px] text-slate-400 block'>Default: 30 working days</span>
@@ -182,7 +182,7 @@ export default function LockManagement({ users = [], settings = {}, onSaveSettin
                 min='0' 
                 value={(referralLockDays ?? '')} 
                 onChange={(e) => setReferralLockDays(Number(e.target.value))} 
-                className='w-full p-2.5 rounded-lg bg-[#071738] border border-[#173b7d] text-white outline-none focus:border-amber-400' 
+                className='w-full p-2.5 rounded-lg bg-[#071738] border border-[#173b7d] text-white outline-none focus:border-amber-400 text-base sm:text-xs' 
                 required
               />
               <span className='text-[9px] text-slate-400 block'>Default: 45 working days</span>
@@ -196,7 +196,7 @@ export default function LockManagement({ users = [], settings = {}, onSaveSettin
             </div>
           </div>
 
-          <div className='flex items-center justify-between pt-2 border-t border-slate-800'>
+          <div className='flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-slate-800'>
             <label className='flex items-center gap-2 text-xs font-bold text-slate-200 cursor-pointer'>
               <input 
                 type='checkbox' 
@@ -225,8 +225,8 @@ export default function LockManagement({ users = [], settings = {}, onSaveSettin
           <CalendarDays className='w-4 h-4' /> Holiday &amp; Global Notice Manager
         </h4>
         <form onSubmit={saveHoliday} className='grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3'>
-          <input type='text' placeholder='Dates: 2026-12-25, 2026-12-31' value={(holidayForm.dates ?? '')} onChange={(e) => updateHoliday('dates', e.target.value)} className='w-full p-2.5 rounded-lg bg-[#071738] border border-[#173b7d] text-white outline-none focus:border-amber-400 lg:col-span-2' disabled={holidayForm.recurring} />
-          <select value={holidayForm.dayOfWeek} onChange={(e) => updateHoliday('dayOfWeek', Number(e.target.value))} className='w-full p-2.5 rounded-lg bg-[#071738] border border-[#173b7d] text-white outline-none focus:border-amber-400' disabled={!holidayForm.recurring}>
+          <input type='text' placeholder='Dates: 2026-12-25, 2026-12-31' value={(holidayForm.dates ?? '')} onChange={(e) => updateHoliday('dates', e.target.value)} className='w-full p-2.5 rounded-lg bg-[#071738] border border-[#173b7d] text-white outline-none focus:border-amber-400 lg:col-span-2 text-base sm:text-xs' disabled={holidayForm.recurring} />
+          <select value={holidayForm.dayOfWeek} onChange={(e) => updateHoliday('dayOfWeek', Number(e.target.value))} className='w-full p-2.5 rounded-lg bg-[#071738] border border-[#173b7d] text-white outline-none focus:border-amber-400 text-base sm:text-xs' disabled={!holidayForm.recurring}>
             <option value={0}>Every Sunday</option>
             <option value={1}>Every Monday</option>
             <option value={2}>Every Tuesday</option>
@@ -238,8 +238,8 @@ export default function LockManagement({ users = [], settings = {}, onSaveSettin
           <label className='w-full p-2.5 rounded-lg bg-[#071738] border border-[#173b7d] text-white flex items-center gap-2 cursor-pointer'>
             <input type='checkbox' checked={holidayForm.recurring} onChange={(e) => updateHoliday('recurring', e.target.checked)} /> Recurring weekday
           </label>
-          <input required placeholder='Holiday title' value={(holidayForm.title ?? '')} onChange={(e) => updateHoliday('title', e.target.value)} className='w-full p-2.5 rounded-lg bg-[#071738] border border-[#173b7d] text-white outline-none focus:border-amber-400' />
-          <input placeholder='Exact notification message' value={(holidayForm.message ?? '')} onChange={(e) => updateHoliday('message', e.target.value)} className='w-full p-2.5 rounded-lg bg-[#071738] border border-[#173b7d] text-white outline-none focus:border-amber-400 lg:col-span-2' />
+          <input required placeholder='Holiday title' value={(holidayForm.title ?? '')} onChange={(e) => updateHoliday('title', e.target.value)} className='w-full p-2.5 rounded-lg bg-[#071738] border border-[#173b7d] text-white outline-none focus:border-amber-400 text-base sm:text-xs' />
+          <input placeholder='Exact notification message' value={(holidayForm.message ?? '')} onChange={(e) => updateHoliday('message', e.target.value)} className='w-full p-2.5 rounded-lg bg-[#071738] border border-[#173b7d] text-white outline-none focus:border-amber-400 lg:col-span-2 text-base sm:text-xs' />
           <button className='rounded-lg bg-cyan-500 py-2 font-black text-slate-950 flex items-center justify-center gap-1 cursor-pointer hover:bg-cyan-400 transition'>
             <Megaphone className='w-3.5 h-3.5' />Save Holiday &amp; Broadcast
           </button>
@@ -255,8 +255,8 @@ export default function LockManagement({ users = [], settings = {}, onSaveSettin
           ))}
         </div>
         <form onSubmit={saveSettings} className='grid grid-cols-1 md:grid-cols-2 gap-3 border-t border-slate-800 pt-3'>
-          <textarea placeholder='Global notice text' value={(settingsForm as any).global_notice_text} onChange={(e) => updateSetting('global_notice_text', e.target.value)} className='w-full p-2.5 rounded-lg bg-[#071738] border border-[#173b7d] text-white outline-none focus:border-amber-400 md:col-span-2' rows={2} />
-          <select value={(settingsForm as any).global_notice_style} onChange={(e) => updateSetting('global_notice_style', e.target.value)} className='w-full p-2.5 rounded-lg bg-[#071738] border border-[#173b7d] text-white outline-none focus:border-amber-400'>
+          <textarea placeholder='Global notice text' value={(settingsForm as any).global_notice_text} onChange={(e) => updateSetting('global_notice_text', e.target.value)} className='w-full p-2.5 rounded-lg bg-[#071738] border border-[#173b7d] text-white outline-none focus:border-amber-400 md:col-span-2 text-base sm:text-xs' rows={2} />
+          <select value={(settingsForm as any).global_notice_style} onChange={(e) => updateSetting('global_notice_style', e.target.value)} className='w-full p-2.5 rounded-lg bg-[#071738] border border-[#173b7d] text-white outline-none focus:border-amber-400 text-base sm:text-xs'>
             <option value='info'>Info</option>
             <option value='warning'>Warning</option>
             <option value='danger'>Danger</option>
@@ -266,8 +266,8 @@ export default function LockManagement({ users = [], settings = {}, onSaveSettin
           <label className='w-full p-2.5 rounded-lg bg-[#071738] border border-[#173b7d] text-white flex items-center gap-2 cursor-pointer'>
             <input type='checkbox' checked={(settingsForm as any).global_notice_visible} onChange={(e) => updateSetting('global_notice_visible', e.target.checked)} /> Show global notice
           </label>
-          <textarea placeholder='Withdrawal warning text' value={(settingsForm as any).withdraw_warning_text} onChange={(e) => updateSetting('withdraw_warning_text', e.target.value)} className='w-full p-2.5 rounded-lg bg-[#071738] border border-[#173b7d] text-white outline-none focus:border-amber-400' rows={2} />
-          <textarea placeholder='Investment warning text' value={(settingsForm as any).invest_warning_text} onChange={(e) => updateSetting('invest_warning_text', e.target.value)} className='w-full p-2.5 rounded-lg bg-[#071738] border border-[#173b7d] text-white outline-none focus:border-amber-400' rows={2} />
+          <textarea placeholder='Withdrawal warning text' value={(settingsForm as any).withdraw_warning_text} onChange={(e) => updateSetting('withdraw_warning_text', e.target.value)} className='w-full p-2.5 rounded-lg bg-[#071738] border border-[#173b7d] text-white outline-none focus:border-amber-400 text-base sm:text-xs' rows={2} />
+          <textarea placeholder='Investment warning text' value={(settingsForm as any).invest_warning_text} onChange={(e) => updateSetting('invest_warning_text', e.target.value)} className='w-full p-2.5 rounded-lg bg-[#071738] border border-[#173b7d] text-white outline-none focus:border-amber-400 text-base sm:text-xs' rows={2} />
           <button className='md:col-span-2 rounded-lg bg-emerald-500 py-2 font-black text-white flex items-center justify-center gap-1 cursor-pointer hover:bg-emerald-400 transition'>
             <Save className='w-3.5 h-3.5' />Save Notice &amp; Warning Settings
           </button>
@@ -276,21 +276,21 @@ export default function LockManagement({ users = [], settings = {}, onSaveSettin
 
       {showForm && (
         <form onSubmit={create} className='grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3 p-4 rounded-xl bg-[#030a1a] border border-amber-400/30'>
-          <select value={form.userId} onChange={(e) => update('userId', e.target.value)} className='w-full p-2.5 rounded-lg bg-[#071738] border border-[#173b7d] text-white outline-none focus:border-amber-400'>
+          <select value={form.userId} onChange={(e) => update('userId', e.target.value)} className='w-full p-2.5 rounded-lg bg-[#071738] border border-[#173b7d] text-white outline-none focus:border-amber-400 text-base sm:text-xs'>
             <option value=''>Select user</option>
             {users.filter((user: any) => user.role !== 'admin').map((user: any) => (
               <option key={user.id} value={user.id}>{user.name} — {user.id}</option>
             ))}
           </select>
-          <select value={form.lockType} onChange={(e) => update('lockType', e.target.value)} className='w-full p-2.5 rounded-lg bg-[#071738] border border-[#173b7d] text-white outline-none focus:border-amber-400'>
+          <select value={form.lockType} onChange={(e) => update('lockType', e.target.value)} className='w-full p-2.5 rounded-lg bg-[#071738] border border-[#173b7d] text-white outline-none focus:border-amber-400 text-base sm:text-xs'>
             <option value='MANUAL_HOLD'>Manual hold</option>
             <option value='RISK_HOLD'>Risk hold</option>
             <option value='PROFIT'>Profit</option>
             <option value='FIRST_DEPOSIT'>First deposit</option>
           </select>
-          <input type='number' min='0.01' step='0.01' placeholder='Amount' value={(form.amount ?? '')} onChange={(e) => update('amount', e.target.value)} className='w-full p-2.5 rounded-lg bg-[#071738] border border-[#173b7d] text-white outline-none focus:border-amber-400' />
-          <input type='number' min='0' placeholder='Working days' value={(form.days ?? '')} onChange={(e) => update('days', e.target.value)} className='w-full p-2.5 rounded-lg bg-[#071738] border border-[#173b7d] text-white outline-none focus:border-amber-400' />
-          <input placeholder='Reason required' value={(form.reason ?? '')} onChange={(e) => update('reason', e.target.value)} className='w-full p-2.5 rounded-lg bg-[#071738] border border-[#173b7d] text-white outline-none focus:border-amber-400' />
+          <input type='number' min='0.01' step='0.01' placeholder='Amount' value={(form.amount ?? '')} onChange={(e) => update('amount', e.target.value)} className='w-full p-2.5 rounded-lg bg-[#071738] border border-[#173b7d] text-white outline-none focus:border-amber-400 text-base sm:text-xs' />
+          <input type='number' min='0' placeholder='Working days' value={(form.days ?? '')} onChange={(e) => update('days', e.target.value)} className='w-full p-2.5 rounded-lg bg-[#071738] border border-[#173b7d] text-white outline-none focus:border-amber-400 text-base sm:text-xs' />
+          <input placeholder='Reason required' value={(form.reason ?? '')} onChange={(e) => update('reason', e.target.value)} className='w-full p-2.5 rounded-lg bg-[#071738] border border-[#173b7d] text-white outline-none focus:border-amber-400 text-base sm:text-xs' />
           <button className='sm:col-span-2 lg:col-span-5 py-2 rounded-lg bg-emerald-500 text-white font-black cursor-pointer hover:bg-emerald-400 transition'>Create audited lock</button>
         </form>
       )}
