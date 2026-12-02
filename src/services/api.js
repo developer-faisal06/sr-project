@@ -151,6 +151,7 @@ export async function fetchSystemSettings() {
       ...defaultSettings, 
       ...data,
       smtp_config: restoredSmtp,
+      sms_intl_config: parsedFallback.sms_intl_config || undefined,
       email_templates: parsedFallback.templates || undefined,
       email_triggers_config: parsedFallback.triggers || undefined
     };
@@ -818,6 +819,7 @@ export async function updatePlatformSettings(settings) {
 
   // Delete non-column fields to prevent PGRST204 errors
   delete payload.smtp_config;
+  delete payload.sms_intl_config;
   delete payload.email_templates;
   delete payload.email_triggers_config;
 

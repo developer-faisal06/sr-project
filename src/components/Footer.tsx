@@ -1,13 +1,14 @@
 import React from 'react';
 import { ShieldCheck, Activity } from 'lucide-react';
 
-export default function Footer({ onNavigate }: any) {
+export default function Footer({ onNavigate, logoUrl }: any) {
   return (
     <footer className="bg-[#020713] border-t border-amber-400/20 pt-10 pb-28 sm:pb-10 mt-auto text-white">
       <div className="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 space-y-8">
         
         <div className="flex flex-col md:flex-row items-center justify-between gap-6 pb-6 border-b border-slate-800">
           <div className="text-center md:text-left space-y-1">
+            {logoUrl && <img src={logoUrl} alt="SR Investment" className="h-11 w-auto max-w-[170px] object-contain mx-auto md:mx-0 mb-2" />}
             <h3 className="text-xl sm:text-2xl font-black text-transparent bg-clip-text bg-gradient-to-r from-yellow-200 via-amber-400 to-yellow-500">
               SR INVESTMENT
             </h3>

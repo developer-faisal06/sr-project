@@ -35,7 +35,7 @@ export default function Header({
 
   return (
     <div className="sticky top-2 sm:top-3 z-40 px-2 sm:px-4 lg:px-6 w-full">
-      <header className={`clay-card px-4 sm:px-6 py-2.5 sm:py-3 flex items-center justify-between gap-2 min-h-14 transition-transform duration-300 ease-in-out border border-cyan-500/20 ${showHead ? 'translate-y-0' : '-translate-y-28'}`}>
+      <header className={`clay-card px-4 sm:px-6 py-2.5 sm:py-3 flex flex-nowrap items-center justify-between gap-2 min-h-14 min-w-0 transition-transform duration-300 ease-in-out border border-cyan-500/20 ${showHead ? 'translate-y-0' : '-translate-y-28'}`}>
         <div className="flex items-center gap-2 min-w-0">
           {logoUrl
             ? <img src={logoUrl} alt="SR Investment" className="h-9 w-auto max-w-[104px] object-contain shrink-0" />

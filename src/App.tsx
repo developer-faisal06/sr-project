@@ -971,12 +971,13 @@ export default function App() {
         )}
       </main>
 
-      {!isUserDashboard && <Footer onNavigate={nav} />}
+      {!isUserDashboard && <Footer onNavigate={nav} logoUrl={settings?.site_logo_url || ''} />}
       <AiChatWidget enabled={settings.ai_chatbot_enabled !== false} user={authUser} settings={settings} />
 
       <AuthModal
         isOpen={authModal.isOpen}
         mode={authModal.mode}
+        logoUrl={settings?.site_logo_url || ''}
         recoveryMode={recoveryMode}
         onClose={() => { setRecoveryMode(false); setAuthModal({ isOpen: false, mode: 'login' }); }}
         onAuthSuccess={onAuth}

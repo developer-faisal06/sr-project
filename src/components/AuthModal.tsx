@@ -23,7 +23,7 @@ function saveDemoCredential(credential) {
   }
 }
 
-export default function AuthModal({ isOpen, mode, recoveryMode = false, onClose, onAuthSuccess }) {
+export default function AuthModal({ isOpen, mode, recoveryMode = false, onClose, onAuthSuccess, logoUrl }) {
   const [isLogin, setIsLogin] = useState(mode === 'login');
   const [view, setView] = useState(recoveryMode ? 'new-password' : 'auth');
   const [name, setName] = useState('');
@@ -326,9 +326,13 @@ export default function AuthModal({ isOpen, mode, recoveryMode = false, onClose,
         </button>
 
         <div className="flex items-center space-x-3">
-          <div className="w-10 h-10 rounded-xl bg-gradient-to-tr from-amber-500 to-yellow-400 flex items-center justify-center text-slate-950 shadow-lg">
-            {view === 'forgot' || view === 'new-password' ? <KeyRound className="w-5 h-5" /> : isLogin ? <LogIn className="w-5 h-5" /> : <UserPlus className="w-5 h-5" />}
-          </div>
+          {logoUrl ? (
+            <img src={logoUrl} alt="SR Investment" className="h-10 w-auto max-w-[120px] object-contain shrink-0" />
+          ) : (
+            <div className="w-10 h-10 rounded-xl bg-gradient-to-tr from-amber-500 to-yellow-400 flex items-center justify-center text-slate-950 shadow-lg">
+              {view === 'forgot' || view === 'new-password' ? <KeyRound className="w-5 h-5" /> : isLogin ? <LogIn className="w-5 h-5" /> : <UserPlus className="w-5 h-5" />}
+            </div>
+          )}
           <div>
             <h3 className="text-xl font-black text-amber-400">
               {view === 'forgot' ? 'Reset Password' : view === 'otp' ? 'Verify OTP Code' : view === 'new-password' ? 'Create New Password' : isLogin ? 'Login' : 'Register'}
