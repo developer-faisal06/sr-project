@@ -121,15 +121,20 @@ export default function AiChatWidget({ enabled = true, user, settings = {} }) {
       const saved = await saveLiveMessage({ conversation_id: id, guest_token: user ? null : getLiveGuestToken(), sender_type: 'USER', sender_id: user?.id || null, content: text, message_status: 'SENT' });
       setMessages((previous) => [...previous, { ...saved, role: 'user', text, message_status: 'SENT' }]); setMessage('');
       try {
-        let ai;
-        try {
-          ai = await requestLiveAi({ conversationId: id, message: text, userId: user?.id || null });
-        } catch {
-          // The support server occasionally drops a call mid-flight —
-          // retry once before falling back to the saved-message notice.
-          await new Promise((resolve) => setTimeout(resolve, 1200));
-          ai = await requestLiveAi({ conversationId: id, message: text, userId: user?.id || null });
+        // The support server intermittently drops calls mid-flight
+        // (measured live), so try up to 3 times with backoff before
+        // falling back to the saved-message notice.
+        let ai = null;
+        let aiError = null;
+        for (let attempt = 0; attempt < 4 && !ai; attempt += 1) {
+          try {
+            ai = await requestLiveAi({ conversationId: id, message: text, userId: user?.id || null });
+          } catch (error) {
+            aiError = error;
+            if (attempt < 3) await new Promise((resolve) => setTimeout(resolve, 1200 * (attempt + 1)));
+          }
         }
+        if (!ai) throw aiError || new Error('Live Support did not respond.');
         await updateMessageStatus(saved.id, 'DELIVERED');
         const answer = ai?.answer || 'I could not generate an answer right now.';
         setMessages((previous) => [...previous, { role: 'assistant', text: answer }]);
