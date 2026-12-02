@@ -36,6 +36,7 @@ const adminSections = [
     title: 'OVERVIEW',
     items: [
       ['home', 'Home', Home],
+      ['admin-panel', 'Admin Panel', Shield],
       ['withdrawals', 'Withdrawals Queue', Clock],
       ['locks', 'Lock & Release Management', Shield],
       ['deposits', 'Deposit Review Queue', CreditCard],
@@ -131,6 +132,19 @@ export default function MainNavigation({ activePage, isLoggedIn, userRole, user,
     setOpen(false);
     if (id === 'home') {
       onNavigate('home');
+      return;
+    }
+    if (id === 'admin-panel') {
+      // The sidebar's "Admin Panel" tab: land on the panel's main screen —
+      // the same place the main menu's Admin Panel entry arrives at (the
+      // dashboard shell with its default tab) — without leaving the panel.
+      setActiveSubtab('admin-panel');
+      if (isAdminView) {
+        try { localStorage.setItem('sr_admin_active_tab', 'withdrawals'); } catch {}
+        window.dispatchEvent(new CustomEvent('sr:navigate-admin-tab', { detail: { tab: 'withdrawals' } }));
+      } else {
+        onNavigate('admin');
+      }
       return;
     }
     setActiveSubtab(id);
