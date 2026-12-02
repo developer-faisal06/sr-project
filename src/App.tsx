@@ -346,11 +346,21 @@ export default function App({ initialSettings }: any = {}) {
         return;
       }
 
-      const { data: profile, error } = await supabase
+      let { data: profile, error } = await supabase
         .from('profiles')
         .select('*')
         .eq('auth_user_id', sessionUser.id)
         .maybeSingle();
+      if (error) {
+        // One quiet retry before falling back: most transient failures
+        // (a dropped packet, a waking connection) clear within a second.
+        await new Promise((r) => setTimeout(r, 1500));
+        ({ data: profile, error } = await supabase
+          .from('profiles')
+          .select('*')
+          .eq('auth_user_id', sessionUser.id)
+          .maybeSingle());
+      }
 
       if (error) {
         // A FAILED profile check (offline, timeout, network hiccup) must never

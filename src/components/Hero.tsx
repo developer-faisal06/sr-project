@@ -4,11 +4,11 @@ import RegisterCard from './RegisterCard';
 
 export default function Hero({ onOpenAuth, onWatchVideo, onRegisterSuccess, onExploreApproach, isLoggedIn, authUser, userRole, onGoToDashboard }: any) {
   return (
-    <div id="home" className="relative bg-gradient-to-b from-[#06132d] via-[#091c3e] to-[#040c1d] pt-6 sm:pt-10 pb-12 sm:pb-16 text-white border-b border-[#173b7d]/40 overflow-hidden">
-      
-      {/* Ambient Radial Glows */}
-      <div className="absolute top-0 left-1/4 w-96 h-96 bg-amber-500/10 rounded-full blur-3xl pointer-events-none" />
-      <div className="absolute top-1/2 right-10 w-96 h-96 bg-blue-600/10 rounded-full blur-3xl pointer-events-none" />
+    <div id="home" className="relative bg-gradient-to-b from-[#0a2150] via-[#0d2a5c] to-[#081a3d] lg:from-[#06132d] lg:via-[#091c3e] lg:to-[#040c1d] pt-6 sm:pt-10 pb-12 sm:pb-16 text-white border-b border-[#173b7d]/40 overflow-hidden">
+
+      {/* Ambient Radial Glows (stronger on mobile so the section never reads as flat black) */}
+      <div className="absolute top-0 left-1/4 w-96 h-96 bg-amber-500/[0.16] lg:bg-amber-500/10 rounded-full blur-3xl pointer-events-none" />
+      <div className="absolute top-1/2 right-10 w-96 h-96 bg-blue-500/[0.16] lg:bg-blue-600/10 rounded-full blur-3xl pointer-events-none" />
 
       <div className="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-center">
@@ -52,7 +52,7 @@ export default function Hero({ onOpenAuth, onWatchVideo, onRegisterSuccess, onEx
 
             {/* Desk Executive Supervision Trust Badge - Enlarged & Prominent */}
             <div className="pt-3 w-full flex justify-center lg:justify-start">
-              <div className="inline-flex items-center gap-4 sm:gap-5 p-3.5 sm:p-4 pr-6 sm:pr-8 rounded-3xl bg-gradient-to-r from-[#071738]/95 via-[#0c2452]/90 to-[#071738]/95 border-2 border-amber-400/40 backdrop-blur-xl shadow-2xl text-left max-w-full">
+              <div className="inline-flex items-center gap-4 sm:gap-5 p-3.5 sm:p-4 pr-6 sm:pr-8 rounded-3xl bg-gradient-to-r from-[#0c2653]/95 via-[#123061]/90 to-[#0c2653]/95 lg:from-[#071738]/95 lg:via-[#0c2452]/90 lg:to-[#071738]/95 border-2 border-amber-400/40 backdrop-blur-xl shadow-2xl text-left max-w-full">
                 <img 
                   src="https://images.unsplash.com/photo-1560250097-0b93528c311a?w=240&auto=format&fit=crop&q=80" 
                   alt="Desk Executive" 
@@ -91,7 +91,7 @@ export default function Hero({ onOpenAuth, onWatchVideo, onRegisterSuccess, onEx
                     SESSION ACTIVE
                   </span>
                 </div>
-                <div className="bg-gradient-to-b from-[#08183a]/95 via-[#061430]/95 to-[#030919]/95 rounded-b-3xl p-6 border-x-2 border-b-2 border-amber-400/40 shadow-2xl space-y-4 text-center backdrop-blur-xl">
+                <div className="bg-gradient-to-b from-[#0e2c5c]/95 via-[#0a2148]/95 to-[#081a3d]/95 lg:from-[#08183a]/95 lg:via-[#061430]/95 lg:to-[#030919]/95 rounded-b-3xl p-6 border-x-2 border-b-2 border-amber-400/40 shadow-2xl space-y-4 text-center backdrop-blur-xl">
                   <div className="w-16 h-16 mx-auto rounded-2xl bg-gradient-to-tr from-amber-500 to-yellow-400 flex items-center justify-center text-slate-950 font-black text-2xl shadow-xl">
                     {(authUser?.name || 'U').charAt(0).toUpperCase()}
                   </div>
@@ -121,7 +121,7 @@ export default function Hero({ onOpenAuth, onWatchVideo, onRegisterSuccess, onEx
 
             {/* Real-time Tickers Bar directly under the Form */}
             <div className="w-full max-w-md mx-auto">
-              <div className="bg-gradient-to-r from-[#061430]/95 via-[#081b3f]/95 to-[#061430]/95 border-2 border-amber-400/35 rounded-2xl p-3 sm:p-3.5 shadow-xl backdrop-blur-xl">
+              <div className="bg-gradient-to-r from-[#0a2148]/95 via-[#0e2c5c]/95 to-[#0a2148]/95 lg:from-[#061430]/95 lg:via-[#081b3f]/95 lg:to-[#061430]/95 border-2 border-amber-400/35 rounded-2xl p-3 sm:p-3.5 shadow-xl backdrop-blur-xl">
                 <div className="flex items-center justify-between px-1 pb-2 border-b border-amber-400/20 mb-2.5">
                   <div className="flex items-center space-x-1.5">
                     <span className="w-2 h-2 rounded-full bg-emerald-400 animate-ping" />
@@ -136,7 +136,7 @@ export default function Hero({ onOpenAuth, onWatchVideo, onRegisterSuccess, onEx
 
                 <div className="grid grid-cols-3 gap-2 sm:gap-2.5">
                   {/* Gold Card */}
-                  <div className="bg-[#030919]/90 p-2 sm:p-2.5 rounded-xl border border-amber-400/40 text-center shadow-md hover:border-amber-400 transition-all">
+                  <div className="bg-[#10315f]/90 lg:bg-[#030919]/90 p-2 sm:p-2.5 rounded-xl border border-amber-400/40 text-center shadow-md hover:border-amber-400 transition-all">
                     <div className="flex items-center justify-center space-x-1">
                       <span className="text-xs font-black text-amber-400">XAUUSD</span>
                       <span className="text-[9px] font-bold text-emerald-400">▲</span>
@@ -146,7 +146,7 @@ export default function Hero({ onOpenAuth, onWatchVideo, onRegisterSuccess, onEx
                   </div>
 
                   {/* Silver Card */}
-                  <div className="bg-[#030919]/90 p-2 sm:p-2.5 rounded-xl border border-cyan-400/40 text-center shadow-md hover:border-cyan-400 transition-all">
+                  <div className="bg-[#10315f]/90 lg:bg-[#030919]/90 p-2 sm:p-2.5 rounded-xl border border-cyan-400/40 text-center shadow-md hover:border-cyan-400 transition-all">
                     <div className="flex items-center justify-center space-x-1">
                       <span className="text-xs font-black text-cyan-400">XAGUSD</span>
                       <span className="text-[9px] font-bold text-emerald-400">▲</span>
@@ -156,7 +156,7 @@ export default function Hero({ onOpenAuth, onWatchVideo, onRegisterSuccess, onEx
                   </div>
 
                   {/* 2 Sessions Card */}
-                  <div className="bg-[#030919]/90 p-2 sm:p-2.5 rounded-xl border border-blue-400/40 text-center shadow-md hover:border-blue-400 transition-all">
+                  <div className="bg-[#10315f]/90 lg:bg-[#030919]/90 p-2 sm:p-2.5 rounded-xl border border-blue-400/40 text-center shadow-md hover:border-blue-400 transition-all">
                     <span className="block text-xs font-black text-blue-400 leading-tight">2 Sessions</span>
                     <span className="block text-[11px] sm:text-xs font-bold text-slate-100 mt-0.5">London/NY</span>
                     <span className="block text-[8px] sm:text-[9px] text-emerald-400 font-black uppercase tracking-wider">24/5 Active</span>

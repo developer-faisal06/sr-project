@@ -280,7 +280,7 @@ export default function SystemConfig({ settings = defaultSettings, onSaveSetting
         <div className='bg-[#030a1a] p-4 rounded-xl border border-cyan-400/30 space-y-3'>
           <div className='flex flex-wrap justify-between items-center gap-2'>
             <span className='font-bold text-cyan-300 uppercase block'>Login Session Duration</span>
-            <button type='button' onClick={() => commitSection('Login Session', { session_duration_days: sessionDays })} className='px-3 py-1.5 rounded bg-cyan-600 hover:bg-cyan-500 text-white font-bold text-[10px] cursor-pointer whitespace-nowrap shrink-0'>Update Session Duration</button>
+            <button type='button' onClick={() => commitSection('Login Session', { session_duration_days: sessionDays })} className='px-3 py-1.5 rounded bg-cyan-600 hover:bg-cyan-500 text-white font-bold text-[10px] cursor-pointer whitespace-nowrap shrink-0'>Update</button>
           </div>
           <p className='text-[11px] text-slate-400 leading-relaxed'>
             How many days a user (or admin) stays logged in on the same browser after signing in. Until this limit is reached — or the browser's site data is cleared — the login is kept alive automatically, even if the browser or app is closed and reopened.

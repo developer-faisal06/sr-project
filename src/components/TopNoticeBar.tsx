@@ -1,11 +1,11 @@
 import React from 'react';
-import { AlertCircle, AlertTriangle, Info, Sparkles, Bell } from 'lucide-react';
+import { AlertCircle, AlertTriangle, Info, Sparkles } from 'lucide-react';
 
 export default function TopNoticeBar({ settings }) {
   // Support both legacy notice fields and new SiteSettings requirements
   const text = settings?.global_notice_text || settings?.notice_text || 'Demo mode only. Institutional Gold & Commodity trading operates 24/5.';
-  const visible = settings?.global_notice_visible !== undefined 
-    ? settings.global_notice_visible 
+  const visible = settings?.global_notice_visible !== undefined
+    ? settings.global_notice_visible
     : (settings?.notice_visible !== false);
   const style = settings?.global_notice_style || settings?.notice_theme || 'warning';
 
@@ -33,7 +33,7 @@ export default function TopNoticeBar({ settings }) {
       case 'emerald':
         return {
           bg: 'from-emerald-950 via-teal-900 to-emerald-950 text-emerald-100 border-emerald-500/40 shadow-emerald-950/50',
-          badge: 'bg-emerald-500/20 text-emerald-300 border-emerald-500/40',
+          badge: 'bg-emerald-400/20 text-emerald-300 border-emerald-500/40',
           badgeText: 'SYSTEM UPDATE',
           Icon: Sparkles
         };
@@ -51,20 +51,34 @@ export default function TopNoticeBar({ settings }) {
 
   const config = getStyleConfig(style);
   const IconComponent = config.Icon;
+  // Slow, readable scroll: roughly 0.45s per character, never faster than 22s
+  // for a full loop.
+  const duration = Math.max(22, Math.round(String(text).length * 0.45));
 
   return (
-    // STRICTLY NON-STICKY: relative flow, scrolls out of view naturally
-    <div className={`relative z-30 w-full py-2.5 px-3 sm:px-6 text-center text-xs font-bold shadow-lg border-b bg-gradient-to-r flex items-center justify-center gap-2.5 transition-all ${config.bg}`}>
-      <span className={`px-2 py-0.5 rounded-full text-[10px] font-black uppercase tracking-wider flex items-center gap-1.5 shrink-0 border ${config.badge}`}>
+    // STRICTLY NON-STICKY: relative flow, scrolls out of view naturally.
+    // The badge stays fixed; only the notice text moves (marquee). On mobile
+    // the badge sits on its own row above the scrolling text.
+    <div className={`relative z-30 w-full px-3 sm:px-6 py-2 sm:py-2.5 shadow-lg border-b bg-gradient-to-r flex flex-col sm:flex-row sm:items-center gap-1.5 sm:gap-2.5 ${config.bg}`}>
+      <span className={`px-2 py-0.5 rounded-full text-[10px] font-black uppercase tracking-wider flex items-center gap-1.5 shrink-0 border self-center sm:self-auto ${config.badge}`}>
         <IconComponent className="w-3 h-3 animate-pulse" />
         <span>{config.badgeText}</span>
       </span>
-      <span className="min-w-0 flex-1 break-words text-left sm:text-center max-w-4xl text-[11px] sm:text-xs text-slate-200">
-        {text}
-      </span>
+      <div className="relative flex-1 min-w-0 w-full overflow-hidden" role="marquee" aria-label={text}>
+        <div
+          className="sr-notice-marquee inline-flex whitespace-nowrap will-change-transform"
+          style={{ animationDuration: `${duration}s` }}
+        >
+          <span className="px-8 text-[11px] sm:text-xs font-bold text-slate-200">{text}</span>
+          <span className="px-8 text-[11px] sm:text-xs font-bold text-slate-200" aria-hidden="true">{text}</span>
+        </div>
+      </div>
+      <style>{`
+        @keyframes sr-notice-marquee { from { transform: translateX(0); } to { transform: translateX(-50%); } }
+        .sr-notice-marquee { animation-name: sr-notice-marquee; animation-timing-function: linear; animation-iteration-count: infinite; }
+        .sr-notice-marquee:hover { animation-play-state: paused; }
+        @media (prefers-reduced-motion: reduce) { .sr-notice-marquee { animation: none; } }
+      `}</style>
     </div>
   );
 }
-
-
-

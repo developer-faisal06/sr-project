@@ -2,26 +2,15 @@ import React, { useState } from 'react';
 import { X, Lock, Mail, User, ArrowRight, UserPlus, LogIn, KeyRound, Eye, EyeOff, Check } from 'lucide-react';
 import { supabase } from '../lib/supabaseClient';
 import { notifyError, notifySuccess } from '../lib/notify';
+import { offerCredentialSave } from '../lib/credentialSave';
 import { sendEmailVerificationOtp, verifyEmailOtp, verifyPasswordResetOtp, sendPhoneVerificationOtp, verifyPhoneOtp, dispatchApprovalEmail, captureReferralFromUrl, getStoredReferrer } from '../services/api';
 
+// Legacy key from an old demo fallback that kept a credential in
+// localStorage. Passwords must only ever live in the browser's password
+// manager (see offerCredentialSave) — the helpers are gone; the key name is
+// kept solely so a successful password reset can delete any legacy value
+// still sitting in a user's browser.
 const DEMO_CREDENTIAL_KEY = 'sr_demo_password_reset_v1';
-
-function getDemoCredential(email) {
-  try {
-    const saved = JSON.parse(localStorage.getItem(DEMO_CREDENTIAL_KEY) || 'null');
-    return saved?.email === email ? saved : null;
-  } catch {
-    return null;
-  }
-}
-
-function saveDemoCredential(credential) {
-  try {
-    localStorage.setItem(DEMO_CREDENTIAL_KEY, JSON.stringify(credential));
-  } catch {
-    // Demo fallback is optional; normal authentication remains available.
-  }
-}
 
 export default function AuthModal({ isOpen, mode, recoveryMode = false, onClose, onAuthSuccess, logoUrl }) {
   const [isLogin, setIsLogin] = useState(mode === 'login');
@@ -148,6 +137,7 @@ export default function AuthModal({ isOpen, mode, recoveryMode = false, onClose,
         } catch {}
         await notifySuccess('Account Activated! 🎉', 'Your email and phone are verified. Welcome to SR Investment!');
         setOtp('');
+        offerCredentialSave(cleanEmail, password);
         onAuthSuccess({
           email: profile?.email || cleanEmail,
           name: profile?.name || cleanEmail.split('@')[0],
@@ -202,6 +192,7 @@ export default function AuthModal({ isOpen, mode, recoveryMode = false, onClose,
         throw new Error(result?.error || 'Could not update password.');
       }
       try { localStorage.removeItem(DEMO_CREDENTIAL_KEY); } catch {}
+      offerCredentialSave(cleanEmail, newPassword);
       await notifySuccess('Password Updated!', 'Your new password has been saved successfully. You can now sign in.');
       setNewPassword('');
       setConfirmPassword('');
@@ -272,6 +263,7 @@ export default function AuthModal({ isOpen, mode, recoveryMode = false, onClose,
           ...profile
         };
 
+        offerCredentialSave(cleanEmail, password);
         onAuthSuccess(authenticatedUser);
         onClose();
         return;

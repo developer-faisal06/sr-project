@@ -1,4 +1,4 @@
-import { defaultSettings } from '../services/api';
+import { defaultSettings, SYSTEM_SETTINGS_PUBLIC_COLUMNS } from '../services/api';
 import AppClient from './AppClient';
 
 // Fetch the platform settings on the SERVER so the real logo and notice are
@@ -11,7 +11,7 @@ async function fetchInitialSettings() {
     const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
     const anon = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
     if (!url || !anon) return null;
-    const res = await fetch(`${url}/rest/v1/system_settings?id=eq.global_config&select=*`, {
+    const res = await fetch(`${url}/rest/v1/system_settings?id=eq.global_config&select=${encodeURIComponent(SYSTEM_SETTINGS_PUBLIC_COLUMNS)}`, {
       headers: { apikey: anon, Authorization: `Bearer ${anon}` },
       next: { revalidate: 30 }
     });
