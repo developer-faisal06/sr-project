@@ -8,6 +8,7 @@ export default function Header({
   onLogout,
   onOpenSettings,
   onOpenSupport,
+  onOpenNotifications,
   logoUrl
 }) {
   const [dropdown, setDropdown] = useState(false);
@@ -47,7 +48,9 @@ export default function Header({
           <button type="button" onClick={onBackHome} className="btn-neu-clay p-2 rounded-xl bg-slate-800/80 text-cyan-400 hover:text-white hidden lg:flex items-center justify-center shrink-0" title="Home">
             <Home className="w-4 h-4" />
           </button>
-          <button type="button" onClick={onBackHome} className="flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-cyan-500/10 border border-cyan-500/40 text-cyan-300 hover:bg-cyan-500/20 hover:text-white text-[11px] font-black tracking-wide shrink-0 cursor-pointer transition-colors" title="Go to the home page">
+          {/* Breadcrumb cluster (Home pill + / + Dashboard) is desktop-only:
+              on mobile the dashboard header carries no breadcrumb. */}
+          <button type="button" onClick={onBackHome} className="hidden lg:flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-cyan-500/10 border border-cyan-500/40 text-cyan-300 hover:bg-cyan-500/20 hover:text-white text-[11px] font-black tracking-wide shrink-0 cursor-pointer transition-colors" title="Go to the home page">
             <Home className="w-3.5 h-3.5" /><span>Home</span>
           </button>
           <span className="text-slate-600 font-bold hidden lg:inline">/</span>
@@ -75,7 +78,7 @@ export default function Header({
           })()}
 
           <div className="btn-neu-clay rounded-full">
-            <NotificationCenter userId={user?.id} isAdmin={user?.role === 'admin'} onNavigate={onOpenSupport} />
+            <NotificationCenter userId={user?.id} isAdmin={user?.role === 'admin'} onNavigate={onOpenSupport} onOpenNotificationsTab={onOpenNotifications} />
           </div>
 
           {/* User Profile */}

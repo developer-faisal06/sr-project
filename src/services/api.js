@@ -1503,21 +1503,48 @@ export async function validateWithdrawalEligibility(userId, amount) {
 
 // Broadcast a notification to EVERYONE (all users + the admin feed):
 // a single row with recipient_type 'ALL', which fetchNotifications
-// includes for every signed-in account. Used when the admin publishes
-// a site notice — adding any notice notifies everybody.
-export async function broadcastSiteNotice({ title, message }) {
+// includes for every signed-in account. Used whenever the admin
+// publishes a notice or updates user-facing platform data — every
+// admin update notifies everybody, in real time.
+export async function broadcastNotification({ title, message, eventType = 'GLOBAL_NOTICE', category = 'SYSTEM', relatedType = 'NOTICE' }) {
   const { data, error } = await supabase.from('notifications').insert({
     recipient_id: 'ALL',
     recipient_type: 'ALL',
-    category: 'SYSTEM',
-    event_type: 'GLOBAL_NOTICE',
-    title: String(title || 'Site Notice').slice(0, 120),
-    message: String(message || '').slice(0, 500),
+    category: String(category || 'SYSTEM').slice(0, 40),
+    event_type: String(eventType || 'GLOBAL_NOTICE').slice(0, 60),
+    title: String(title || 'Site Update').slice(0, 120),
+    message: String(message || '').slice(0, 900),
     related_id: null,
-    related_type: 'NOTICE'
+    related_type: relatedType
   }).select().maybeSingle();
   if (error) throw error;
   return data;
+}
+
+export async function broadcastSiteNotice({ title, message }) {
+  return broadcastNotification({ title, message });
+}
+
+// Broadcast rows (recipient_type 'ALL') are shared by everyone, so
+// their read state cannot live in the row itself — one user marking
+// it read must not clear another user's badge. Each user keeps the
+// ids of broadcasts they have read in localStorage instead.
+const READ_BROADCASTS_KEY = 'sr_read_broadcasts_v1';
+export function getReadBroadcastIds() {
+  try { return new Set(JSON.parse(localStorage.getItem(READ_BROADCASTS_KEY) || '[]')); } catch { return new Set(); }
+}
+export function markBroadcastsRead(ids) {
+  try {
+    const set = getReadBroadcastIds();
+    (ids || []).forEach((id) => set.add(id));
+    localStorage.setItem(READ_BROADCASTS_KEY, JSON.stringify([...set].slice(-300)));
+  } catch {}
+}
+export function withBroadcastReadState(item) {
+  if (item?.recipient_type === 'ALL' && !item.is_read && getReadBroadcastIds().has(item.id)) {
+    return { ...item, is_read: true, is_seen: true };
+  }
+  return item;
 }
 
 export async function fetchNotifications({ recipientId = null, isAdmin = false, limit = 30 } = {}) {

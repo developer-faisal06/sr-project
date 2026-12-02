@@ -1,13 +1,15 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Bell, CheckCheck, ExternalLink } from 'lucide-react';
-import { fetchNotifications, markAllNotificationsRead, markNotificationRead, markNotificationSeen } from '../services/api';
+import { fetchNotifications, markAllNotificationsRead, markNotificationRead, markNotificationSeen, markBroadcastsRead, withBroadcastReadState } from '../services/api';
 import { supabase } from '../lib/supabaseClient';
+import NotificationDetailModal from './NotificationDetailModal';
 
 const ICONS: Record<string, string> = { SUPPORT: '💬', TICKET: '🎫', DEPOSIT: '💳', WITHDRAWAL: '💸', INVESTMENT: '📈', INBOX: '✉️', ACCOUNT: '👤', SYSTEM: '🔔' };
 const isOtpNotification = (item: any) => ['EMAIL_OTP', 'PHONE_OTP', 'PASSWORD_RESET_OTP', 'VERIFICATION_CODE', 'OTP'].includes(String(item?.event_type || item?.related_type || '').toUpperCase());
 
-export default function NotificationCenter({ userId, isAdmin = false, onNavigate }: any) {
-  const [open, setOpen] = useState(false); 
+export default function NotificationCenter({ userId, isAdmin = false, onNavigate, onOpenNotificationsTab }: any) {
+  const [open, setOpen] = useState(false);
+  const [selected, setSelected] = useState<any>(null);
   const [items, setItems] = useState<any[]>([]);
   const known = useRef(new Set()); 
   const initialized = useRef(false);
@@ -29,7 +31,7 @@ export default function NotificationCenter({ userId, isAdmin = false, onNavigate
 
   const load = async () => {
     try {
-      const next = (await fetchNotifications({ recipientId: userId, isAdmin })).filter((item: any) => !isOtpNotification(item));
+      const next = (await fetchNotifications({ recipientId: userId, isAdmin })).filter((item: any) => !isOtpNotification(item)).map((item: any) => withBroadcastReadState(item));
       const incoming = next.filter((item: any) => !known.current.has(item.id) && !item.is_read);
       next.forEach((item: any) => known.current.add(item.id));
       if (initialized.current && incoming.length) {
@@ -41,37 +43,64 @@ export default function NotificationCenter({ userId, isAdmin = false, onNavigate
         }
       }
       initialized.current = true;
-      setItems(next.filter((item: any) => !item.is_seen));
+      setItems(next);
     } catch {}
   };
 
   useEffect(() => {
     load();
     if (!userId && !isAdmin) return undefined;
+    const applyChange = (payload: any) => {
+      if (payload.eventType === 'DELETE') setItems((rows) => rows.filter((row) => row.id !== payload.old.id));
+      else if (payload.eventType === 'INSERT' && !isOtpNotification(payload.new)) setItems((rows) => [withBroadcastReadState(payload.new), ...rows.filter((row) => row.id !== payload.new.id)]);
+      else if (payload.eventType === 'UPDATE') setItems((rows) => rows.map((row) => row.id === payload.new.id ? withBroadcastReadState(payload.new) : row));
+    };
     const filter = isAdmin ? 'recipient_type=eq.ADMIN' : 'recipient_id=eq.' + userId;
-    const channel = supabase.channel(`notifications-${userId || 'admin'}-${Math.random().toString(36).slice(2, 9)}`)
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'notifications', filter }, (payload: any) => {
-        if (payload.eventType === 'DELETE') setItems((rows) => rows.filter((row) => row.id !== payload.old.id));
-        else if (payload.eventType === 'INSERT' && !isOtpNotification(payload.new)) setItems((rows) => [payload.new, ...rows.filter((row) => row.id !== payload.new.id)]);
-        else setItems((rows) => rows.map((row) => row.id === payload.new.id ? payload.new : row).filter((row) => !row.is_seen));
-      }).subscribe();
-    return () => { supabase.removeChannel(channel); };
+    const suffix = Math.random().toString(36).slice(2, 9);
+    const channel = supabase.channel(`notifications-${userId || 'admin'}-${suffix}`)
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'notifications', filter }, applyChange)
+      // Broadcasts (recipient_type 'ALL') never match the per-user
+      // filter above — without this second subscription, admin
+      // announcements would not reach the bell/badge in real time.
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'notifications', filter: 'recipient_type=eq.ALL' }, applyChange)
+      .subscribe();
+    // The Notifications tab marks everything read — the bell badge
+    // must clear at the same moment.
+    const onReadAll = () => setItems((rows) => rows.map((row) => withBroadcastReadState({ ...row, is_read: true, is_seen: true })));
+    const onChanged = () => load();
+    window.addEventListener('sr:notifications-read-all', onReadAll);
+    window.addEventListener('sr:notifications-changed', onChanged);
+    return () => {
+      supabase.removeChannel(channel);
+      window.removeEventListener('sr:notifications-read-all', onReadAll);
+      window.removeEventListener('sr:notifications-changed', onChanged);
+    };
   }, [userId, isAdmin]);
 
   const unread = items.filter((item) => !item.is_read).length;
-  const read = async (item: any) => { 
-    try { 
-      await markNotificationSeen(item.id); 
-      if (!item.is_read) await markNotificationRead(item.id); 
-      setItems((rows) => rows.filter((row) => row.id !== item.id)); 
-    } catch {} 
-    setOpen(false); 
-    if (item.related_type && onNavigate) onNavigate(item.related_type, item.related_id); 
+  // Clicking a notification: mark it read, open the FULL notification
+  // in a popup, and take the user to the Notifications tab (which
+  // clears the remaining badge). The row stays in the list, dimmed.
+  const read = async (item: any) => {
+    try {
+      if (item.recipient_type === 'ALL') {
+        // Shared broadcast row: keep the read state per-user, locally.
+        markBroadcastsRead([item.id]);
+      } else {
+        await markNotificationSeen(item.id);
+        if (!item.is_read) await markNotificationRead(item.id);
+      }
+      setItems((rows) => rows.map((row) => row.id === item.id ? { ...row, is_read: true, is_seen: true } : row));
+    } catch {}
+    setOpen(false);
+    setSelected({ ...item, is_read: true });
+    if (!isAdmin && onOpenNotificationsTab) onOpenNotificationsTab();
   };
 
-  const markAll = async () => { 
-    await markAllNotificationsRead({ recipientId: userId, isAdmin }); 
-    setItems((rows) => rows.map((row) => ({ ...row, is_read: true }))); 
+  const markAll = async () => {
+    markBroadcastsRead(items.filter((row) => row.recipient_type === 'ALL').map((row) => row.id));
+    await markAllNotificationsRead({ recipientId: userId, isAdmin });
+    setItems((rows) => rows.map((row) => ({ ...row, is_read: true })));
   };
 
   return (
@@ -112,6 +141,13 @@ export default function NotificationCenter({ userId, isAdmin = false, onNavigate
             ))}
           </div>
         </div>
+      )}
+      {selected && (
+        <NotificationDetailModal
+          item={selected}
+          onClose={() => setSelected(null)}
+          onAction={(item: any) => { if (item.related_type && onNavigate) onNavigate(item.related_type, item.related_id); }}
+        />
       )}
     </div>
   );

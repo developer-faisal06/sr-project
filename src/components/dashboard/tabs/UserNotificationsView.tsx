@@ -2,9 +2,10 @@ import React, { useEffect, useState, useMemo } from 'react';
 import { 
   Bell, CheckCheck, RefreshCw, ArrowUpRight, Clock, Shield, CreditCard, DollarSign, Users, Headphones, Sparkles, Inbox
 } from 'lucide-react';
-import { fetchNotifications, markNotificationRead, markAllNotificationsRead, markNotificationSeen } from '../../../services/api';
+import { fetchNotifications, markNotificationRead, markAllNotificationsRead, markNotificationSeen, markBroadcastsRead, withBroadcastReadState } from '../../../services/api';
 import { supabase } from '../../../lib/supabaseClient';
 import { notifySuccess, notifyError } from '../../../lib/notify';
+import NotificationDetailModal from '../../NotificationDetailModal';
 
 const CATEGORY_MAP = {
   ALL: { label: 'All', icon: Bell, color: 'text-amber-400 bg-amber-400/10 border-amber-400/30' },
@@ -23,13 +24,14 @@ export default function UserNotificationsView({ user, onNavigateTab, onWithdraw,
   const [selectedCategory, setSelectedCategory] = useState('ALL');
   const [filterRead, setFilterRead] = useState('ALL');
   const [searchQuery, setSearchQuery] = useState('');
+  const [selected, setSelected] = useState(null);
 
   const load = async () => {
     if (!user?.id) return;
     setLoading(true);
     try {
       const data = await fetchNotifications({ recipientId: user.id, isAdmin: false, limit: 100 });
-      setNotifications(data || []);
+      setNotifications((data || []).map((n) => withBroadcastReadState(n)));
     } catch (error) {
       console.warn('Could not load notifications:', error);
     } finally {
@@ -40,21 +42,45 @@ export default function UserNotificationsView({ user, onNavigateTab, onWithdraw,
   useEffect(() => {
     load();
     if (!user?.id) return;
+    const applyChange = (payload) => {
+      if (payload.eventType === 'INSERT') setNotifications((prev) => [withBroadcastReadState(payload.new), ...prev.filter((n) => n.id !== payload.new.id)]);
+      else if (payload.eventType === 'UPDATE') setNotifications((prev) => prev.map((n) => n.id === payload.new.id ? withBroadcastReadState(payload.new) : n));
+      else if (payload.eventType === 'DELETE') setNotifications((prev) => prev.filter((n) => n.id !== payload.old.id));
+    };
     const channel = supabase.channel(`user-notifications-${user.id}-${Math.random().toString(36).slice(2, 9)}`)
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'notifications', filter: `recipient_id=eq.${user.id}` }, (payload) => {
-        if (payload.eventType === 'INSERT') setNotifications((prev) => [payload.new, ...prev.filter((n) => n.id !== payload.new.id)]);
-        else if (payload.eventType === 'UPDATE') setNotifications((prev) => prev.map((n) => n.id === payload.new.id ? payload.new : n));
-        else if (payload.eventType === 'DELETE') setNotifications((prev) => prev.filter((n) => n.id !== payload.old.id));
-      })
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'notifications', filter: `recipient_id=eq.${user.id}` }, applyChange)
+      // Broadcasts (recipient_type 'ALL') need their own subscription —
+      // they never match the per-user recipient filter.
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'notifications', filter: 'recipient_type=eq.ALL' }, applyChange)
       .subscribe();
     return () => { supabase.removeChannel(channel); };
   }, [user?.id]);
 
+  // Being ON the Notifications tab means everything is seen: mark all
+  // read (silently) so the bell badge drops to zero, and tell the bell.
+  // Broadcast rows keep their read state per-user in localStorage.
+  useEffect(() => {
+    if (loading || !user?.id) return;
+    if (!notifications.some((n) => !n.is_read)) return;
+    (async () => {
+      markBroadcastsRead(notifications.filter((n) => n.recipient_type === 'ALL').map((n) => n.id));
+      try { await markAllNotificationsRead({ recipientId: user.id, isAdmin: false }); } catch {}
+      setNotifications((prev) => prev.map((n) => ({ ...n, is_read: true, is_seen: true })));
+      window.dispatchEvent(new CustomEvent('sr:notifications-read-all'));
+    })();
+  }, [notifications, loading, user?.id]);
+
   const handleMarkAsRead = async (id) => {
     try {
-      await markNotificationSeen(id);
-      await markNotificationRead(id);
+      const item = notifications.find((n) => n.id === id);
+      if (item?.recipient_type === 'ALL') {
+        markBroadcastsRead([id]);
+      } else {
+        await markNotificationSeen(id);
+        await markNotificationRead(id);
+      }
       setNotifications((prev) => prev.map((n) => n.id === id ? { ...n, is_read: true, is_seen: true } : n));
+      window.dispatchEvent(new CustomEvent('sr:notifications-changed'));
     } catch {
       notifyError('Failed', 'Could not mark notification as read.');
     }
@@ -62,12 +88,20 @@ export default function UserNotificationsView({ user, onNavigateTab, onWithdraw,
 
   const handleMarkAllRead = async () => {
     try {
+      markBroadcastsRead(notifications.filter((n) => n.recipient_type === 'ALL').map((n) => n.id));
       await markAllNotificationsRead({ recipientId: user?.id, isAdmin: false });
       setNotifications((prev) => prev.map((n) => ({ ...n, is_read: true, is_seen: true })));
+      window.dispatchEvent(new CustomEvent('sr:notifications-read-all'));
       notifySuccess('All Marked Read', 'All notifications marked as read.');
     } catch {
       notifyError('Failed', 'Could not mark all notifications as read.');
     }
+  };
+
+  // Clicking a notification opens its FULL details in a popup.
+  const openDetail = (item) => {
+    setSelected(item);
+    if (!item.is_read) handleMarkAsRead(item.id);
   };
 
   const handleActionClick = (notification) => {
@@ -181,7 +215,7 @@ export default function UserNotificationsView({ user, onNavigateTab, onWithdraw,
               const Icon = categoryConfig.icon;
               const isUnread = !item.is_read;
               return (
-                <div key={item.id} className={`py-4 px-3 sm:px-4 rounded-2xl transition flex flex-col sm:flex-row items-start justify-between gap-4 ${isUnread ? 'bg-gradient-to-r from-amber-400/5 via-transparent to-transparent border-l-4 border-amber-400' : 'hover:bg-[#07193d]/50'}`}>
+                <div key={item.id} onClick={() => openDetail(item)} className={`py-4 px-3 sm:px-4 rounded-2xl transition flex flex-col sm:flex-row items-start justify-between gap-4 cursor-pointer ${isUnread ? 'bg-gradient-to-r from-amber-400/5 via-transparent to-transparent border-l-4 border-amber-400' : 'hover:bg-[#07193d]/50'}`}>
                   <div className="flex items-start gap-3.5 min-w-0 flex-1">
                     <div className={`w-10 h-10 rounded-2xl border flex items-center justify-center shrink-0 ${categoryConfig.color}`}><Icon className="w-5 h-5" /></div>
                     <div className="space-y-1 min-w-0 flex-1">
@@ -199,12 +233,12 @@ export default function UserNotificationsView({ user, onNavigateTab, onWithdraw,
                   </div>
                   <div className="flex items-center gap-2 self-end sm:self-center shrink-0">
                     {item.related_type && (
-                      <button type="button" onClick={() => handleActionClick(item)} className="px-3 py-1.5 rounded-xl bg-amber-400 text-slate-950 font-black text-xs hover:brightness-110 transition flex items-center gap-1 shadow">
+                      <button type="button" onClick={(e) => { e.stopPropagation(); handleActionClick(item); }} className="px-3 py-1.5 rounded-xl bg-amber-400 text-slate-950 font-black text-xs hover:brightness-110 transition flex items-center gap-1 shadow">
                         <span>View</span><ArrowUpRight className="w-3.5 h-3.5" />
                       </button>
                     )}
                     {isUnread && (
-                      <button type="button" onClick={() => handleMarkAsRead(item.id)} className="px-3 py-1.5 rounded-xl bg-[#030c1f] border border-[#173870] hover:border-amber-400 text-slate-300 hover:text-white text-xs font-bold transition flex items-center gap-1" title="Mark as read">
+                      <button type="button" onClick={(e) => { e.stopPropagation(); handleMarkAsRead(item.id); }} className="px-3 py-1.5 rounded-xl bg-[#030c1f] border border-[#173870] hover:border-amber-400 text-slate-300 hover:text-white text-xs font-bold transition flex items-center gap-1" title="Mark as read">
                         <CheckCheck className="w-3.5 h-3.5 text-emerald-400" /><span>Read</span>
                       </button>
                     )}
@@ -215,6 +249,13 @@ export default function UserNotificationsView({ user, onNavigateTab, onWithdraw,
           </div>
         )}
       </div>
+      {selected && (
+        <NotificationDetailModal
+          item={selected}
+          onClose={() => setSelected(null)}
+          onAction={(item) => handleActionClick(item)}
+        />
+      )}
     </div>
   );
 }

@@ -1,7 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { Megaphone, Eye, CheckCircle, Wrench, Clock, CalendarDays, Trash2, BellRing, Gauge } from 'lucide-react';
-import { notifyError, notifySuccess, notifyWarning } from '../../lib/notify';
-import { broadcastSiteNotice } from '../../services/api';
+import { notifyError, notifySuccess } from '../../lib/notify';
 
 export default function NoticeManager({ settings, onSaveSettings }) {
   const [text, setText] = useState(settings?.notice_text || 'Demo mode only. No real deposits, investments, profit payments or withdrawals are processed.');
@@ -78,12 +77,11 @@ export default function NoticeManager({ settings, onSaveSettings }) {
     }
     setSaved(true);
     setTimeout(() => setSaved(false), 2000);
-    try {
-      await broadcastSiteNotice({ title: badge || 'Site Notice', message: text });
-      notifySuccess('Notice Published', 'The notice is live on the website and a notification was sent to all users.');
-    } catch (err) {
-      notifyWarning('Notice Live, Notification Failed', 'The notice was saved, but the all-users notification could not be sent: ' + (err?.message || 'unknown error'));
-    } finally { setPublishing(false); }
+    // The all-users notification is sent centrally by App.saveSett for
+    // every user-facing settings save (this payload carries the
+    // notice text + badge), so there is exactly one broadcast.
+    notifySuccess('Notice Published', 'The notice is live on the website and a notification was sent to all users.');
+    setPublishing(false);
   };
 
   const getThemeClass = (th) => {

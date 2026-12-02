@@ -22,7 +22,7 @@ import AdminDashboard from './components/admin/AdminDashboard';
 import UserDepositView from './components/dashboard/tabs/UserDepositView';
 import AiChatWidget from './components/AiChatWidget';
 import { notifySuccess, notifyWarning, notifyConfirm, notifyError } from './lib/notify';
-import { defaultSettings, defaultPlans, loadCachedSettings, cacheSettings, fetchSystemSettings, saveSystemSettings, fetchPlans, savePlan, deletePlan, updateUserRole, fetchAdminUsers, createProfileRecord, updateProfileRecord, deleteProfileRecord, fetchPaymentGateways, updatePaymentGateway, updatePlatformSettings, updateUserStatus, fetchWithdrawalsForAdmin, reviewWithdrawal, subscribeToPlatformRealtime, fetchHolidays, dispatchApprovalEmail, captureReferralFromUrl, getSiteMinDeposit } from './services/api';
+import { defaultSettings, defaultPlans, loadCachedSettings, cacheSettings, fetchSystemSettings, saveSystemSettings, fetchPlans, savePlan, deletePlan, updateUserRole, fetchAdminUsers, createProfileRecord, updateProfileRecord, deleteProfileRecord, fetchPaymentGateways, updatePaymentGateway, updatePlatformSettings, updateUserStatus, fetchWithdrawalsForAdmin, reviewWithdrawal, subscribeToPlatformRealtime, fetchHolidays, dispatchApprovalEmail, captureReferralFromUrl, getSiteMinDeposit, broadcastNotification } from './services/api';
 import MainNavigation from './components/MainNavigation';
 import { InAppPromptHost } from './components/InAppPrompt';
 
@@ -571,6 +571,43 @@ export default function App({ initialSettings }: any = {}) {
     setSettings(saved || m);
     cacheSettings(saved || m);
     notifySuccess('Saved!', 'Platform settings updated in database.');
+    maybeBroadcastAdminUpdate(u);
+  };
+
+  // Every user-facing admin update notifies ALL users (bell badge +
+  // Notifications tab, real time). Identical repeats inside 45s are
+  // sent once. Internal-only saves (SMTP, secrets, AI keys…) carry
+  // none of the watched keys and stay silent.
+  const lastBroadcastRef = React.useRef({ sig: '', at: 0 });
+  const maybeBroadcastAdminUpdate = (u) => {
+    try {
+      if (!u || typeof u !== 'object') return;
+      let title = null; let message = null; let eventType = 'ADMIN_UPDATE';
+      const noticeText = u.global_notice_text ?? u.notice_text;
+      if (noticeText) {
+        title = String(u.notice_badge ?? settings?.notice_badge ?? 'Site Notice');
+        message = String(noticeText);
+        eventType = 'GLOBAL_NOTICE';
+      } else if (u.maintenance_mode !== undefined) {
+        title = 'Maintenance Mode';
+        message = u.maintenance_mode
+          ? `The site is temporarily under maintenance. ${u.maintenance_message || ''}`.trim()
+          : 'Maintenance is over — the site is fully open again.';
+        eventType = 'MAINTENANCE';
+      } else {
+        const WATCHED = ['deposit_enabled', 'withdrawal_enabled', 'registration_enabled', 'referral_enabled', 'reinvestment_enabled', 'support_enabled', 'lvl1_commission', 'lvl2_commission', 'lvl3_commission', 'lvl4_commission', 'deposit_lock_working_days', 'referral_lock_working_days', 'site_logo_url', 'support_email', 'office_address', 'trading_hours', 'holiday_notice'];
+        if (WATCHED.some((k) => k in u)) {
+          title = 'Site Update';
+          message = u.holiday_notice ? String(u.holiday_notice) : 'Platform information was updated by the admin. Please check the site for the latest details.';
+        }
+      }
+      if (!title) return;
+      const sig = `${title}|${message}`;
+      const now = Date.now();
+      if (lastBroadcastRef.current.sig === sig && now - lastBroadcastRef.current.at < 45000) return;
+      lastBroadcastRef.current = { sig, at: now };
+      broadcastNotification({ title, message, eventType }).catch(() => {});
+    } catch {}
   };
 
   const createUser = async (profile) => {
@@ -707,6 +744,7 @@ export default function App({ initialSettings }: any = {}) {
       const saved = await updatePaymentGateway(gateway);
       setGateways((previous) => previous.map((item) => item.code === saved.code ? saved : item));
       notifySuccess('Gateway Updated', `${saved.name} is ${saved.enabled ? 'enabled' : 'disabled'}.`);
+      broadcastNotification({ title: 'Payment Methods Updated', message: `${saved.name} is now ${saved.enabled ? 'ENABLED' : 'DISABLED'}. Payment options were updated by the admin.`, eventType: 'GATEWAY_UPDATED' }).catch(() => {});
     } catch (error) {
       notifyError('Gateway Update Failed', error?.message || 'Could not update payment gateway.');
     }
@@ -718,6 +756,7 @@ export default function App({ initialSettings }: any = {}) {
       const updatedPlans = await fetchPlans();
       setPlans(updatedPlans);
       notifySuccess('Saved to Database!', `"${p.name}" has been updated in database.`);
+      broadcastNotification({ title: 'Investment Plans Updated', message: `The "${p.name}" investment plan was updated by the admin. Check the Plans page for the latest rates and limits.`, eventType: 'PLANS_UPDATED', category: 'INVESTMENT' }).catch(() => {});
     } catch (err) {
       console.error('Save plan error in App:', err);
       notifyError('Database Error', 'Could not save plan to database: ' + (err.message || 'Error'));
@@ -731,6 +770,7 @@ export default function App({ initialSettings }: any = {}) {
       const updatedPlans = await fetchPlans();
       setPlans(updatedPlans);
       notifySuccess('Deleted from Database', 'Plan removed from database.');
+      broadcastNotification({ title: 'Investment Plans Updated', message: 'An investment plan was removed by the admin. Check the Plans page for the current plans.', eventType: 'PLANS_UPDATED', category: 'INVESTMENT' }).catch(() => {});
     } catch (err) {
       console.error('Delete plan error in App:', err);
       notifyError('Database Error', 'Could not delete plan: ' + (err.message || 'Error'));

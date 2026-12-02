@@ -403,6 +403,7 @@ export default function DashboardPage({
           onLogout={onLogout || onBackHome}
           onOpenSettings={() => setActiveTab('settings')}
           onOpenSupport={() => setActiveTab('support')}
+          onOpenNotifications={() => setActiveTab('notifications')}
         />
 
         <main className="p-4 sm:p-6 lg:p-7 pb-24 lg:pb-0 space-y-6 max-w-[1600px] w-full mx-auto">
