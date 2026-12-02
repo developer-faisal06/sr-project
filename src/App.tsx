@@ -1,4 +1,4 @@
-import { Toaster } from 'sonner';
+import { Toaster, toast as sonnerToast } from 'sonner';
 import React, { useState, useEffect } from 'react';
 import { supabase } from './lib/supabaseClient';
 import TopNoticeBar from './components/TopNoticeBar';
@@ -434,12 +434,23 @@ export default function App() {
     setActivePage('investment');
   };
 
-  const onLogout = async () => {
-    if (!await notifyConfirm('Logout?', 'Sign out of your account?', 'Yes, Logout')) return;
-    try { await supabase.auth.signOut(); } catch {}
+  // Ends the session for real. Local state and storage are cleared FIRST so
+  // the UI signs out immediately, then the SDK session is ended with
+  // scope 'local' — auth-js removes the stored session before its network
+  // revoke call, so signing out never depends on the network (with the
+  // default 'global' scope a failed revoke leaves the token in localStorage
+  // and getSession() silently resurrects the login on the next load). The
+  // final sweep removes any leftover sb-*-auth-token key as a guarantee.
+  const performLogout = async () => {
     sa(null);
     try { localStorage.removeItem(PAGE_KEY); } catch {}
     setAuthUser(null);
+    try { await supabase.auth.signOut({ scope: 'local' }); } catch {}
+    try {
+      Object.keys(localStorage)
+        .filter((k) => k.startsWith('sb-') && k.includes('-auth-token'))
+        .forEach((k) => localStorage.removeItem(k));
+    } catch {}
     const stored = loadStoredUsers();
     const defaultUser = stored[0] || {
       name: 'Investor',
@@ -464,6 +475,22 @@ export default function App() {
     setUserData(defaultUser);
     setActivePage('home');
     notifySuccess('Signed out', 'You have been logged out.');
+  };
+
+  // Every logout entry point (nav drawer, dashboard header/sidebar, admin
+  // dropdown) calls this. The confirmation is an in-app sonner action toast,
+  // NOT notifyConfirm/window.confirm: native confirm() is suppressed in
+  // WebView/in-app browsers and auto-dismissed by browser automation, where
+  // it returns false without ever showing — which silently aborted logout
+  // before signOut() was reached and made every Logout button look dead.
+  const onLogout = () => {
+    sonnerToast.warning('Logout?', {
+      description: 'Sign out of your account?',
+      position: 'top-center',
+      duration: 8000,
+      action: { label: 'Yes, Logout', onClick: () => { void performLogout(); } },
+      cancel: { label: 'Cancel', onClick: () => {} }
+    });
   };
 
   const saveSett = async (u) => {
