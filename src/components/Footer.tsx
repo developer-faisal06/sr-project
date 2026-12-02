@@ -3,7 +3,7 @@ import { ShieldCheck, Activity } from 'lucide-react';
 
 export default function Footer({ onNavigate }: any) {
   return (
-    <footer className="bg-[#020713] border-t border-amber-400/20 py-10 mt-auto text-white">
+    <footer className="bg-[#020713] border-t border-amber-400/20 pt-10 pb-28 sm:pb-10 mt-auto text-white">
       <div className="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 space-y-8">
         
         <div className="flex flex-col md:flex-row items-center justify-between gap-6 pb-6 border-b border-slate-800">
