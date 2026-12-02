@@ -60,7 +60,7 @@ export default function DailyProfitLogs({ settings }: any) {
         </div>
       </div>
 
-      <div className="sr-table-wrap rounded-2xl border border-[#1b3f8a] bg-[#030a1a]/80 overflow-hidden shadow-xl">
+      <div className="sr-table-wrap rounded-2xl border border-[#1b3f8a] bg-[#030a1a]/80 shadow-xl">
         <table className="w-full text-left border-collapse">
           <thead>
             <tr className="bg-[#081d48] border-b border-[#1b3f8a] text-slate-300 uppercase tracking-wider text-[11px]">

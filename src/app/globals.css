@@ -63,7 +63,7 @@
   .sr-touch-target { min-height: 2.75rem; min-width: 2.75rem; }
   .sr-scroll-x { max-width: 100%; overflow-x: auto; -webkit-overflow-scrolling: touch; scrollbar-width: thin; }
   .sr-modal-shell { max-height: calc(100dvh - 2rem); overflow-y: auto; overscroll-behavior: contain; }
-  .sr-table-wrap { max-width: 100%; overflow-x: auto; -webkit-overflow-scrolling: touch; }
+  .sr-table-wrap { display: block; width: 100%; min-width: 0; max-width: 100%; overflow-x: auto; overflow-y: hidden; -webkit-overflow-scrolling: touch; overscroll-behavior-x: contain; }
   .sr-table-wrap table { min-width: 40rem; }
 }
 

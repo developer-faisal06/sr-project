@@ -77,12 +77,12 @@ export default function NotificationCenter({ userId, isAdmin = false, onNavigate
   return (
     <div className='relative' ref={dropdownRef}>
       {/* Responsive notification popover: OTP events are excluded at the database layer. */}
-      <button type='button' onClick={() => setOpen((value) => !value)} className='relative w-10 h-10 sm:w-8 sm:h-8 rounded-full bg-[#081d45] border border-[#1b3d7d] flex items-center justify-center text-slate-200 hover:text-white shadow cursor-pointer'>
+      <button type='button' onClick={() => setOpen((value) => !value)} className='relative w-11 h-11 sm:w-9 sm:h-9 rounded-full bg-[#081d45] border border-[#1b3d7d] flex items-center justify-center text-slate-200 hover:text-white shadow cursor-pointer'>
         <Bell className='w-4 h-4'/>
         {unread > 0 && <span className='absolute -top-1 -right-1 min-w-4 h-4 px-1 bg-rose-500 text-white font-bold text-[9px] rounded-full flex items-center justify-center ring-2 ring-[#040d21]'>{unread > 9 ? '9+' : unread}</span>}
       </button>
       {open && (
-        <div className='absolute right-0 mt-2 w-[min(92vw,360px)] bg-[#07193d] border border-amber-400/40 rounded-2xl shadow-2xl z-[100] overflow-hidden'>
+        <div className='fixed inset-x-3 top-[4.5rem] sm:absolute sm:inset-x-auto sm:right-0 sm:top-full sm:mt-2 sm:w-[min(92vw,360px)] bg-[#07193d] border border-amber-400/40 rounded-2xl shadow-2xl z-[100] overflow-hidden'>
           <div className='flex items-center justify-between p-3 border-b border-[#173a78]'>
             <div>
               <p className='text-sm font-black text-white'>Notifications</p>
