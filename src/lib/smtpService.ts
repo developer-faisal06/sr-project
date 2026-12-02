@@ -164,7 +164,14 @@ export async function getEmailSettings() {
     ...(parsedFallback.templates || dbSettings?.email_templates || {})
   };
 
-  return { smtp, triggers, templates };
+  // Branding for the email layout: the site logo uploaded in the admin
+  // panel, stored in system_settings.site_logo_url (usually a base64
+  // data URI). Read server-side with the service-role client.
+  const branding = {
+    logoUrl: String(dbSettings?.site_logo_url || parsedFallback.site_logo_url || '').trim()
+  };
+
+  return { smtp, triggers, templates, branding };
 }
 
 export async function getSmtpConfig(): Promise<SmtpConfig> {
@@ -187,41 +194,77 @@ export function createMailerTransport(config: SmtpConfig) {
   });
 }
 
-export function baseTemplate(contentHtml: string) {
+const LOGO_CID = 'sr-site-logo@sr.investment';
+
+// The stored site logo is usually a base64 data URI. Email clients
+// (Gmail, Outlook) refuse to render data-URI images, so the logo is
+// attached to the message as an inline CID image instead and the HTML
+// references it — that renders everywhere. A hosted http(s) logo URL
+// needs no attachment and is referenced directly.
+export function logoAttachment(logoUrl: string) {
+  if (!logoUrl) return null;
+  const match = /^data:(image\/[a-zA-Z0-9.+-]+);base64,([\s\S]+)$/.exec(logoUrl);
+  if (!match) return null;
+  const ext = match[1].split('/')[1].replace('jpeg', 'jpg').replace('svg+xml', 'svg');
+  return {
+    filename: `logo.${ext}`,
+    content: Buffer.from(match[2], 'base64'),
+    cid: LOGO_CID,
+    contentDisposition: 'inline' as const
+  };
+}
+
+export function baseTemplate(contentHtml: string, branding?: { logoUrl?: string }) {
+  const logoUrl = String(branding?.logoUrl || '').trim();
+  const logoSrc = logoUrl ? (logoUrl.startsWith('data:') ? `cid:${LOGO_CID}` : logoUrl) : '';
+  // Header carries ONLY the site logo from the database — no wordmark
+  // text and no tagline under it. The text wordmark is just a fallback
+  // for when no logo has been uploaded yet.
+  const headerInner = logoSrc
+    ? `<img src="${logoSrc}" alt="SR Investment" class="logo-img" />`
+    : `<div class="logo">SR <span>INVESTMENT</span></div>`;
   return `
 <!DOCTYPE html>
 <html>
 <head>
   <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
   <style>
     body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; background-color: #030a1a; color: #f8fafc; margin: 0; padding: 0; }
     .container { max-width: 580px; margin: 24px auto; background: #071738; border: 1px solid #173b7d; border-radius: 20px; overflow: hidden; }
-    .header { background: linear-gradient(135deg, #091f4d, #0e3b91); padding: 26px 20px; text-align: center; border-bottom: 2px solid #fbbf24; }
+    .header { background: linear-gradient(135deg, #091f4d, #0e3b91); padding: 28px 20px 24px; text-align: center; border-bottom: 2px solid #fbbf24; }
+    .logo-img { max-height: 76px; max-width: 260px; width: auto; height: auto; display: inline-block; }
     .logo { font-size: 22px; font-weight: 900; color: #ffffff; letter-spacing: 1px; }
     .logo span { color: #fbbf24; }
-    .tagline { font-size: 11px; text-transform: uppercase; letter-spacing: 2px; color: #cbd5e1; margin-top: 4px; }
-    .content { padding: 28px 24px; color: #e2e8f0; font-size: 14px; line-height: 1.6; }
-    .otp-box { background: #030c1f; border: 2px dashed #fbbf24; border-radius: 14px; padding: 18px; text-align: center; margin: 20px 0; }
-    .otp-code { font-family: monospace; font-size: 32px; font-weight: 900; color: #fbbf24; letter-spacing: 8px; margin: 0; }
+    .content { padding: 30px 26px; color: #e2e8f0; font-size: 14px; line-height: 1.65; }
+    .content h2 { color: #ffffff; }
+    .otp-box { background: #030c1f; border: 2px dashed #fbbf24; border-radius: 16px; padding: 22px 18px; text-align: center; margin: 22px 0 10px; }
+    .otp-code { font-family: 'Courier New', monospace; font-size: 36px; font-weight: 900; color: #fbbf24; letter-spacing: 10px; margin: 0; -webkit-user-select: all; user-select: all; cursor: pointer; }
+    .copy-btn { display: inline-block; margin-top: 14px; background: #fbbf24; color: #231a00; font-size: 11px; font-weight: 800; letter-spacing: 1.5px; padding: 8px 16px; border-radius: 999px; text-transform: uppercase; }
+    .copy-hint { font-size: 12px; color: #94a3b8; text-align: center; margin: 6px 0 0; }
     .info-card { background: #030c1f; border: 1px solid #1a3c75; border-radius: 12px; padding: 14px; margin: 16px 0; }
     .info-row { display: flex; justify-content: space-between; padding: 6px 0; border-bottom: 1px solid #0f2b5a; font-size: 13px; }
     .info-row:last-child { border-bottom: none; }
     .badge-approved { background: rgba(16, 185, 129, 0.2); color: #34d399; padding: 3px 8px; border-radius: 6px; font-weight: 800; font-size: 11px; }
     .badge-rejected { background: rgba(244, 63, 94, 0.2); color: #fb7185; padding: 3px 8px; border-radius: 6px; font-weight: 800; font-size: 11px; }
-    .footer { background: #040e24; padding: 18px; text-align: center; font-size: 11px; color: #64748b; border-top: 1px solid #122c5e; }
+    .footer { background: #040e24; padding: 22px 18px; text-align: center; font-size: 11px; color: #64748b; border-top: 1px solid #122c5e; line-height: 1.7; }
+    .footer-thanks { color: #cbd5e1; font-size: 12px; margin: 0 0 4px; }
+    .footer-thanks strong { color: #fbbf24; }
+    .footer p { margin: 2px 0; }
   </style>
 </head>
 <body>
   <div class="container">
     <div class="header">
-      <div class="logo">SR <span>INVESTMENT</span></div>
-      <div class="tagline">Automated Portfolio &amp; Account Notification</div>
+      ${headerInner}
     </div>
     <div class="content">
       ${contentHtml}
     </div>
     <div class="footer">
-      &copy; ${new Date().getFullYear()} SR Investment Limited. All rights reserved.
+      <p class="footer-thanks">Thank you for being with <strong>SR Investment</strong> — your trust means everything to us.</p>
+      <p>Need any help? Just reply to this email, or reach us anytime from Live Support inside your dashboard.</p>
+      <p>&copy; ${new Date().getFullYear()} SR Investment Limited. All rights reserved.</p>
     </div>
   </div>
 </body>
@@ -230,7 +273,7 @@ export function baseTemplate(contentHtml: string) {
 }
 
 export async function sendEmail({ to, subject, html, eventType = 'email' }: { to: string; subject: string; html: string; eventType?: string; }) {
-  const { smtp: config } = await getEmailSettings();
+  const { smtp: config, branding } = await getEmailSettings();
 
   if (!config.user || !config.pass) {
     // Log the attempt too: every send must leave a delivery-log row.
@@ -252,11 +295,13 @@ export async function sendEmail({ to, subject, html, eventType = 'email' }: { to
     throw error;
   }
   try {
+    const attachment = logoAttachment(branding.logoUrl);
     const info = await transporter.sendMail({
       from: `"${config.fromName}" <${config.fromEmail}>`,
       to,
       subject,
-      html: baseTemplate(html)
+      html: baseTemplate(html, branding),
+      attachments: attachment ? [attachment] : undefined
     });
     await logDelivery({ recipient_email: to, subject, provider: 'gmail_smtp', status: 'sent', event_type: eventType, message_id: info.messageId || null });
     return { success: true, messageId: info.messageId, response: info.response };
@@ -288,7 +333,9 @@ export async function sendOtpEmail(to: string, otp: string, purpose = 'Verificat
     <p>Hello,</p>
     <p>${bodyText}</p>
     <div class="otp-box">
-      <div class="otp-code">${otp}</div>
+      <div class="otp-code" title="Tap to select the code, then copy">${otp}</div>
+      <div class="copy-btn">📋 Copy Code</div>
+      <p class="copy-hint">Tap or click the code once — it selects itself — then choose <strong>Copy</strong> and paste it on the verification screen.</p>
     </div>
     <p style="font-size: 12px; color: #94a3b8;">
       ⏳ This security code is valid for <strong>10 minutes</strong>. If you did not request this code, please contact support immediately.
