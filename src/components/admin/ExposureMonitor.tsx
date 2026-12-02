@@ -72,6 +72,10 @@ export default function ExposureMonitor() {
 
   return (
     <div className="space-y-6">
+      <div>
+        <h2 className="text-xl sm:text-2xl font-black text-white">Commodity Exposure</h2>
+        <p className="text-xs text-slate-400 mt-1">Live platform liability and exposure, computed from real account data.</p>
+      </div>
       <div className="flex items-center gap-2 text-white font-black">
         <BarChart3 className="w-5 h-5 text-amber-400" />
         Platform Liability — Real Database Figures
