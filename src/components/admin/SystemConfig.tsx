@@ -92,11 +92,13 @@ export default function SystemConfig({ settings = defaultSettings, onSaveSetting
   const [otpExpiry, setOtpExpiry] = useState(settings?.otp_expiry_minutes ?? 2);
   const [emailHeaderText, setEmailHeaderText] = useState(settings?.email_header_text || '');
   const [emailFooterText, setEmailFooterText] = useState(settings?.email_footer_text || '');
+  const [emailLogoUrl, setEmailLogoUrl] = useState(settings?.email_logo_url || '');
 
   const [emailTriggers, setEmailTriggers] = useState(() => ({
     otp: true,
     welcome: true,
     password_changed: true,
+    lock_released: true,
     deposit_requested: true,
     deposit_approved: true,
     deposit_rejected: true,
@@ -176,6 +178,11 @@ export default function SystemConfig({ settings = defaultSettings, onSaveSetting
       heading: 'Password Changed Successfully',
       body: 'The password for your SR Investment account was just changed. If this was you, no further action is needed. If you did NOT make this change, please contact Live Support immediately to secure your account.'
     },
+    lock_released: {
+      subject: '[SR Investment] Investment Matured: {{currency}} {{amount}} Released',
+      heading: 'Your Investment Has Matured!',
+      body: 'Great news! Your lock period is complete and {{currency}} {{amount}} (your deposit plus its accrued profit) has been released to your withdrawable balance. You can withdraw it anytime or reinvest it into a new plan.'
+    },
     ...(settings?.email_templates || {})
   }));
 
@@ -203,6 +210,7 @@ export default function SystemConfig({ settings = defaultSettings, onSaveSetting
       setOtpExpiry(settings?.otp_expiry_minutes ?? 2);
       setEmailHeaderText(settings?.email_header_text || '');
       setEmailFooterText(settings?.email_footer_text || '');
+      setEmailLogoUrl(settings?.email_logo_url || '');
       if (settings?.email_triggers_config) setEmailTriggers((prev) => ({ ...prev, ...settings.email_triggers_config }));
       if (settings?.email_templates) setEmailTemplates((prev) => ({ ...prev, ...settings.email_templates }));
       setToggles((previous) => ({ ...previous, ...Object.fromEntries(Object.keys(previous).map((key) => [key, settings[key] ?? previous[key]])) }));
@@ -259,7 +267,8 @@ export default function SystemConfig({ settings = defaultSettings, onSaveSetting
     email_templates: emailTemplates,
     otp_expiry_minutes: Math.max(1, Math.min(30, Number(otpExpiry) || 2)),
     email_header_text: emailHeaderText,
-    email_footer_text: emailFooterText
+    email_footer_text: emailFooterText,
+    email_logo_url: emailLogoUrl
   });
 
   // Live preview: renders the ACTIVE template through the very same
@@ -282,7 +291,33 @@ export default function SystemConfig({ settings = defaultSettings, onSaveSetting
   const previewContent = activeTpl === 'otp'
     ? `<h2 style="color:#ffffff;margin-top:0;">${previewHeading}</h2><p>Hello,</p><p>${previewBody}</p><div class="otp-box"><div class="otp-code">1234</div><div class="copy-btn">📋 Copy Code</div><p class="copy-hint">Tap or click the code once — it selects itself — then choose <strong>Copy</strong> and paste it on the verification screen.</p></div><p style="font-size:12px;color:#94a3b8;">⏳ This security code is valid for <strong>${sampleVars.expiry_minutes} minutes</strong>. If you did not request this code, please contact support immediately.</p>`
     : `<h2 style="color:#ffffff;margin-top:0;">${previewHeading}</h2><p>Hello,</p><p>${previewBody}</p>`;
-  const previewHtml = buildEmailHtml({ logoSrc: siteLogoUrl, headerText: emailHeaderText, footerText: emailFooterText, contentHtml: previewContent });
+  // Preview branding matches the mailer: the email logo wins, the site
+  // logo is the fallback. A tiny script is injected into the PREVIEW
+  // ONLY so clicking the OTP code / Copy chip actually copies (real
+  // inboxes block scripts — there the code is tap-to-select). The
+  // script posts the code up to this page, which writes the clipboard.
+  const previewHtml = buildEmailHtml({ logoSrc: emailLogoUrl || siteLogoUrl, headerText: emailHeaderText, footerText: emailFooterText, contentHtml: previewContent })
+    .replace('</body>', `<script>
+      document.addEventListener('click', function (e) {
+        var box = e.target.closest('.otp-box'); if (!box) return;
+        var codeEl = box.querySelector('.otp-code'); if (!codeEl) return;
+        var chip = box.querySelector('.copy-btn');
+        if (chip) { chip.textContent = '✓ Copied!'; setTimeout(function () { chip.textContent = '📋 Copy Code'; }, 2000); }
+        parent.postMessage({ type: 'sr-copy-code', code: codeEl.textContent.trim() }, '*');
+      });
+    </script></body>`);
+
+  useEffect(() => {
+    const onMsg = (e: MessageEvent) => {
+      if (e?.data?.type === 'sr-copy-code' && e.data.code) {
+        navigator.clipboard?.writeText(String(e.data.code))
+          .then(() => notifySuccess('Copied!', `Code ${e.data.code} copied to clipboard.`))
+          .catch(() => notifyError('Copy Failed', 'Your browser blocked clipboard access.'));
+      }
+    };
+    window.addEventListener('message', onMsg);
+    return () => window.removeEventListener('message', onMsg);
+  }, []);
 
   return (
     <div className='bg-[#071738] border border-[#173b7d] rounded-2xl p-5 shadow-xl space-y-5'>
@@ -468,6 +503,17 @@ export default function SystemConfig({ settings = defaultSettings, onSaveSetting
               <span className='text-[11px] font-bold text-slate-300 uppercase tracking-wide'>Email Design &amp; OTP Timing</span>
               <button type='button' onClick={() => commitSection('Email Design & OTP Timing', emailBundle())} className='px-3 py-1.5 rounded-lg bg-cyan-600 hover:bg-cyan-500 text-white font-bold text-[10px] cursor-pointer whitespace-nowrap'>Save Design &amp; Timing</button>
             </div>
+            <div className='flex flex-wrap items-center gap-3 bg-[#030c1f] border border-[#173b7d] rounded-lg p-2.5'>
+              <div className='w-14 h-14 rounded-lg bg-[#071738] border border-[#173b7d] flex items-center justify-center overflow-hidden shrink-0'>
+                {(emailLogoUrl || siteLogoUrl) ? <img src={emailLogoUrl || siteLogoUrl} alt='Email logo' className='max-w-full max-h-full object-contain' /> : <span className='text-[9px] text-slate-500 font-bold text-center px-1'>NO LOGO</span>}
+              </div>
+              <div className='flex-1 min-w-[180px]'>
+                <span className='text-[10px] text-slate-300 font-bold block'>Email Logo (header of every email)</span>
+                <span className='text-[10px] text-slate-500 block'>{emailLogoUrl ? 'Using the dedicated email logo.' : 'No email logo uploaded — emails currently use the site logo.'} Saved to the database and shown in the preview instantly.</span>
+              </div>
+              <label className='px-3 py-2 rounded-lg bg-cyan-600 hover:bg-cyan-500 text-white font-bold text-[11px] cursor-pointer whitespace-nowrap'>Upload Email Logo<input type='file' accept='image/*' className='hidden' onChange={(e) => { const file = e.target.files?.[0]; if (!file || !file.type.startsWith('image/')) return; if (file.size > 1024 * 1024) { notifyWarning('Logo Too Large', 'Please choose an image under 1 MB.'); return; } const reader = new FileReader(); reader.onload = () => setEmailLogoUrl(String(reader.result || '')); reader.readAsDataURL(file); }} /></label>
+              {emailLogoUrl && <button type='button' onClick={() => setEmailLogoUrl('')} className='px-3 py-2 rounded-lg bg-rose-500/20 text-rose-300 font-bold text-[11px] cursor-pointer whitespace-nowrap'>Remove</button>}
+            </div>
             <div className='grid grid-cols-1 md:grid-cols-3 gap-3'>
               <div>
                 <label className='text-[10px] text-slate-300 font-bold block mb-1'>OTP Code Expiry (minutes)</label>
@@ -506,7 +552,8 @@ export default function SystemConfig({ settings = defaultSettings, onSaveSetting
                 { key: 'referral_commission', label: 'Referral Commission Email', desc: 'Sent when a referral commission is earned' },
                 { key: 'kyc_approved', label: 'KYC Approved Email', desc: 'Sent when KYC is verified' },
                 { key: 'kyc_rejected', label: 'KYC Resubmission Email', desc: 'Sent when KYC is declined' },
-                { key: 'password_changed', label: 'Password Changed Email', desc: 'Sent after a successful password reset' }
+                { key: 'password_changed', label: 'Password Changed Email', desc: 'Sent after a successful password reset' },
+                { key: 'lock_released', label: 'Investment Matured Email', desc: 'Sent when a lock period ends & funds release' }
               ].map(trig => {
                 const isEnabled = emailTriggers[trig.key] !== false;
                 return (
@@ -550,7 +597,8 @@ export default function SystemConfig({ settings = defaultSettings, onSaveSetting
                 { key: 'referral_commission', label: 'Referral Commission' },
                 { key: 'kyc_approved', label: 'KYC Approved' },
                 { key: 'kyc_rejected', label: 'KYC Rejected' },
-                { key: 'password_changed', label: 'Password Changed' }
+                { key: 'password_changed', label: 'Password Changed' },
+                { key: 'lock_released', label: 'Investment Matured' }
               ].map(item => (
                 <button
                   key={item.key}
@@ -614,7 +662,7 @@ export default function SystemConfig({ settings = defaultSettings, onSaveSetting
                 <div>
                   <label className='text-[10px] text-slate-300 font-bold block mb-1'>Insert Dynamic Variable Tag</label>
                   <div className='flex flex-wrap gap-1'>
-                    {['{{name}}', '{{amount}}', '{{currency}}', '{{otp}}', '{{plan_name}}', '{{gateway}}', '{{account}}', '{{reference}}', '{{reason}}', '{{date}}', '{{level}}', '{{percent}}', '{{total_profit}}', '{{unlock_date}}'].map(tag => (
+                    {['{{name}}', '{{amount}}', '{{currency}}', '{{otp}}', '{{expiry_minutes}}', '{{plan_name}}', '{{gateway}}', '{{account}}', '{{reference}}', '{{reason}}', '{{date}}', '{{level}}', '{{percent}}', '{{total_profit}}', '{{unlock_date}}'].map(tag => (
                       <button
                         key={tag}
                         type='button'
@@ -660,8 +708,16 @@ export default function SystemConfig({ settings = defaultSettings, onSaveSetting
                 <span className='text-[10px] font-bold text-slate-300 uppercase tracking-wide block'>Live Preview — exactly what the user receives</span>
                 <span className='text-[11px] text-slate-400 block truncate'><span className='text-slate-500 font-bold'>Subject:</span> <span className='text-amber-200 font-semibold'>{previewSubject || '(no subject)'}</span></span>
               </div>
-              <iframe title='Email template live preview' srcDoc={previewHtml} className='w-full h-[540px] bg-[#030a1a]' sandbox='' />
+              <iframe title='Email template live preview' srcDoc={previewHtml} className='w-full h-[540px] bg-[#030a1a]' sandbox='allow-scripts' />
               <p className='px-3.5 py-2 text-[10px] text-slate-500 border-t border-[#173b7d]'>Sample values are shown in place of dynamic tags. The logo, header tagline and footer update live as you edit.</p>
+              <div className='px-3.5 py-3 border-t border-[#173b7d] space-y-2'>
+                <label className='text-[10px] text-slate-300 font-bold block'>Footer Text — edit the footer right here (one line per row)</label>
+                <textarea rows={3} value={emailFooterText} onChange={(e) => setEmailFooterText(e.target.value)} placeholder={DEFAULT_EMAIL_FOOTER_TEXT} className='w-full p-2 rounded-lg bg-[#030c1f] text-white border border-[#173b7d] text-base sm:text-xs outline-none focus:border-amber-400' />
+                <div className='flex flex-wrap items-center justify-between gap-2'>
+                  <span className='text-[10px] text-slate-500'>{'{{year}}'} becomes the current year. Empty = built-in footer.</span>
+                  <button type='button' onClick={() => commitSection('Email Design & OTP Timing', emailBundle())} className='px-3 py-1.5 rounded-lg bg-cyan-600 hover:bg-cyan-500 text-white font-bold text-[10px] cursor-pointer whitespace-nowrap'>Save Footer &amp; Design</button>
+                </div>
+              </div>
             </div>
             </div>
           </div>

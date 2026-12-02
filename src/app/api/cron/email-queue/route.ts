@@ -4,7 +4,8 @@ export const runtime = 'nodejs';
 import { NextRequest, NextResponse } from 'next/server';
 import {
   sendDailyProfitEmail,
-  sendReferralCommissionEmail
+  sendReferralCommissionEmail,
+  sendLockReleasedEmail
 } from '../../../../lib/smtpService';
 
 // Processes the DB email_queue: events that happen inside Postgres
@@ -62,6 +63,13 @@ async function processQueue(req: NextRequest) {
             currency: p.currency || 'USD',
             percent: p.percent,
             totalProfit: p.total_profit
+          });
+        } else if (row.event_type === 'LOCK_RELEASED') {
+          result = await sendLockReleasedEmail({
+            to: row.recipient_email,
+            name: row.recipient_name || p.name,
+            amount: Number(p.amount || 0),
+            currency: p.currency || 'USD'
           });
         } else if (row.event_type === 'REFERRAL_COMMISSION') {
           result = await sendReferralCommissionEmail({

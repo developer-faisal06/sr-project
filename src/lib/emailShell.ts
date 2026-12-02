@@ -67,19 +67,19 @@ export function buildEmailHtml({
     .logo { font-size: 22px; font-weight: 900; color: #ffffff; letter-spacing: 1px; }
     .logo span { color: #fbbf24; }
     .header-tagline { margin: 10px 0 0; font-size: 12px; color: #bfdbfe; letter-spacing: 0.4px; }
-    .content { padding: 30px 26px; color: #e2e8f0; font-size: 14px; line-height: 1.65; }
-    .content h2 { color: #ffffff; }
+    .content { padding: 30px 26px; color: #e2e8f0; font-size: 16px; line-height: 1.75; }
+    .content h2 { color: #ffffff; font-size: 22px; margin-top: 0; }
     .otp-box { background: #030c1f; border: 2px dashed #fbbf24; border-radius: 16px; padding: 22px 18px; text-align: center; margin: 22px 0 10px; }
     .otp-code { font-family: 'Courier New', monospace; font-size: 36px; font-weight: 900; color: #fbbf24; letter-spacing: 10px; margin: 0; -webkit-user-select: all; user-select: all; cursor: pointer; }
     .copy-btn { display: inline-block; margin-top: 14px; background: #fbbf24; color: #231a00; font-size: 11px; font-weight: 800; letter-spacing: 1.5px; padding: 8px 16px; border-radius: 999px; text-transform: uppercase; }
     .copy-hint { font-size: 12px; color: #94a3b8; text-align: center; margin: 6px 0 0; }
     .info-card { background: #030c1f; border: 1px solid #1a3c75; border-radius: 12px; padding: 14px; margin: 16px 0; }
-    .info-row { display: flex; justify-content: space-between; padding: 6px 0; border-bottom: 1px solid #0f2b5a; font-size: 13px; }
+    .info-row { display: flex; justify-content: space-between; padding: 6px 0; border-bottom: 1px solid #0f2b5a; font-size: 14px; }
     .info-row:last-child { border-bottom: none; }
     .badge-approved { background: rgba(16, 185, 129, 0.2); color: #34d399; padding: 3px 8px; border-radius: 6px; font-weight: 800; font-size: 11px; }
     .badge-rejected { background: rgba(244, 63, 94, 0.2); color: #fb7185; padding: 3px 8px; border-radius: 6px; font-weight: 800; font-size: 11px; }
-    .footer { background: #040e24; padding: 22px 18px; text-align: center; font-size: 11px; color: #64748b; border-top: 1px solid #122c5e; line-height: 1.7; }
-    .footer-thanks { color: #cbd5e1; font-size: 12px; margin: 0 0 4px; }
+    .footer { background: #040e24; padding: 22px 18px; text-align: center; font-size: 12px; color: #64748b; border-top: 1px solid #122c5e; line-height: 1.7; }
+    .footer-thanks { color: #cbd5e1; font-size: 13px; margin: 0 0 4px; }
     .footer-thanks strong { color: #fbbf24; }
     .footer p { margin: 2px 0; }
   </style>

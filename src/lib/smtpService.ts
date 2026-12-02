@@ -56,7 +56,8 @@ export const defaultEmailTriggers: Record<string, boolean> = {
   referral_commission: true,
   kyc_approved: true,
   kyc_rejected: true,
-  password_changed: true
+  password_changed: true,
+  lock_released: true
 };
 
 export const defaultEmailTemplates: Record<string, { subject: string; heading: string; body: string }> = {
@@ -124,6 +125,11 @@ export const defaultEmailTemplates: Record<string, { subject: string; heading: s
     subject: '[SR Investment] Your Password Was Changed',
     heading: 'Password Changed Successfully',
     body: 'The password for your SR Investment account was just changed. If this was you, no further action is needed. If you did NOT make this change, please contact Live Support immediately to secure your account.'
+  },
+  lock_released: {
+    subject: '[SR Investment] Investment Matured: {{currency}} {{amount}} Released',
+    heading: 'Your Investment Has Matured!',
+    body: 'Great news! Your lock period is complete and {{currency}} {{amount}} (your deposit plus its accrued profit) has been released to your withdrawable balance. You can withdraw it anytime or reinvest it into a new plan.'
   }
 };
 
@@ -176,7 +182,9 @@ export async function getEmailSettings() {
   // data URI). Read server-side with the service-role client. The header
   // tagline and footer text are admin-editable settings too.
   const branding = {
-    logoUrl: String(dbSettings?.site_logo_url || parsedFallback.site_logo_url || '').trim(),
+    // Emails use their OWN logo when one is uploaded for them
+    // (system_settings.email_logo_url); the site logo is the fallback.
+    logoUrl: String(dbSettings?.email_logo_url || dbSettings?.site_logo_url || parsedFallback.site_logo_url || '').trim(),
     headerText: String(dbSettings?.email_header_text || '').trim(),
     footerText: String(dbSettings?.email_footer_text || '').trim()
   };
@@ -336,6 +344,29 @@ export async function sendPasswordChangedEmail(to: string, name = '') {
     </div>
   `;
   return sendEmail({ to, subject, html, eventType: 'password_changed' });
+}
+
+// Lock released / investment matured (queued by the DB release
+// functions and dispatched via /api/cron/email-queue).
+export async function sendLockReleasedEmail({ to, name, amount, currency = 'USD' }: { to: string; name?: string; amount: number; currency?: string; }) {
+  const { triggers, templates } = await getEmailSettings();
+  if (triggers.lock_released === false) {
+    return { success: true, skipped: true, message: 'Lock released email trigger disabled by admin' };
+  }
+  const tpl = templates.lock_released || defaultEmailTemplates.lock_released;
+  const vars = { name: name || 'Investor', email: to, amount, currency, date: new Date().toLocaleDateString('en-GB') };
+  const subject = renderTemplate(tpl.subject, vars);
+  const heading = renderTemplate(tpl.heading, vars);
+  const bodyText = renderTemplate(tpl.body, vars);
+  const html = `
+    <h2 style="color: #ffffff; margin-top: 0;">${heading}</h2>
+    <p>Hello ${vars.name},</p>
+    <p>${bodyText}</p>
+    <div class="info-card">
+      <div class="info-row"><span style="color:#94a3b8;">Released to withdrawable</span><span><strong>${currency} ${amount}</strong></span></div>
+    </div>
+  `;
+  return sendEmail({ to, subject, html, eventType: 'lock_released' });
 }
 
 // 2. Deposit Approved
