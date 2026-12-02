@@ -352,9 +352,9 @@ export async function sendPasswordChangedEmail(to: string, name = '') {
   const { triggers, templates } = await getEmailSettings();
   if (triggers.password_changed === false) {
     return { success: true, skipped: true, message: 'Password changed email trigger disabled by admin' };
+  }
   if (!(await recipientAllows(to, 'account'))) {
     return { success: true, skipped: true, message: 'User disabled password changed emails in their profile preferences' };
-  }
   }
   const tpl = templates.password_changed || defaultEmailTemplates.password_changed;
   const when = new Date().toLocaleString('en-GB', { timeZone: 'Asia/Dhaka', day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' });
@@ -380,9 +380,9 @@ export async function sendLockReleasedEmail({ to, name, amount, currency = 'USD'
   const { triggers, templates } = await getEmailSettings();
   if (triggers.lock_released === false) {
     return { success: true, skipped: true, message: 'Lock released email trigger disabled by admin' };
+  }
   if (!(await recipientAllows(to, 'investment'))) {
     return { success: true, skipped: true, message: 'User disabled investment maturity emails in their profile preferences' };
-  }
   }
   const tpl = templates.lock_released || defaultEmailTemplates.lock_released;
   const vars = { name: name || 'Investor', email: to, amount, currency, date: new Date().toLocaleDateString('en-GB') };
@@ -419,9 +419,9 @@ export async function sendDepositApprovedEmail({
   const { triggers, templates } = await getEmailSettings();
   if (triggers.deposit_approved === false) {
     return { success: true, skipped: true, message: 'Deposit approval email disabled by admin' };
+  }
   if (!(await recipientAllows(to, 'deposit'))) {
     return { success: true, skipped: true, message: 'User disabled deposit emails in their profile preferences' };
-  }
   }
 
   const tpl = templates.deposit_approved || defaultEmailTemplates.deposit_approved;
@@ -469,9 +469,9 @@ export async function sendWithdrawalApprovedEmail({
   const { triggers, templates } = await getEmailSettings();
   if (triggers.withdrawal_approved === false) {
     return { success: true, skipped: true, message: 'Withdrawal approval email disabled by admin' };
+  }
   if (!(await recipientAllows(to, 'withdraw'))) {
     return { success: true, skipped: true, message: 'User disabled withdrawal emails in their profile preferences' };
-  }
   }
 
   const tpl = templates.withdrawal_approved || defaultEmailTemplates.withdrawal_approved;
@@ -516,9 +516,9 @@ export async function sendWithdrawalRejectedEmail({
   const { triggers, templates } = await getEmailSettings();
   if (triggers.withdrawal_rejected === false) {
     return { success: true, skipped: true, message: 'Withdrawal rejection email disabled by admin' };
+  }
   if (!(await recipientAllows(to, 'withdraw'))) {
     return { success: true, skipped: true, message: 'User disabled withdrawal emails in their profile preferences' };
-  }
   }
 
   const tpl = templates.withdrawal_rejected || defaultEmailTemplates.withdrawal_rejected;
@@ -548,9 +548,9 @@ export async function sendKycApprovedEmail({ to, name }: { to: string; name?: st
   const { triggers, templates } = await getEmailSettings();
   if (triggers.kyc_approved === false) {
     return { success: true, skipped: true, message: 'KYC approval email disabled by admin' };
+  }
   if (!(await recipientAllows(to, 'account'))) {
     return { success: true, skipped: true, message: 'User disabled account emails in their profile preferences' };
-  }
   }
 
   const tpl = templates.kyc_approved || defaultEmailTemplates.kyc_approved;
@@ -629,9 +629,9 @@ export async function sendWelcomeEmail({ to, name }: { to: string; name?: string
   const { triggers, templates } = await getEmailSettings();
   if (triggers.welcome === false) {
     return { success: true, skipped: true, message: 'Welcome email disabled by admin' };
+  }
   if (!(await recipientAllows(to, 'account'))) {
     return { success: true, skipped: true, message: 'User disabled account emails in their profile preferences' };
-  }
   }
   const tpl = templates.welcome || defaultEmailTemplates.welcome;
   const vars = { name: name || 'Investor', email: to, date: new Date().toLocaleDateString() };
@@ -657,9 +657,9 @@ export async function sendDepositRequestedEmail({ to, name, amount, currency = '
   const { triggers, templates } = await getEmailSettings();
   if (triggers.deposit_requested === false) {
     return { success: true, skipped: true, message: 'Deposit requested email disabled by admin' };
+  }
   if (!(await recipientAllows(to, 'deposit'))) {
     return { success: true, skipped: true, message: 'User disabled deposit emails in their profile preferences' };
-  }
   }
   const tpl = templates.deposit_requested || defaultEmailTemplates.deposit_requested;
   const vars = { name: name || 'Investor', amount, currency, gateway: gateway || 'Payment Gateway', order_id: orderId || '', date: new Date().toLocaleString() };
@@ -685,9 +685,9 @@ export async function sendDepositRejectedEmail({ to, name, amount, currency = 'U
   const { triggers, templates } = await getEmailSettings();
   if (triggers.deposit_rejected === false) {
     return { success: true, skipped: true, message: 'Deposit rejected email disabled by admin' };
+  }
   if (!(await recipientAllows(to, 'deposit'))) {
     return { success: true, skipped: true, message: 'User disabled deposit emails in their profile preferences' };
-  }
   }
   const tpl = templates.deposit_rejected || defaultEmailTemplates.deposit_rejected;
   const vars = { name: name || 'Investor', amount, currency, reason: reason || '', order_id: orderId || '', date: new Date().toLocaleDateString() };
@@ -715,9 +715,9 @@ export async function sendDailyProfitEmail({ to, name, amount, currency = 'USD',
   const { triggers, templates } = await getEmailSettings();
   if (triggers.daily_profit === false) {
     return { success: true, skipped: true, message: 'Daily profit email disabled by admin' };
+  }
   if (!(await recipientAllows(to, 'investment'))) {
     return { success: true, skipped: true, message: 'User disabled investment emails in their profile preferences' };
-  }
   }
   const tpl = templates.daily_profit || defaultEmailTemplates.daily_profit;
   const vars = { name: name || 'Investor', amount, currency, percent: percent ?? '', total_profit: totalProfit ?? '', date: new Date().toLocaleDateString() };
@@ -742,9 +742,9 @@ export async function sendWithdrawalRequestedEmail({ to, name, amount, currency 
   const { triggers, templates } = await getEmailSettings();
   if (triggers.withdrawal_requested === false) {
     return { success: true, skipped: true, message: 'Withdrawal requested email disabled by admin' };
+  }
   if (!(await recipientAllows(to, 'withdraw'))) {
     return { success: true, skipped: true, message: 'User disabled withdrawal emails in their profile preferences' };
-  }
   }
   const tpl = templates.withdrawal_requested || defaultEmailTemplates.withdrawal_requested;
   const vars = { name: name || 'Investor', amount, currency, gateway: gateway || 'Payout Gateway', account: account || '', date: new Date().toLocaleString() };
@@ -769,9 +769,9 @@ export async function sendReferralCommissionEmail({ to, name, amount, currency =
   const { triggers, templates } = await getEmailSettings();
   if (triggers.referral_commission === false) {
     return { success: true, skipped: true, message: 'Referral commission email disabled by admin' };
+  }
   if (!(await recipientAllows(to, 'referral'))) {
     return { success: true, skipped: true, message: 'User disabled referral emails in their profile preferences' };
-  }
   }
   const tpl = templates.referral_commission || defaultEmailTemplates.referral_commission;
   const vars = { name: name || 'Investor', amount, currency, level: level ?? 1, percent: percent ?? '', unlock_date: unlockDate || '', date: new Date().toLocaleDateString() };
