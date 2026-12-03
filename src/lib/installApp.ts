@@ -15,7 +15,20 @@ import { useEffect, useState } from 'react';
 
 let deferredPrompt: any = null;
 
+// Brave detection is async (navigator.brave.isBrave), so start it at
+// module load and cache the answer: by the time a visitor taps
+// Install App we can know SYNCHRONOUSLY whether this is Brave — and
+// in Brave the programmatic prompt must not be tried at all (see
+// promptInstall).
+let braveCache: boolean | null = null;
+
 if (typeof window !== 'undefined') {
+  try {
+    const navBrave: any = (window.navigator as any)?.brave;
+    if (navBrave?.isBrave) {
+      navBrave.isBrave().then((v: boolean) => { braveCache = !!v; }).catch(() => {});
+    }
+  } catch { /* not Brave */ }
   window.addEventListener('beforeinstallprompt', (e: any) => {
     e.preventDefault();
     deferredPrompt = e;
@@ -244,7 +257,6 @@ export async function diagnoseInstall(): Promise<InstallDiagnosis> {
   };
 }
 
-let braveCache: boolean | null = null;
 export async function refineBrowserKind(kind: BrowserKind): Promise<BrowserKind> {
   try {
     const nav: any = window.navigator as any;
@@ -261,6 +273,18 @@ export async function refineBrowserKind(kind: BrowserKind): Promise<BrowserKind>
 export async function promptInstall(): Promise<void> {
   if (isRunningAsInstalledApp()) {
     window.dispatchEvent(new CustomEvent('sr:install-help', { detail: { reason: 'already-installed' } }));
+    return;
+  }
+  if (braveCache === true) {
+    // Brave (verified on Noman's phone, 2026-12-03, even after the
+    // prompt-first fix in ced7a32): Brave drops the programmatic
+    // prompt the instant it is called — the dialog flashes and cuts
+    // out, nothing installs. Do not put the visitor through that
+    // flash at all: go straight to the stable steps modal (Brave
+    // ⋮-menu install + Shields fix + Open-in-Chrome escape hatch),
+    // which stays on screen and watches for a completed install.
+    progress('manual-watch');
+    window.dispatchEvent(new CustomEvent('sr:install-help', { detail: { reason: 'manual' } }));
     return;
   }
   if (!deferredPrompt) {
