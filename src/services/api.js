@@ -460,10 +460,13 @@ export async function deleteProfileRecord(userId) {
 }
 
 export const defaultPaymentGateways = [
-  { code: 'binance_pay', name: 'Binance Pay', enabled: true, deposit_enabled: true, withdrawal_enabled: true, currency: 'USDT', network: 'Binance', account_identifier: 'binance@srinvestment.com', instructions: 'Pay using Binance Pay ID or QR.', sort_order: 1 },
-  { code: 'touchngo', name: "Touch 'n Go", enabled: true, deposit_enabled: true, withdrawal_enabled: true, currency: 'MYR', network: 'Wallet', account_identifier: '0120000000', instructions: 'Pay via Touch n Go eWallet.', sort_order: 2 },
-  { code: 'usdt_trc20', name: 'USDT (TRC-20)', enabled: true, deposit_enabled: true, withdrawal_enabled: true, currency: 'USDT', network: 'TRON (TRC20)', account_identifier: 'TJy5aWcBUHhBxG88qaqL1G4FXpMb2nYUCK', instructions: 'Send USDT via TRON network only.', sort_order: 3 },
-  { code: 'bank_transfer', name: 'Bank Transfer (Local & Wire)', enabled: true, deposit_enabled: true, withdrawal_enabled: true, currency: 'USD', network: 'Bank Wire / Local Bank', account_identifier: 'SR Investment Capital Limited (Routing: 090271822)', instructions: 'Withdraw directly to any local or international bank account.', sort_order: 4 }
+  { code: 'binance_pay', name: 'Binance Pay', enabled: true, deposit_enabled: false, withdrawal_enabled: true, currency: 'USDT', network: 'Binance', account_identifier: 'binance@srinvestment.com', instructions: 'Pay using Binance Pay ID or QR.', sort_order: 1 },
+  { code: 'usdt_trc20', name: 'USDT (TRC-20)', enabled: true, deposit_enabled: true, withdrawal_enabled: true, currency: 'USDT', network: 'TRON (TRC20)', account_identifier: 'TJy5aWcBUHhBxG88qaqL1G4FXpMb2nYUCK', instructions: 'Send USDT via TRON network only.', sort_order: 2 },
+  { code: 'touchngo', name: "Touch 'n Go eWallet", enabled: true, deposit_enabled: false, withdrawal_enabled: true, currency: 'MYR', network: 'Wallet', account_identifier: '0120000000', instructions: 'Pay via Touch n Go eWallet.', sort_order: 3 },
+  { code: 'bank_transfer', name: 'Bank Transfer', enabled: true, deposit_enabled: false, withdrawal_enabled: true, currency: 'USD', network: 'Bank Wire / Local Bank', account_identifier: 'SR Investment Capital Limited (Routing: 090271822)', instructions: 'Withdraw directly to any local or international bank account.', sort_order: 4 },
+  { code: 'payoneer', name: 'Payoneer', enabled: true, deposit_enabled: false, withdrawal_enabled: true, currency: 'USD', network: 'Payoneer', account_identifier: '', instructions: 'Withdraw to your Payoneer account (email).', sort_order: 5 },
+  { code: 'wise', name: 'Wise', enabled: true, deposit_enabled: false, withdrawal_enabled: true, currency: 'USD', network: 'Wise', account_identifier: '', instructions: 'Withdraw to your Wise account (email or IBAN).', sort_order: 6 },
+  { code: 'paypal', name: 'PayPal', enabled: true, deposit_enabled: false, withdrawal_enabled: true, currency: 'USD', network: 'PayPal', account_identifier: '', instructions: 'Withdraw to your PayPal account (email).', sort_order: 7 }
 ];
 
 export async function fetchPaymentGateways(enabledOnly = false) {

@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { Wallet, Plus, Trash2, Check, Clock, ShieldCheck, Loader2, ArrowRight, AlertCircle, Landmark, Smartphone } from 'lucide-react';
+import { Wallet, Plus, Trash2, Check, Clock, ShieldCheck, Loader2, ArrowRight, AlertCircle, Landmark, Smartphone, ChevronDown, Globe } from 'lucide-react';
 import { notifySuccess, notifyWarning, notifyError } from '../../../lib/notify';
 import { supabase } from '../../../lib/supabaseClient';
 import { fetchUserPayoutAccounts, saveUserPayoutAccount, deleteUserPayoutAccount, fetchPaymentGateways, fetchWithdrawalEligibility, submitWithdrawal, defaultPaymentGateways } from '../../../services/api';
@@ -9,10 +9,16 @@ export default function UserWithdrawView({ user, fmt, cur, settings = {} }) {
   const [payoutAccounts, setPayoutAccounts] = useState([]);
   const [eligibility, setEligibility] = useState(null);
   const [loading, setLoading] = useState(true);
-  const [showAddForm, setShowAddForm] = useState(false);
   const [saving, setSaving] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [successData, setSuccessData] = useState(null);
+
+  // Payout gateways are shown as one dropdown (accordion) section per
+  // gateway (Noman, 2026-12-03): each section holds that gateway's
+  // saved accounts — as many as the user wants — plus its own
+  // add-account form with gateway-specific fields.
+  const [openSection, setOpenSection] = useState('');
+  const [addingIn, setAddingIn] = useState('');
 
   const [newGatewayCode, setNewGatewayCode] = useState('');
   const [newAccountName, setNewAccountName] = useState('');
@@ -98,7 +104,7 @@ export default function UserWithdrawView({ user, fmt, cur, settings = {} }) {
   const selectedAccount = payoutAccounts.find(a => String(a.id) === String(selectedAccountId));
   const selectedGateway = selectedAccount ? withdrawalGateways.find(g => g.code === selectedAccount.gateway_code) : null;
 
-  const resetAddForm = () => {
+  const clearFormFields = () => {
     setNewGatewayCode('');
     setNewNetwork('');
     setNewAccountName('');
@@ -110,7 +116,26 @@ export default function UserWithdrawView({ user, fmt, cur, settings = {} }) {
     setNewAccountType('Personal');
     setCustomGatewayName('');
     setCustomFields([]);
-    setShowAddForm(false);
+  };
+
+  // Open a gateway section's add-account form (the section IS the
+  // gateway now — no gateway select inside the form).
+  const startAdd = (code) => {
+    clearFormFields();
+    setNewGatewayCode(code);
+    if (code === 'custom_dynamic') {
+      setNewAccountName('Custom Payout Account');
+    } else {
+      const gw = withdrawalGateways.find(g => g.code === code);
+      if (gw) setNewAccountName(`${gw.name} Payout`);
+    }
+    setAddingIn(code);
+    setOpenSection(code);
+  };
+
+  const cancelAdd = () => {
+    clearFormFields();
+    setAddingIn('');
   };
 
   const addCustomField = (defaultLabel = '') => {
@@ -127,13 +152,16 @@ export default function UserWithdrawView({ user, fmt, cur, settings = {} }) {
 
   const handleAddAccount = async (e) => {
     e.preventDefault();
-    if (!newGatewayCode) { notifyWarning('Select Gateway', 'Select an account type / payment gateway first.'); return; }
+    if (!newGatewayCode) { notifyWarning('Select Gateway', 'Open a gateway section and add the account there.'); return; }
     if (newGatewayCode === 'custom_dynamic' && !customGatewayName.trim()) {
       notifyWarning('Gateway Name Required', 'Enter a name for your custom payment gateway.');
       return;
     }
     if (!newAccountName.trim()) { notifyWarning('Account Name Required', 'Enter a label or title for this account.'); return; }
     if (!newAccountNumber.trim()) { notifyWarning('Account Identifier Required', 'Enter your account number, mobile number, or wallet address.'); return; }
+    const isBankGateway = newGatewayCode.toLowerCase().includes('bank');
+    if (isBankGateway && !newBankName.trim()) { notifyWarning('Bank Name Required', 'Enter your bank name.'); return; }
+    if (isBankGateway && !newAccountHolder.trim()) { notifyWarning('Account Holder Required', 'Enter the account holder name exactly as on the bank account.'); return; }
     setSaving(true);
     try {
       const gw = withdrawalGateways.find(g => g.code === newGatewayCode);
@@ -149,7 +177,8 @@ export default function UserWithdrawView({ user, fmt, cur, settings = {} }) {
         if (newBankName.trim()) parts.push(`Bank: ${newBankName.trim()}`);
         if (newBranchName.trim()) parts.push(`Branch: ${newBranchName.trim()}`);
         if (newAccountHolder.trim()) parts.push(`Holder: ${newAccountHolder.trim()}`);
-        if (newRoutingNumber.trim()) parts.push(`Routing: ${newRoutingNumber.trim()}`);
+        if (newRoutingNumber.trim()) parts.push(`SWIFT/Routing: ${newRoutingNumber.trim()}`);
+        parts.push(`Type: ${newAccountType}`);
         fullAccountNumber = parts.join(' | ');
       } else if (isTouchNGo && newAccountHolder.trim()) {
         fullAccountNumber = `${fullAccountNumber} | Holder: ${newAccountHolder.trim()}`;
@@ -177,7 +206,8 @@ export default function UserWithdrawView({ user, fmt, cur, settings = {} }) {
         network: net,
       });
       setPayoutAccounts(prev => [saved, ...prev]);
-      resetAddForm();
+      clearFormFields();
+      setAddingIn('');
       notifySuccess('Account Saved!', `${saved.account_name} added successfully. You can add more accounts anytime.`);
     } catch (error) {
       notifyError('Save Failed', error?.message || 'Could not save payout account.');
@@ -230,8 +260,284 @@ export default function UserWithdrawView({ user, fmt, cur, settings = {} }) {
     const c = code.toLowerCase();
     if (c.includes('touchngo')) return <Smartphone className="w-4 h-4" />;
     if (c.includes('bank')) return <Landmark className="w-4 h-4" />;
+    if (c.includes('payoneer') || c.includes('wise') || c.includes('paypal')) return <Globe className="w-4 h-4" />;
     return <Wallet className="w-4 h-4" />;
   };
+
+  const identifierLabel = (code) => {
+    const c = (code || '').toLowerCase();
+    if (c.includes('bank')) return 'Bank Account Number';
+    if (c.includes('binance')) return `Binance Pay Email / UID / ${newNetwork || 'TRC20'} Wallet Address`;
+    if (c.includes('usdt')) return `${newNetwork || 'TRC20'} Wallet Address`;
+    if (c.includes('touchngo')) return "Touch 'n Go Mobile Number";
+    if (c.includes('payoneer')) return 'Payoneer Email Address';
+    if (c.includes('wise')) return 'Wise Email or IBAN';
+    if (c.includes('paypal')) return 'PayPal Email Address';
+    return 'Primary Account / Wallet Identifier';
+  };
+
+  const identifierPlaceholder = (code) => {
+    const c = (code || '').toLowerCase();
+    if (c.includes('binance')) return `Enter Binance Pay Email / Pay ID / ${newNetwork || 'TRC20'} Address`;
+    if (c.includes('touchngo')) return "Enter Touch 'n Go Mobile Number (e.g. 0123456789)";
+    if (c.includes('bank')) return 'Enter Bank Account Number';
+    if (c.includes('payoneer')) return 'Enter your Payoneer account email';
+    if (c.includes('wise')) return 'Enter your Wise email or IBAN';
+    if (c.includes('paypal')) return 'Enter your PayPal account email';
+    return 'Enter wallet address or account number';
+  };
+
+  // One dropdown section per withdrawal gateway + a Custom section
+  // that catches accounts saved under any custom gateway code.
+  const sections = [
+    ...withdrawalGateways.map(g => ({ code: g.code, name: g.name, currency: g.currency, custom: false })),
+    { code: 'custom_dynamic', name: 'Custom / Other Gateway', currency: '', custom: true },
+  ];
+  const accountsForSection = (section) => section.custom
+    ? payoutAccounts.filter(a => !withdrawalGateways.some(g => g.code === a.gateway_code))
+    : payoutAccounts.filter(a => a.gateway_code === section.code);
+
+  const renderAccountRow = (acc) => {
+    const gw = gateways.find(g => g.code === acc.gateway_code);
+    const isSelected = String(selectedAccountId) === String(acc.id);
+    return (
+      <div
+        key={acc.id}
+        role="button"
+        tabIndex={0}
+        onClick={() => setSelectedAccountId(String(acc.id))}
+        onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') setSelectedAccountId(String(acc.id)); }}
+        className={`group p-3 rounded-xl border cursor-pointer transition flex items-center gap-3 ${
+          isSelected
+            ? 'border-amber-400 bg-amber-400/10 ring-2 ring-amber-400/30'
+            : 'border-[#173870] bg-[#030c1f] hover:border-amber-400/40'
+        }`}
+      >
+        <div className={`w-9 h-9 rounded-xl flex items-center justify-center shrink-0 ${isSelected ? 'bg-amber-400 text-slate-950' : 'bg-[#071738] text-amber-400 border border-[#173870]'}`}>
+          {getGatewayIcon(acc.gateway_code)}
+        </div>
+        <div className="flex-1 min-w-0">
+          <div className="flex items-center gap-1.5">
+            <span className={`text-xs font-black ${isSelected ? 'text-amber-300' : 'text-white'}`}>{acc.account_name}</span>
+            <span className="text-[9px] px-1.5 py-0.5 rounded bg-[#071738] text-slate-400 border border-[#173870] font-bold">{gw?.name || acc.gateway_code}</span>
+          </div>
+          <span className="text-[11px] font-mono text-slate-300 block truncate mt-0.5">{acc.account_number}</span>
+        </div>
+        <button type="button" onClick={(e) => { e.stopPropagation(); handleDeleteAccount(acc.id); }} className="p-1.5 rounded-lg text-slate-600 hover:text-rose-400 hover:bg-rose-500/10 transition opacity-0 group-hover:opacity-100" title="Remove">
+          <Trash2 className="w-3.5 h-3.5" />
+        </button>
+      </div>
+    );
+  };
+
+  const renderAddForm = (section) => (
+    <form onSubmit={handleAddAccount} className="p-4 rounded-xl bg-[#030c1f] border border-amber-400/30 space-y-3">
+      <div className="flex items-center justify-between pb-1.5 border-b border-[#173b7d]">
+        <span className="text-xs font-black text-amber-300">Add {section.name} Account</span>
+        <span className="text-[10px] text-slate-400">Multiple accounts supported</span>
+      </div>
+
+      {section.custom && (
+        <div>
+          <label className="text-[10px] text-slate-300 block mb-1 font-bold">
+            Custom Gateway / Provider Name <span className="text-rose-400">*</span>
+          </label>
+          <input
+            value={(customGatewayName ?? '')}
+            onChange={(e) => setCustomGatewayName(e.target.value)}
+            placeholder="e.g. Bank Wire, TRON Wallet, Skrill, Crypto..."
+            className="w-full px-3 py-2 rounded-xl bg-[#071738] border border-[#173b7d] text-white text-base sm:text-xs focus:border-amber-400 outline-none"
+          />
+        </div>
+      )}
+
+      <div>
+        <label className="text-[10px] text-slate-300 block mb-1 font-bold">
+          Account Label / Title <span className="text-rose-400">*</span>
+        </label>
+        <input
+          value={(newAccountName ?? '')}
+          onChange={(e) => setNewAccountName(e.target.value)}
+          placeholder="e.g. My Primary Account / Personal Wallet"
+          className="w-full px-3 py-2 rounded-xl bg-[#071738] border border-[#173b7d] text-white text-base sm:text-xs focus:border-amber-400 outline-none"
+        />
+      </div>
+
+      {/* Crypto Network (for Binance / USDT) */}
+      {(newGatewayCode.toLowerCase().includes('binance') || newGatewayCode.toLowerCase().includes('usdt')) && (
+        <div>
+          <label className="text-[10px] text-slate-300 block mb-1 font-bold">
+            Select Network <span className="text-rose-400">*</span>
+          </label>
+          <div className="flex flex-wrap gap-1.5">
+            {['TRC20 (Recommended)', 'BEP20', 'ERC20', 'SOL', 'POLYGON'].map(net => {
+              const rawNet = net.split(' ')[0];
+              const isNetActive = (newNetwork || 'TRC20') === rawNet;
+              return (
+                <button
+                  key={rawNet}
+                  type="button"
+                  onClick={() => setNewNetwork(rawNet)}
+                  className={`px-2.5 py-1 rounded-lg text-[10px] font-black transition border ${
+                    isNetActive
+                      ? 'bg-amber-400 text-slate-950 border-amber-300 shadow'
+                      : 'bg-[#071738] text-slate-300 border-[#173b7d] hover:border-amber-400'
+                  }`}
+                >
+                  {net}
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      )}
+
+      {/* Touch 'n Go Details */}
+      {newGatewayCode.toLowerCase().includes('touchngo') && (
+        <div>
+          <label className="text-[10px] text-slate-300 block mb-1 font-bold">Touch 'n Go Account Holder Name</label>
+          <input
+            value={(newAccountHolder ?? '')}
+            onChange={(e) => setNewAccountHolder(e.target.value)}
+            placeholder="Full Name as registered with Touch 'n Go"
+            className="w-full px-2.5 py-2 rounded-xl bg-[#071738] border border-[#173b7d] text-white text-base sm:text-xs focus:border-amber-400 outline-none"
+          />
+        </div>
+      )}
+
+      {/* Bank Details (If Bank Gateway) */}
+      {newGatewayCode.toLowerCase().includes('bank') && (
+        <div className="space-y-2 p-2.5 rounded-xl bg-[#071738]/60 border border-blue-500/20">
+          <span className="text-[10px] font-bold text-blue-300 uppercase block">Bank Account Details</span>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+            <div>
+              <label className="text-[10px] text-slate-400 block mb-1 font-semibold">Bank Name <span className="text-rose-400">*</span></label>
+              <input
+                value={(newBankName ?? '')}
+                onChange={(e) => setNewBankName(e.target.value)}
+                placeholder="e.g. Dutch Bangla Bank, City Bank..."
+                className="w-full px-2.5 py-2 rounded-lg bg-[#030c1f] border border-[#173b7d] text-white text-base sm:text-xs focus:border-amber-400 outline-none"
+              />
+            </div>
+            <div>
+              <label className="text-[10px] text-slate-400 block mb-1 font-semibold">Account Holder Name <span className="text-rose-400">*</span></label>
+              <input
+                value={newAccountHolder}
+                onChange={(e) => setNewAccountHolder(e.target.value)}
+                placeholder="Full Name as on Bank Account"
+                className="w-full px-2.5 py-2 rounded-lg bg-[#030c1f] border border-[#173b7d] text-white text-base sm:text-xs focus:border-amber-400 outline-none"
+              />
+            </div>
+          </div>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+            <div>
+              <label className="text-[10px] text-slate-400 block mb-1 font-semibold">Branch Name</label>
+              <input
+                value={(newBranchName ?? '')}
+                onChange={(e) => setNewBranchName(e.target.value)}
+                placeholder="e.g. Motijheel Branch, Gulshan..."
+                className="w-full px-2.5 py-2 rounded-lg bg-[#030c1f] border border-[#173b7d] text-white text-base sm:text-xs focus:border-amber-400 outline-none"
+              />
+            </div>
+            <div>
+              <label className="text-[10px] text-slate-400 block mb-1 font-semibold">Routing / SWIFT Code</label>
+              <input
+                value={(newRoutingNumber ?? '')}
+                onChange={(e) => setNewRoutingNumber(e.target.value)}
+                placeholder="e.g. 090271822 / DBBLBDDH"
+                className="w-full px-2.5 py-2 rounded-lg bg-[#030c1f] border border-[#173b7d] text-white text-base sm:text-xs focus:border-amber-400 outline-none"
+              />
+            </div>
+          </div>
+          <div>
+            <label className="text-[10px] text-slate-400 block mb-1 font-semibold">Account Type</label>
+            <select
+              value={newAccountType}
+              onChange={(e) => setNewAccountType(e.target.value)}
+              className="w-full px-2.5 py-2 rounded-lg bg-[#030c1f] border border-[#173b7d] text-white text-base sm:text-xs focus:border-amber-400 outline-none"
+            >
+              <option value="Personal">Personal</option>
+              <option value="Business">Business</option>
+              <option value="Savings">Savings</option>
+              <option value="Current">Current</option>
+            </select>
+          </div>
+        </div>
+      )}
+
+      {/* Account Number / Wallet Address / Email */}
+      <div>
+        <label className="text-[10px] text-slate-300 block mb-1 font-bold">
+          {identifierLabel(newGatewayCode)} <span className="text-rose-400">*</span>
+        </label>
+        <input
+          value={(newAccountNumber ?? '')}
+          onChange={(e) => setNewAccountNumber(e.target.value)}
+          placeholder={identifierPlaceholder(newGatewayCode)}
+          className="w-full px-3 py-2.5 rounded-xl bg-[#071738] border border-[#173b7d] text-white text-base sm:text-xs font-mono focus:border-amber-400 outline-none"
+        />
+      </div>
+
+      {/* Dynamic Custom Fields Section */}
+      <div className="space-y-2 pt-2 border-t border-[#173b7d]/60">
+        <div className="flex items-center justify-between">
+          <span className="text-[10px] font-bold text-amber-300 uppercase tracking-wider">Dynamic Payout Fields (Optional)</span>
+          <button
+            type="button"
+            onClick={() => addCustomField()}
+            className="px-2 py-0.5 rounded-lg bg-amber-400/20 border border-amber-400/40 text-amber-300 text-[10px] font-black hover:bg-amber-400 hover:text-slate-950 transition flex items-center gap-1"
+          >
+            <Plus className="w-3 h-3" /> Add Field
+          </button>
+        </div>
+        <div className="flex flex-wrap gap-1">
+          {['Memo / Tag', 'Bank Name', 'SWIFT Code', 'Holder Name', 'Branch'].map(lbl => (
+            <button
+              key={lbl}
+              type="button"
+              onClick={() => addCustomField(lbl)}
+              className="px-2 py-0.5 rounded text-[9px] font-bold bg-[#071738] border border-[#173b7d] text-slate-300 hover:border-amber-400 hover:text-amber-300 transition"
+            >
+              + {lbl}
+            </button>
+          ))}
+        </div>
+        {customFields.map((field, idx) => (
+          <div key={idx} className="flex items-center gap-2 pt-1">
+            <input
+              type="text"
+              placeholder="Field Name"
+              value={(field.label ?? '')}
+              onChange={(e) => updateCustomField(idx, 'label', e.target.value)}
+              className="w-2/5 px-2.5 py-1.5 rounded-lg bg-[#071738] border border-[#173b7d] text-white text-base sm:text-xs outline-none focus:border-amber-400"
+            />
+            <input
+              type="text"
+              placeholder="Field Value"
+              value={(field.value ?? '')}
+              onChange={(e) => updateCustomField(idx, 'value', e.target.value)}
+              className="w-3/5 px-2.5 py-1.5 rounded-lg bg-[#071738] border border-[#173b7d] text-white text-base sm:text-xs outline-none focus:border-amber-400"
+            />
+            <button
+              type="button"
+              onClick={() => removeCustomField(idx)}
+              className="p-1.5 text-rose-400 hover:text-rose-300 transition"
+              title="Remove Field"
+            >
+              <Trash2 className="w-3.5 h-3.5" />
+            </button>
+          </div>
+        ))}
+      </div>
+
+      <div className="flex gap-2 pt-1">
+        <button type="button" onClick={cancelAdd} className="flex-1 py-2 rounded-lg bg-slate-700 hover:bg-slate-600 text-white text-base sm:text-xs font-bold transition">Cancel</button>
+        <button type="submit" disabled={saving} className="flex-1 py-2 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-white text-base sm:text-xs font-black flex items-center justify-center gap-1 transition disabled:opacity-50">
+          {saving ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Check className="w-3.5 h-3.5" />} Save Account
+        </button>
+      </div>
+    </form>
+  );
 
   if (loading) return <div className="py-20 text-center text-amber-300"><Loader2 className="w-7 h-7 animate-spin mx-auto mb-3" />Loading withdrawal portal...</div>;
 
@@ -309,317 +615,62 @@ export default function UserWithdrawView({ user, fmt, cur, settings = {} }) {
 
       {!successData && (
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-          {/* Left: Saved Payout Accounts */}
+          {/* Left: one dropdown section per payout gateway */}
           <div className="lg:col-span-5 space-y-4">
-            <div className="bg-[#051330] border border-[#173870] rounded-2xl p-5 shadow-xl space-y-4">
+            <div className="bg-[#051330] border border-[#173870] rounded-2xl p-5 shadow-xl space-y-3">
               <div className="flex items-center justify-between pb-3 border-b border-[#173870]">
                 <div className="flex items-center gap-2 text-white font-black text-sm">
                   <Wallet className="w-4 h-4 text-amber-400" />
                   <span>My Payout Accounts</span>
                 </div>
-                <button type="button" onClick={() => setShowAddForm(!showAddForm)} className="px-3 py-1.5 rounded-lg bg-amber-400/10 border border-amber-400/40 text-amber-300 text-[10px] font-black hover:bg-amber-400 hover:text-slate-950 transition flex items-center gap-1">
-                  <Plus className="w-3 h-3" /> Add New
-                </button>
+                <span className="text-[10px] text-slate-400 font-bold">{payoutAccounts.length} saved · multiple per gateway OK</span>
               </div>
 
-              {/* Add Account Form */}
-              {showAddForm && (
-                <form onSubmit={handleAddAccount} className="p-4 rounded-xl bg-[#030c1f] border border-amber-400/30 space-y-3">
-                  <p className="text-[11px] font-bold text-amber-300">Add your wallet or account info where you want to receive money</p>
-                  <div className="flex items-center justify-between pb-1.5 border-b border-[#173b7d]">
-                    <span className="text-xs font-black text-amber-300">Add New Payout Account</span>
-                    <span className="text-[10px] text-slate-400">Multiple accounts supported</span>
-                  </div>
+              <p className="text-[11px] text-slate-400">Open a gateway below, add your account info where you want to receive money — you can save multiple accounts under every gateway.</p>
 
-                  <div>
-                    <label className="text-[10px] text-slate-300 block mb-1 font-bold">
-                      Account Type / Payout Gateway <span className="text-rose-400">*</span>
-                    </label>
-                    <select
-                      value={newGatewayCode}
-                      onChange={(e) => {
-                        const code = e.target.value;
-                        setNewGatewayCode(code);
-                        setNewNetwork('');
-                        if (code === 'custom_dynamic') {
-                          setNewAccountName('Custom Payout Account');
-                        } else {
-                          const gw = withdrawalGateways.find(g => g.code === code);
-                          if (gw) {
-                            setNewAccountName(`${gw.name} Payout`);
-                          }
-                        }
-                      }}
-                      className="w-full px-3 py-2.5 rounded-xl bg-[#071738] border border-[#173b7d] text-white text-base sm:text-xs font-semibold focus:border-amber-400 outline-none"
+              {sections.map((section) => {
+                const sectionAccounts = accountsForSection(section);
+                const isOpen = openSection === section.code;
+                return (
+                  <div key={section.code} className="rounded-xl border border-[#173870] bg-[#030c1f] overflow-hidden">
+                    <button
+                      type="button"
+                      onClick={() => setOpenSection(isOpen ? '' : section.code)}
+                      className="w-full flex items-center gap-3 px-3.5 py-3 text-left hover:bg-[#071738] transition"
+                      aria-expanded={isOpen}
                     >
-                      <option value="">-- Select Payout Gateway (Binance, Touch 'n Go, Custom) --</option>
-                      {withdrawalGateways.map(g => (
-                        <option key={g.code} value={g.code} className="bg-[#071738] text-white py-1">
-                          {g.name} ({g.currency})
-                        </option>
-                      ))}
-                      <option value="custom_dynamic" className="bg-[#071738] text-amber-300 py-1 font-bold">
-                        + Custom Gateway (Dynamic Fields)
-                      </option>
-                    </select>
-                  </div>
+                      <span className="w-9 h-9 rounded-xl bg-[#071738] text-amber-400 border border-[#173870] flex items-center justify-center shrink-0">
+                        {getGatewayIcon(section.code)}
+                      </span>
+                      <span className="flex-1 min-w-0">
+                        <span className="text-xs font-black text-white block truncate">{section.name}{section.currency ? ` (${section.currency})` : ''}</span>
+                        <span className="text-[10px] text-slate-400 block">{sectionAccounts.length} account{sectionAccounts.length === 1 ? '' : 's'} saved</span>
+                      </span>
+                      <ChevronDown className={`w-4 h-4 text-amber-300 shrink-0 transition-transform ${isOpen ? 'rotate-180' : ''}`} />
+                    </button>
 
-                  {newGatewayCode && (
-                    <div className="space-y-3 pt-1 border-t border-[#173b7d]/60">
-                      {newGatewayCode === 'custom_dynamic' && (
-                        <div>
-                          <label className="text-[10px] text-slate-300 block mb-1 font-bold">
-                            Custom Gateway / Provider Name <span className="text-rose-400">*</span>
-                          </label>
-                          <input
-                            value={(customGatewayName ?? '')}
-                            onChange={(e) => setCustomGatewayName(e.target.value)}
-                            placeholder="e.g. Bank Wire, TRON Wallet, Wise, Crypto..."
-                            className="w-full px-3 py-2 rounded-xl bg-[#071738] border border-[#173b7d] text-white text-base sm:text-xs focus:border-amber-400 outline-none"
-                          />
-                        </div>
-                      )}
-
-                      <div>
-                        <label className="text-[10px] text-slate-300 block mb-1 font-bold">
-                          Account Label / Title <span className="text-rose-400">*</span>
-                        </label>
-                        <input
-                          value={(newAccountName ?? '')}
-                          onChange={(e) => setNewAccountName(e.target.value)}
-                          placeholder="e.g. My Primary Account / Personal Wallet"
-                          className="w-full px-3 py-2 rounded-xl bg-[#071738] border border-[#173b7d] text-white text-base sm:text-xs focus:border-amber-400 outline-none"
-                        />
-                      </div>
-
-                      {/* Crypto Network (for Binance / USDT) */}
-                      {(newGatewayCode.toLowerCase().includes('binance') || newGatewayCode.toLowerCase().includes('usdt')) && (
-                        <div>
-                          <label className="text-[10px] text-slate-300 block mb-1 font-bold">
-                            Select Network <span className="text-rose-400">*</span>
-                          </label>
-                          <div className="flex flex-wrap gap-1.5">
-                            {['TRC20 (Recommended)', 'BEP20', 'ERC20', 'SOL', 'POLYGON'].map(net => {
-                              const rawNet = net.split(' ')[0];
-                              const isNetActive = (newNetwork || 'TRC20') === rawNet;
-                              return (
-                                <button
-                                  key={rawNet}
-                                  type="button"
-                                  onClick={() => setNewNetwork(rawNet)}
-                                  className={`px-2.5 py-1 rounded-lg text-[10px] font-black transition border ${
-                                    isNetActive
-                                      ? 'bg-amber-400 text-slate-950 border-amber-300 shadow'
-                                      : 'bg-[#071738] text-slate-300 border-[#173b7d] hover:border-amber-400'
-                                  }`}
-                                >
-                                  {net}
-                                </button>
-                              );
-                            })}
-                          </div>
-                        </div>
-                      )}
-
-                      {/* Touch 'n Go Details */}
-                      {newGatewayCode.toLowerCase().includes('touchngo') && (
-                        <div>
-                          <label className="text-[10px] text-slate-300 block mb-1 font-bold">Touch 'n Go Account Holder Name</label>
-                          <input
-                            value={(newAccountHolder ?? '')}
-                            onChange={(e) => setNewAccountHolder(e.target.value)}
-                            placeholder="Full Name as registered with Touch 'n Go"
-                            className="w-full px-2.5 py-2 rounded-xl bg-[#071738] border border-[#173b7d] text-white text-base sm:text-xs focus:border-amber-400 outline-none"
-                          />
-                        </div>
-                      )}
-
-                      {/* Bank Details (If Bank Gateway) */}
-                      {newGatewayCode.toLowerCase().includes('bank') && (
-                        <div className="space-y-2 p-2.5 rounded-xl bg-[#071738]/60 border border-blue-500/20">
-                          <span className="text-[10px] font-bold text-blue-300 uppercase block">Bank Account Details</span>
-                          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                            <div>
-                              <label className="text-[10px] text-slate-400 block mb-1 font-semibold">Bank Name <span className="text-rose-400">*</span></label>
-                              <input
-                                value={(newBankName ?? '')}
-                                onChange={(e) => setNewBankName(e.target.value)}
-                                placeholder="e.g. Dutch Bangla Bank, City Bank..."
-                                className="w-full px-2.5 py-2 rounded-lg bg-[#030c1f] border border-[#173b7d] text-white text-base sm:text-xs focus:border-amber-400 outline-none"
-                              />
-                            </div>
-                            <div>
-                              <label className="text-[10px] text-slate-400 block mb-1 font-semibold">Account Holder Name <span className="text-rose-400">*</span></label>
-                              <input
-                                value={newAccountHolder}
-                                onChange={(e) => setNewAccountHolder(e.target.value)}
-                                placeholder="Full Name as on Bank Account"
-                                className="w-full px-2.5 py-2 rounded-lg bg-[#030c1f] border border-[#173b7d] text-white text-base sm:text-xs focus:border-amber-400 outline-none"
-                              />
-                            </div>
-                          </div>
-                          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                            <div>
-                              <label className="text-[10px] text-slate-400 block mb-1 font-semibold">Branch Name</label>
-                              <input
-                                value={(newBranchName ?? '')}
-                                onChange={(e) => setNewBranchName(e.target.value)}
-                                placeholder="e.g. Motijheel Branch, Gulshan..."
-                                className="w-full px-2.5 py-2 rounded-lg bg-[#030c1f] border border-[#173b7d] text-white text-base sm:text-xs focus:border-amber-400 outline-none"
-                              />
-                            </div>
-                            <div>
-                              <label className="text-[10px] text-slate-400 block mb-1 font-semibold">Routing Number</label>
-                              <input
-                                value={(newRoutingNumber ?? '')}
-                                onChange={(e) => setNewRoutingNumber(e.target.value)}
-                                placeholder="e.g. 090271822"
-                                className="w-full px-2.5 py-2 rounded-lg bg-[#030c1f] border border-[#173b7d] text-white text-base sm:text-xs focus:border-amber-400 outline-none"
-                              />
-                            </div>
-                          </div>
-                        </div>
-                      )}
-
-                      {/* Account Number / Wallet Address */}
-                      <div>
-                        <label className="text-[10px] text-slate-300 block mb-1 font-bold">
-                          {newGatewayCode.toLowerCase().includes('bank')
-                            ? 'Bank Account Number'
-                            : newGatewayCode.toLowerCase().includes('binance')
-                            ? `Binance Pay Email / UID / ${newNetwork || 'TRC20'} Wallet Address`
-                            : newGatewayCode.toLowerCase().includes('usdt')
-                            ? `${newNetwork || 'TRC20'} Wallet Address`
-                            : newGatewayCode.toLowerCase().includes('touchngo')
-                            ? "Touch 'n Go Mobile Number"
-                            : 'Primary Account / Wallet Identifier'}{' '}
-                          <span className="text-rose-400">*</span>
-                        </label>
-                        <input
-                          value={(newAccountNumber ?? '')}
-                          onChange={(e) => setNewAccountNumber(e.target.value)}
-                          placeholder={
-                            newGatewayCode.toLowerCase().includes('binance')
-                              ? `Enter Binance Pay Email / Pay ID / ${newNetwork || 'TRC20'} Address`
-                              : newGatewayCode.toLowerCase().includes('touchngo')
-                              ? "Enter Touch 'n Go Mobile Number (e.g. 0123456789)"
-                              : newGatewayCode.toLowerCase().includes('bank')
-                              ? 'Enter Bank Account Number'
-                              : 'Enter wallet address or account number'
-                          }
-                          className="w-full px-3 py-2.5 rounded-xl bg-[#071738] border border-[#173b7d] text-white text-base sm:text-xs font-mono focus:border-amber-400 outline-none"
-                        />
-                      </div>
-
-                      {/* Dynamic Custom Fields Section */}
-                      <div className="space-y-2 pt-2 border-t border-[#173b7d]/60">
-                        <div className="flex items-center justify-between">
-                          <span className="text-[10px] font-bold text-amber-300 uppercase tracking-wider">Dynamic Payout Fields (Optional)</span>
+                    {isOpen && (
+                      <div className="px-3.5 pb-3.5 pt-1 space-y-2 border-t border-[#173870]/60">
+                        {sectionAccounts.length === 0 && addingIn !== section.code && (
+                          <p className="text-[11px] text-slate-500 py-1">No {section.name} account saved yet.</p>
+                        )}
+                        {sectionAccounts.map(renderAccountRow)}
+                        {addingIn === section.code ? (
+                          renderAddForm(section)
+                        ) : (
                           <button
                             type="button"
-                            onClick={() => addCustomField()}
-                            className="px-2 py-0.5 rounded-lg bg-amber-400/20 border border-amber-400/40 text-amber-300 text-[10px] font-black hover:bg-amber-400 hover:text-slate-950 transition flex items-center gap-1"
+                            onClick={() => startAdd(section.code)}
+                            className="w-full py-2 rounded-lg bg-amber-400/10 border border-amber-400/40 text-amber-300 text-[11px] font-black hover:bg-amber-400 hover:text-slate-950 transition flex items-center justify-center gap-1"
                           >
-                            <Plus className="w-3 h-3" /> Add Field
+                            <Plus className="w-3.5 h-3.5" /> Add {section.name} Account
                           </button>
-                        </div>
-                        <div className="flex flex-wrap gap-1">
-                          {['Memo / Tag', 'Bank Name', 'SWIFT Code', 'Holder Name', 'Branch'].map(lbl => (
-                            <button
-                              key={lbl}
-                              type="button"
-                              onClick={() => addCustomField(lbl)}
-                              className="px-2 py-0.5 rounded text-[9px] font-bold bg-[#071738] border border-[#173b7d] text-slate-300 hover:border-amber-400 hover:text-amber-300 transition"
-                            >
-                              + {lbl}
-                            </button>
-                          ))}
-                        </div>
-                        {customFields.map((field, idx) => (
-                          <div key={idx} className="flex items-center gap-2 pt-1">
-                            <input
-                              type="text"
-                              placeholder="Field Name"
-                              value={(field.label ?? '')}
-                              onChange={(e) => updateCustomField(idx, 'label', e.target.value)}
-                              className="w-2/5 px-2.5 py-1.5 rounded-lg bg-[#071738] border border-[#173b7d] text-white text-base sm:text-xs outline-none focus:border-amber-400"
-                            />
-                            <input
-                              type="text"
-                              placeholder="Field Value"
-                              value={(field.value ?? '')}
-                              onChange={(e) => updateCustomField(idx, 'value', e.target.value)}
-                              className="w-3/5 px-2.5 py-1.5 rounded-lg bg-[#071738] border border-[#173b7d] text-white text-base sm:text-xs outline-none focus:border-amber-400"
-                            />
-                            <button
-                              type="button"
-                              onClick={() => removeCustomField(idx)}
-                              className="p-1.5 text-rose-400 hover:text-rose-300 transition"
-                              title="Remove Field"
-                            >
-                              <Trash2 className="w-3.5 h-3.5" />
-                            </button>
-                          </div>
-                        ))}
+                        )}
                       </div>
-                    </div>
-                  )}
-
-                  <div className="flex gap-2 pt-1">
-                    <button type="button" onClick={resetAddForm} className="flex-1 py-2 rounded-lg bg-slate-700 hover:bg-slate-600 text-white text-base sm:text-xs font-bold transition">Cancel</button>
-                    <button type="submit" disabled={saving || !newGatewayCode} className="flex-1 py-2 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-white text-base sm:text-xs font-black flex items-center justify-center gap-1 transition disabled:opacity-50">
-                      {saving ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Check className="w-3.5 h-3.5" />} Save Account
-                    </button>
+                    )}
                   </div>
-                </form>
-              )}
-
-              {/* Saved Accounts List */}
-              {payoutAccounts.length === 0 && !showAddForm ? (
-                <div className="py-8 text-center space-y-3">
-                  <Wallet className="w-10 h-10 text-slate-600 mx-auto" />
-                  <p className="text-sm text-slate-400 font-bold">No payout accounts saved yet</p>
-                  <p className="text-[11px] text-slate-500">Add your wallet or bank account info to start withdrawing funds.</p>
-                  <button type="button" onClick={() => setShowAddForm(true)} className="px-5 py-2.5 rounded-xl bg-gradient-to-r from-amber-400 to-yellow-400 text-slate-950 font-black text-xs shadow-lg hover:brightness-110 transition">
-                    <Plus className="w-3.5 h-3.5 inline mr-1" /> Add Your First Account
-                  </button>
-                </div>
-              ) : (
-                <div className="space-y-2">
-                  {payoutAccounts.map((acc) => {
-                    const gw = gateways.find(g => g.code === acc.gateway_code);
-                    const isSelected = String(selectedAccountId) === String(acc.id);
-                    return (
-                      <div
-                        key={acc.id}
-                        role="button"
-                        tabIndex={0}
-                        onClick={() => setSelectedAccountId(String(acc.id))}
-                        onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') setSelectedAccountId(String(acc.id)); }}
-                        className={`group p-3 rounded-xl border cursor-pointer transition flex items-center gap-3 ${
-                          isSelected
-                            ? 'border-amber-400 bg-amber-400/10 ring-2 ring-amber-400/30'
-                            : 'border-[#173870] bg-[#030c1f] hover:border-amber-400/40'
-                        }`}
-                      >
-                        <div className={`w-9 h-9 rounded-xl flex items-center justify-center shrink-0 ${isSelected ? 'bg-amber-400 text-slate-950' : 'bg-[#071738] text-amber-400 border border-[#173870]'}`}>
-                          {getGatewayIcon(acc.gateway_code)}
-                        </div>
-                        <div className="flex-1 min-w-0">
-                          <div className="flex items-center gap-1.5">
-                            <span className={`text-xs font-black ${isSelected ? 'text-amber-300' : 'text-white'}`}>{acc.account_name}</span>
-                            <span className="text-[9px] px-1.5 py-0.5 rounded bg-[#071738] text-slate-400 border border-[#173870] font-bold">{gw?.name || acc.gateway_code}</span>
-                          </div>
-                          <span className="text-[11px] font-mono text-slate-300 block truncate mt-0.5">{acc.account_number}</span>
-                        </div>
-                        <button type="button" onClick={(e) => { e.stopPropagation(); handleDeleteAccount(acc.id); }} className="p-1.5 rounded-lg text-slate-600 hover:text-rose-400 hover:bg-rose-500/10 transition opacity-0 group-hover:opacity-100" title="Remove">
-                          <Trash2 className="w-3.5 h-3.5" />
-                        </button>
-                      </div>
-                    );
-                  })}
-                </div>
-              )}
+                );
+              })}
             </div>
           </div>
 
@@ -630,7 +681,7 @@ export default function UserWithdrawView({ user, fmt, cur, settings = {} }) {
                 <ArrowRight className="w-4 h-4 text-amber-400" /> Submit Withdrawal Request
               </h3>
 
-              {/* Quick Dropdown: Select from Saved Accounts */}
+              {/* Quick Dropdown: Select from Saved Accounts (grouped by gateway) */}
               {payoutAccounts.length > 0 && (
                 <div>
                   <label className="text-xs font-bold text-slate-300 block mb-1.5 flex items-center justify-between">
@@ -643,13 +694,17 @@ export default function UserWithdrawView({ user, fmt, cur, settings = {} }) {
                     className="w-full px-3.5 py-2.5 rounded-xl bg-[#030c1f] border border-[#173a78] text-white text-base sm:text-xs font-semibold focus:border-amber-400 outline-none cursor-pointer"
                   >
                     <option value="">-- Choose a saved payout account --</option>
-                    {payoutAccounts.map((acc) => {
-                      const gw = gateways.find((g) => g.code === acc.gateway_code);
-                      const gatewayLabel = gw?.name || acc.gateway_code;
+                    {sections.map((section) => {
+                      const group = accountsForSection(section);
+                      if (group.length === 0) return null;
                       return (
-                        <option key={acc.id} value={String(acc.id)} className="bg-[#071738] text-white py-1">
-                          {acc.account_name} — {gatewayLabel} ({acc.account_number})
-                        </option>
+                        <optgroup key={section.code} label={section.name} className="bg-[#071738] text-amber-300">
+                          {group.map((acc) => (
+                            <option key={acc.id} value={String(acc.id)} className="bg-[#071738] text-white py-1">
+                              {acc.account_name} ({acc.account_number})
+                            </option>
+                          ))}
+                        </optgroup>
                       );
                     })}
                   </select>
@@ -660,7 +715,7 @@ export default function UserWithdrawView({ user, fmt, cur, settings = {} }) {
                 <div className="py-10 text-center space-y-2 text-slate-400">
                   <Wallet className="w-8 h-8 mx-auto text-slate-600" />
                   <p className="text-sm font-bold">Choose a payout account above or from the left panel</p>
-                  <p className="text-[11px]">{payoutAccounts.length === 0 ? 'Add a payout account first to start withdrawing.' : 'Select an account from the dropdown or click on the card to proceed.'}</p>
+                  <p className="text-[11px]">{payoutAccounts.length === 0 ? 'Open a gateway on the left and add your first payout account to start withdrawing.' : 'Select an account from the dropdown or click on the card to proceed.'}</p>
                 </div>
               ) : (
                 <form onSubmit={handleWithdraw} className="space-y-4">
