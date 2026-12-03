@@ -12,6 +12,7 @@ import AuthModal from './components/AuthModal';
 import LocationSecurityPrompt from './components/LocationSecurityPrompt';
 import PushNotificationPrompt from './components/PushNotificationPrompt';
 import { startSessionTracking, stopSessionTracking } from './lib/sessionTracker';
+import { applyFaviconToDocument } from './lib/favicon';
 import { startPushSync, stopPushSync } from './lib/pushClient';
 import VideoModal from './components/VideoModal';
 import { InvestModal, WithdrawModal } from './components/TransactionModals';
@@ -634,6 +635,13 @@ export default function App({ initialSettings }: any = {}) {
     return () => window.removeEventListener('sr:force-logout', handler);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  // The browser-tab favicon follows the database setting live: when an
+  // admin saves a new favicon in System Config, the settings realtime
+  // update lands here and the icon swaps instantly, no reload needed.
+  useEffect(() => {
+    applyFaviconToDocument((settings as any)?.favicon_url);
+  }, [(settings as any)?.favicon_url]);
 
   // Every logout entry point (nav drawer, dashboard header/sidebar, admin
   // dropdown) calls this. The confirmation is an in-app sonner action toast,

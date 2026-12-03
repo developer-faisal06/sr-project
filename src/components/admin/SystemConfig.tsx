@@ -3,6 +3,7 @@ import React, { useState, useEffect } from 'react';
 import { Settings, Save, CheckCircle } from 'lucide-react';
 import { defaultSettings, sendEmailVerificationOtp, dispatchApprovalEmail } from '../../services/api';
 import { buildEmailHtml, DEFAULT_EMAIL_FOOTER_TEXT } from '../../lib/emailShell';
+import { processFaviconImage, faviconPreviewSrc } from '../../lib/favicon';
 import { notifySuccess, notifyWarning, notifyError } from '../../lib/notify';
 import { inAppPrompt } from '../InAppPrompt';
 
@@ -66,6 +67,8 @@ export const GLOBAL_SMS_PROVIDERS = [
 
 export default function SystemConfig({ settings = defaultSettings, onSaveSettings }: any) {
   const [siteLogoUrl, setSiteLogoUrl] = useState(settings?.site_logo_url || '');
+  const [faviconUrl, setFaviconUrl] = useState(settings?.favicon_url || '');
+  const [faviconBusy, setFaviconBusy] = useState(false);
   const [sessionDays, setSessionDays] = useState(settings?.session_duration_days ?? 30);
   const [baseCurrency, setBaseCurrency] = useState(settings?.base_currency || 'USD');
   const [rates, setRates] = useState(settings?.exchange_rates || { USD: 1, BDT: 121.5, MYR: 4.7, EUR: 0.92 });
@@ -209,6 +212,7 @@ export default function SystemConfig({ settings = defaultSettings, onSaveSetting
   useEffect(() => {
     if (settings) {
       setSiteLogoUrl(settings?.site_logo_url || '');
+      setFaviconUrl(settings?.favicon_url || '');
       setSessionDays(settings?.session_duration_days ?? 30);
       setBaseCurrency(settings?.base_currency || 'USD');
       setRates(settings?.exchange_rates || { USD: 1, BDT: 121.5, MYR: 4.7, EUR: 0.92 });
@@ -342,10 +346,11 @@ export default function SystemConfig({ settings = defaultSettings, onSaveSetting
       </div>
 
       <form onSubmit={handleSaveAll} className='space-y-4 text-xs'>
-        {/* Top row: Logo | Login Session — two columns on desktop,
-            stacked on mobile. (The minimum deposit is no longer a setting:
-            it follows the smallest plan in the Plan Manager.) */}
-        <div className='grid gap-4 lg:grid-cols-2 items-start'>
+        {/* Top row: Logo | Favicon | Login Session — three columns on
+            wide screens, stacked on mobile. (The minimum deposit is no
+            longer a setting: it follows the smallest plan in the Plan
+            Manager.) */}
+        <div className='grid gap-4 lg:grid-cols-2 xl:grid-cols-3 items-start'>
         {/* Branding: site logo shown in the mobile/desktop headers and nav drawer */}
         <div className='bg-[#030a1a] p-4 rounded-xl border border-amber-400/30 space-y-3'>
           <div className='flex flex-wrap justify-between items-center gap-2'>
@@ -363,6 +368,31 @@ export default function SystemConfig({ settings = defaultSettings, onSaveSetting
                 {siteLogoUrl && <button type='button' onClick={() => setSiteLogoUrl('')} className='px-3 py-2 rounded-lg bg-rose-500/20 text-rose-300 font-bold text-[11px] cursor-pointer'>Remove</button>}
               </div>
               <p className='text-[10px] text-slate-400'>Shown at the left of the mobile & desktop header and in the side menu. PNG with transparent background works best. Max 1 MB.</p>
+            </div>
+          </div>
+        </div>
+        {/* Favicon: the browser-tab / home-screen icon, generated from
+            one uploaded image into every size browsers request and
+            served live from the database setting. */}
+        <div className='bg-[#030a1a] p-4 rounded-xl border border-violet-400/30 space-y-3'>
+          <div className='flex flex-wrap justify-between items-center gap-2'>
+            <span className='font-bold text-violet-300 uppercase block'>Favicon (Tab Icon)</span>
+            <button type='button' onClick={() => commitSection('Favicon', { favicon_url: faviconUrl })} className='px-3 py-1 rounded bg-violet-500 hover:bg-violet-400 text-white font-bold text-[10px] cursor-pointer'>Update Favicon</button>
+          </div>
+          <div className='flex flex-wrap items-center gap-3'>
+            <div className='flex items-end gap-2 shrink-0'>
+              <div className='w-16 h-16 rounded-xl bg-[#071738] border border-[#173b7d] flex items-center justify-center overflow-hidden'>
+                {faviconPreviewSrc(faviconUrl) ? <img src={faviconPreviewSrc(faviconUrl)} alt='Favicon preview' className='w-full h-full object-cover' /> : <span className='text-[9px] text-slate-500 font-bold text-center px-1'>NO ICON</span>}
+              </div>
+              {faviconPreviewSrc(faviconUrl, '32') && <img src={faviconPreviewSrc(faviconUrl, '32')} alt='Favicon 32px' className='w-8 h-8 rounded border border-[#173b7d]' />}
+              {faviconPreviewSrc(faviconUrl, '16') && <img src={faviconPreviewSrc(faviconUrl, '16')} alt='Favicon 16px' className='w-4 h-4 rounded-sm border border-[#173b7d]' />}
+            </div>
+            <div className='flex-1 min-w-[150px] space-y-2'>
+              <div className='flex flex-wrap gap-2'>
+                <label className={`px-3 py-2 rounded-lg bg-cyan-600 hover:bg-cyan-500 text-white font-bold text-[11px] cursor-pointer ${faviconBusy ? 'opacity-60 pointer-events-none' : ''}`}>{faviconBusy ? 'Processing…' : 'Upload Favicon'}<input type='file' accept='image/*' className='hidden' onChange={async (e) => { const file = e.target.files?.[0]; e.target.value = ''; if (!file || !file.type.startsWith('image/')) return; if (file.size > 2 * 1024 * 1024) { notifyWarning('Image Too Large', 'Please choose an image under 2 MB.'); return; } setFaviconBusy(true); try { const json = await processFaviconImage(file); setFaviconUrl(json); notifySuccess('Favicon Ready', 'Optimized into 512, 192, 180, 32 and 16 px. Press Update Favicon to publish it.'); } catch { notifyError('Processing Failed', 'That image could not be processed. Try a PNG or JPG.'); } finally { setFaviconBusy(false); } }} /></label>
+                {faviconUrl && <button type='button' onClick={() => setFaviconUrl('')} className='px-3 py-2 rounded-lg bg-rose-500/20 text-rose-300 font-bold text-[11px] cursor-pointer'>Remove</button>}
+              </div>
+              <p className='text-[10px] text-slate-400'>Upload any image — it is center-cropped and auto-resized into 512×512, 192, 180, 32 &amp; 16 px PNGs, saved to the database and shown as the browser tab icon in real time. A square image works best. Max 2 MB.</p>
             </div>
           </div>
         </div>
