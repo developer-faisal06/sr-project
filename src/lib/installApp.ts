@@ -81,8 +81,8 @@ export function hasNativeInstallPrompt(): boolean {
   return !!deferredPrompt;
 }
 
-function progress(state: string) {
-  window.dispatchEvent(new CustomEvent('sr:install-progress', { detail: { state } }));
+function progress(state: string, extra?: Record<string, any>) {
+  window.dispatchEvent(new CustomEvent('sr:install-progress', { detail: { state, ...(extra || {}) } }));
 }
 
 // Which browser family is this? Brave hides its name from the user
@@ -277,13 +277,25 @@ export async function promptInstall(): Promise<void> {
   const promptEvent = deferredPrompt;
   deferredPrompt = null;
 
-  // Show the Installing overlay BEFORE the browser dialog so it is
-  // already on screen while the user confirms, and stays up during
-  // the actual installation.
+  // prompt() is called FIRST, with literally nothing between the
+  // visitor's tap and the browser — no state update, no overlay
+  // render, no await. Chrome forgives work in between; stricter
+  // browsers (Brave) can treat the gesture as spent and silently
+  // drop the install, which is exactly the failure Noman hit:
+  // every check passed, the Installing popup flashed, nothing
+  // installed. The overlay is dispatched immediately after.
+  const startedAt = Date.now();
+  const promptPromise = (() => {
+    try {
+      return promptEvent.prompt();
+    } catch {
+      return Promise.resolve();
+    }
+  })();
   progress('prompting');
   let outcome = 'dismissed';
   try {
-    await promptEvent.prompt();
+    await promptPromise;
     const choice = await promptEvent.userChoice;
     outcome = choice?.outcome || 'dismissed';
   } catch {
@@ -292,12 +304,14 @@ export async function promptInstall(): Promise<void> {
 
   if (outcome !== 'accepted') {
     // The browser reports the dialog as dismissed. That can mean a
-    // real cancel — but in Brave it also happens when the browser
-    // silently declines to run the programmatic install. Per Noman's
-    // rule the popup must NOT just vanish: it switches to the manual
-    // steps for this browser and keeps watching for a completed
-    // install (menu install → success → auto-close).
-    progress('manual');
+    // real cancel — but a dismissal that comes back in under ~800ms
+    // is not a human decision: the browser dropped the install the
+    // moment it was requested (Brave does this). The popup must NOT
+    // just vanish either way: it switches to the manual steps for
+    // this browser, names the instant-drop when it happened, and
+    // keeps watching for a completed install (menu install →
+    // success → auto-close).
+    progress('manual', { fastDrop: Date.now() - startedAt < 800 });
     return;
   }
 

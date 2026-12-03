@@ -2,7 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { CheckCircle2, Loader2, X } from 'lucide-react';
 import { detectAppInstalled, diagnoseInstall, guessBrowserKind, refineBrowserKind, type BrowserKind, type InstallDiagnosis } from '../lib/installApp';
-import { DiagnosisSummary, InstallSteps } from './InstallHelpModal';
+import { DiagnosisSummary, InstallSteps, OpenInChromeButton } from './InstallHelpModal';
 
 // The install overlay, driven by `sr:install-progress` events from
 // src/lib/installApp.ts. Noman's rules:
@@ -21,6 +21,7 @@ export default function InstallProgressModal() {
   const [mounted, setMounted] = useState(false);
   const [kind, setKind] = useState<BrowserKind>('desktop');
   const [diagnosis, setDiagnosis] = useState<InstallDiagnosis | null>(null);
+  const [fastDrop, setFastDrop] = useState(false);
   const stateRef = useRef(state);
   stateRef.current = state;
   const manualWatchRef = useRef(false);
@@ -81,6 +82,7 @@ export default function InstallProgressModal() {
         if (s === 'installing') startPolling(45000);
       } else if (s === 'manual') {
         setState('manual');
+        setFastDrop(!!e?.detail?.fastDrop);
         setDiagnosis(null);
         diagnoseInstall().then((d) => { setDiagnosis(d); setKind(d.kind); }).catch(() => {});
         startPolling(120000);
@@ -141,8 +143,16 @@ export default function InstallProgressModal() {
                 Your browser stopped the automatic install, so finish it from the menu — this window closes by
                 itself the moment the install completes:
               </p>
+              {fastDrop && (
+                <p className="mt-3 rounded-xl border border-amber-400/30 bg-amber-400/10 px-3 py-2.5 text-xs leading-relaxed text-amber-200">
+                  Your browser dropped the automatic install the instant it was requested — no person cancels
+                  that fast. The block is inside the browser, not this site. Use the menu steps below, or open
+                  the page in Chrome where the install goes through in one tap.
+                </p>
+              )}
               {diagnosis && <DiagnosisSummary diagnosis={diagnosis} />}
               <InstallSteps kind={kind} />
+              <OpenInChromeButton kind={kind} />
             </>
           ) : (
             <div className="text-center">

@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { AlertTriangle, CheckCircle2, Download, Loader2, RefreshCw, Share, ShieldAlert, X } from 'lucide-react';
+import { AlertTriangle, CheckCircle2, Chrome, Download, Loader2, RefreshCw, Share, ShieldAlert, X } from 'lucide-react';
 import { diagnoseInstall, guessBrowserKind, refineBrowserKind, type BrowserKind, type InstallDiagnosis } from '../lib/installApp';
 
 // Compact rendering of the problems a live diagnosis found in the
@@ -20,6 +20,27 @@ export function DiagnosisSummary({ diagnosis }: { diagnosis: InstallDiagnosis })
         </div>
       ))}
     </div>
+  );
+}
+
+// Android escape hatch: when the visitor's own browser (Brave,
+// Firefox, Opera…) refuses to install, one tap re-opens this exact
+// page in Chrome — where the one-tap install works — through an
+// Android intent URL. Rendered only on Android and only when the
+// current browser is not already Chrome.
+export function OpenInChromeButton({ kind }: { kind: BrowserKind }) {
+  if (typeof window === 'undefined' || typeof navigator === 'undefined') return null;
+  if (!/android/i.test(navigator.userAgent || '')) return null;
+  if (kind === 'android' || kind === 'desktop' || kind === 'ios') return null;
+  const { host, pathname, href } = window.location;
+  const intent = `intent://${host}${pathname}#Intent;scheme=https;package=com.android.chrome;action=android.intent.action.VIEW;S.browser_fallback_url=${encodeURIComponent(href)};end`;
+  return (
+    <a
+      href={intent}
+      className="mt-4 flex items-center justify-center gap-2 w-full py-2.5 rounded-xl bg-emerald-500 text-slate-950 font-black text-sm hover:brightness-110 transition"
+    >
+      <Chrome className="w-4 h-4" /> Open in Chrome &amp; install there
+    </a>
   );
 }
 
@@ -210,6 +231,7 @@ export default function InstallHelpModal() {
               )}
 
               <InstallSteps kind={kind} />
+              <OpenInChromeButton kind={kind} />
 
               <button type="button" onClick={runDiagnosis} disabled={checking} className="mt-4 w-full py-2 rounded-xl border border-cyan-400/40 text-cyan-300 font-bold text-xs hover:bg-cyan-400/10 transition cursor-pointer disabled:opacity-50 flex items-center justify-center gap-1.5">
                 <RefreshCw className={`w-3.5 h-3.5 ${checking ? 'animate-spin' : ''}`} /> Recheck my browser
