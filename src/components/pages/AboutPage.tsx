@@ -86,15 +86,6 @@ export default function AboutPage({ onBackHome, minDeposit = 200 }: any) {
         </p>
       </div>
 
-      <div className="text-center pt-2">
-        <button 
-          onClick={onBackHome}
-          className="px-8 py-3 rounded-full bg-gradient-to-r from-amber-400 to-yellow-400 text-slate-950 font-black text-xs uppercase tracking-wider shadow-lg"
-        >
-          Return to Home Page &rarr;
-        </button>
-      </div>
-
       </div>
     </>
   );
