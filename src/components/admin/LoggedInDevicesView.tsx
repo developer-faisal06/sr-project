@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import {
-  MonitorSmartphone, RefreshCw, MapPin, Globe, LogOut, Users, Smartphone, Clock, ShieldCheck, Navigation
+  MonitorSmartphone, RefreshCw, MapPin, Globe, LogOut, Smartphone, Clock, ShieldCheck, Navigation, UserCheck, UserX
 } from 'lucide-react';
 import { supabase } from '../../lib/supabaseClient';
 import { notifySuccess, notifyError } from '../../lib/notify';
@@ -30,6 +30,7 @@ function LocationCell({ s }: any) {
         <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-black uppercase tracking-wider text-emerald-300 bg-emerald-500/10 border border-emerald-500/30">
           <Navigation className="w-3 h-3" /> Exact GPS
         </span>
+        {s.gps_area && <p className="text-[11px] font-bold text-slate-200">{s.gps_area}</p>}
         <a href={url} target="_blank" rel="noreferrer" className="flex items-center gap-1 text-[11px] text-cyan-300 hover:underline font-mono">
           <MapPin className="w-3 h-3 shrink-0" /> {Number(s.gps_lat).toFixed(5)}, {Number(s.gps_lng).toFixed(5)}
         </a>
@@ -55,7 +56,7 @@ function LocationCell({ s }: any) {
 export default function LoggedInDevicesView() {
   const [sessions, setSessions] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
-  const [subTab, setSubTab] = useState<'devices' | 'users'>('devices');
+  const [subTab, setSubTab] = useState<'in' | 'out'>('in');
   const [search, setSearch] = useState('');
   const [, setTick] = useState(0);
 
@@ -92,7 +93,7 @@ export default function LoggedInDevicesView() {
     return () => { supabase.removeChannel(channel); clearInterval(ticker); };
   }, []);
 
-  const isOnline = (s: any) => Date.now() - new Date(s.last_seen_at).getTime() < ONLINE_WINDOW_MS;
+  const isOnline = (s: any) => !s.ended_at && Date.now() - new Date(s.last_seen_at).getTime() < ONLINE_WINDOW_MS;
 
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase();
@@ -109,17 +110,10 @@ export default function LoggedInDevicesView() {
   }, [sessions, search]);
 
   const online = filtered.filter(isOnline);
+  const loggedOut = filtered.filter((s) => !isOnline(s));
   const onlineUsers = new Set(online.map((s) => s.user_id)).size;
   const gpsCount = online.filter((s) => s.gps_status === 'granted').length;
-
-  const byUser = useMemo(() => {
-    const map = new Map<string, any>();
-    filtered.forEach((s) => {
-      if (!map.has(s.user_id)) map.set(s.user_id, { user: s, devices: [] });
-      map.get(s.user_id).devices.push(s);
-    });
-    return Array.from(map.values());
-  }, [filtered]);
+  const visible = subTab === 'in' ? online : loggedOut;
 
   const forceLogout = async (s: any) => {
     try {
@@ -200,22 +194,19 @@ export default function LoggedInDevicesView() {
           <span className="text-[10px] font-bold uppercase tracking-wider text-cyan-300 block">GPS Shared</span>
           <span className="text-2xl font-black text-cyan-300 mt-1 block">{gpsCount}</span>
         </div>
-        <div className="bg-[#051330] border border-blue-500/30 rounded-2xl p-4 shadow-xl">
-          <span className="text-[10px] font-bold uppercase tracking-wider text-blue-300 block">Live Status</span>
-          <div className="flex items-center gap-2 mt-2">
-            <span className="w-2.5 h-2.5 rounded-full bg-emerald-400 animate-pulse"></span>
-            <span className="text-xs font-bold text-white">Live Sync Active</span>
-          </div>
+        <div className="bg-[#051330] border border-slate-500/30 rounded-2xl p-4 shadow-xl">
+          <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 block">Logged Out</span>
+          <span className="text-2xl font-black text-slate-300 mt-1 block">{loggedOut.length}</span>
         </div>
       </div>
 
       <div className="bg-[#051330] border border-[#173870] rounded-2xl p-4 shadow-xl flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
         <div className="flex items-center gap-1.5 bg-[#030c1f] p-1 rounded-xl border border-[#143269]">
-          <button onClick={() => setSubTab('devices')} className={`px-3 py-1.5 rounded-lg text-xs font-bold transition flex items-center gap-1.5 ${subTab === 'devices' ? 'bg-amber-400 text-slate-950 font-black shadow' : 'text-slate-400 hover:text-white'}`}>
-            <MonitorSmartphone className="w-3.5 h-3.5" /> Logged In Devices
+          <button onClick={() => setSubTab('in')} className={`px-3 py-1.5 rounded-lg text-xs font-bold transition flex items-center gap-1.5 ${subTab === 'in' ? 'bg-amber-400 text-slate-950 font-black shadow' : 'text-slate-400 hover:text-white'}`}>
+            <UserCheck className="w-3.5 h-3.5" /> Logged In Users
           </button>
-          <button onClick={() => setSubTab('users')} className={`px-3 py-1.5 rounded-lg text-xs font-bold transition flex items-center gap-1.5 ${subTab === 'users' ? 'bg-amber-400 text-slate-950 font-black shadow' : 'text-slate-400 hover:text-white'}`}>
-            <Users className="w-3.5 h-3.5" /> Logged In Users
+          <button onClick={() => setSubTab('out')} className={`px-3 py-1.5 rounded-lg text-xs font-bold transition flex items-center gap-1.5 ${subTab === 'out' ? 'bg-amber-400 text-slate-950 font-black shadow' : 'text-slate-400 hover:text-white'}`}>
+            <UserX className="w-3.5 h-3.5" /> Logged Out Users
           </button>
         </div>
         <input type="text" placeholder="Search user, device, city..." value={search} onChange={(e) => setSearch(e.target.value)} className="px-3.5 py-2 rounded-xl bg-[#030c1f] border border-[#173a78] text-white text-base sm:text-xs outline-none focus:border-amber-400 w-full sm:w-64" />
@@ -224,25 +215,32 @@ export default function LoggedInDevicesView() {
       <div className="bg-[#051330] border border-[#173870] rounded-3xl p-6 shadow-xl">
         {loading ? (
           <div className="p-12 text-center text-amber-300 flex items-center justify-center gap-2"><RefreshCw className="w-5 h-5 animate-spin" /><span>Loading sessions...</span></div>
-        ) : filtered.length === 0 ? (
+        ) : visible.length === 0 ? (
           <div className="p-12 text-center space-y-2">
             <div className="w-12 h-12 rounded-full bg-slate-800/60 border border-slate-700 mx-auto flex items-center justify-center text-slate-400"><ShieldCheck className="w-6 h-6" /></div>
-            <p className="text-sm font-bold text-slate-300">No sessions found</p>
-            <p className="text-xs text-slate-500">Signed-in devices will appear here in real time.</p>
+            <p className="text-sm font-bold text-slate-300">{subTab === 'in' ? 'No one is logged in right now' : 'No logged-out sessions yet'}</p>
+            <p className="text-xs text-slate-500">{subTab === 'in' ? 'Signed-in users will appear here in real time.' : 'Users who sign out will be listed here.'}</p>
           </div>
-        ) : subTab === 'devices' ? (
-          <div className="divide-y divide-[#173870]/60">{filtered.map((s) => deviceRow(s))}</div>
+        ) : subTab === 'in' ? (
+          <div className="divide-y divide-[#173870]/60">{visible.map((s) => deviceRow(s))}</div>
         ) : (
-          <div className="space-y-4">
-            {byUser.map(({ user, devices }) => (
-              <div key={user.user_id} className="border border-[#173870] rounded-2xl overflow-hidden">
-                <div className="px-4 py-3 bg-[#07193d] flex flex-wrap items-center gap-2">
-                  <h4 className="text-sm font-black text-white">{user.user_name || user.user_id}</h4>
-                  <span className="text-[10px] text-slate-400 font-mono">{user.user_id}</span>
-                  <span className="text-[11px] text-slate-400">{user.user_email || ''}</span>
-                  <span className="ml-auto px-2 py-0.5 rounded-md text-[10px] font-black uppercase tracking-wider text-amber-300 bg-amber-400/10 border border-amber-400/30">{devices.length} device{devices.length > 1 ? 's' : ''}</span>
+          <div className="divide-y divide-[#173870]/60">
+            {visible.map((s) => (
+              <div key={s.id} className="py-3 px-3 sm:px-4 flex items-center justify-between gap-3">
+                <div className="flex items-center gap-3 min-w-0">
+                  <div className="w-9 h-9 rounded-xl border border-[#173870] bg-[#030c1f] flex items-center justify-center text-slate-500 shrink-0">
+                    <Smartphone className="w-4.5 h-4.5" />
+                  </div>
+                  <div className="min-w-0">
+                    <p className="text-sm font-bold text-slate-200 truncate">{s.user_name || s.user_id}</p>
+                    <p className="text-[10px] text-slate-500 font-mono">{s.user_id}</p>
+                  </div>
                 </div>
-                <div className="divide-y divide-[#173870]/60">{devices.map((s: any) => deviceRow(s, false))}</div>
+                <p className="text-[11px] text-slate-400 text-right shrink-0">
+                  {s.ended_at
+                    ? <>Logged out<br /><span className="text-slate-200 font-bold">{new Date(s.ended_at).toLocaleString()}</span></>
+                    : <>Last active<br /><span className="text-slate-200 font-bold">{s.last_seen_at ? new Date(s.last_seen_at).toLocaleString() : '—'}</span></>}
+                </p>
               </div>
             ))}
           </div>

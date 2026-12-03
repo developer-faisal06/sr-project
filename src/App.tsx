@@ -570,8 +570,9 @@ export default function App({ initialSettings }: any = {}) {
   // and getSession() silently resurrects the login on the next load). The
   // final sweep removes any leftover sb-*-auth-token key as a guarantee.
   const performLogout = async () => {
-    // Remove this device's live-session row while the auth token is
-    // still valid (after sign-out the delete would fail RLS).
+    // Stamp this session's end time (for the admin Logged Out Users
+    // list) while the auth token is still valid — after sign-out the
+    // update would fail RLS.
     await stopSessionTracking();
     sa(null);
     clearSessionStart();

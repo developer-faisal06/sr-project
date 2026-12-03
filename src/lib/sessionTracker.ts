@@ -106,21 +106,42 @@ async function updateRow(patch: any): Promise<void> {
   try { await supabase.from('user_sessions').update(patch).eq('session_id', activeSessionId); } catch {}
 }
 
-function captureGps(): void {
+async function reverseGeocode(lat: number, lng: number): Promise<string | null> {
+  try {
+    const ctrl = new AbortController();
+    const t = setTimeout(() => ctrl.abort(), 5000);
+    const res = await fetch(`https://api.bigdatacloud.net/data/reverse-geocode-client?latitude=${lat}&longitude=${lng}&localityLanguage=en`, { signal: ctrl.signal });
+    clearTimeout(t);
+    if (!res.ok) return null;
+    const j = await res.json();
+    const parts = [j.locality || j.city, j.principalSubdivision, j.countryName].filter(Boolean);
+    return parts.length ? Array.from(new Set(parts)).join(', ') : null;
+  } catch { return null; }
+}
+
+function captureGps(showBlockedHint: boolean = true): void {
   if (typeof navigator === 'undefined' || !navigator.geolocation) {
     updateRow({ gps_status: 'unsupported' });
     return;
   }
   navigator.geolocation.getCurrentPosition(
-    (pos) => {
+    async (pos) => {
+      const area = await reverseGeocode(pos.coords.latitude, pos.coords.longitude);
       updateRow({
         gps_lat: pos.coords.latitude,
         gps_lng: pos.coords.longitude,
         gps_accuracy: pos.coords.accuracy ?? null,
-        gps_status: 'granted'
+        gps_status: 'granted',
+        ...(area ? { gps_area: area } : {})
       });
     },
-    () => { updateRow({ gps_status: 'denied' }); },
+    (err) => {
+      updateRow({ gps_status: 'denied' });
+      // PERMISSION_DENIED (code 1): the browser has location blocked
+      // for this site. No website can override that — show the user
+      // the unblock instructions instead of failing silently.
+      if (err && err.code === 1 && showBlockedHint) window.dispatchEvent(new CustomEvent('sr:location-blocked'));
+    },
     { enableHighAccuracy: true, timeout: 15000, maximumAge: 60000 }
   );
 }
@@ -174,7 +195,7 @@ export async function startSessionTracking(profile: any, session: any): Promise<
 
     if (existing) {
       currentRow = existing;
-      await updateRow({ last_seen_at: now, user_email: profile.email || null, user_name: profile.name || null, ...device, ...ip });
+      await updateRow({ last_seen_at: now, ended_at: null, user_email: profile.email || null, user_name: profile.name || null, ...device, ...ip });
     } else {
       const { data } = await supabase.from('user_sessions').insert({
         session_id: sid,
@@ -208,6 +229,11 @@ export async function startSessionTracking(profile: any, session: any): Promise<
     const status = currentRow?.gps_status || 'pending';
     if (status === 'granted') {
       captureGps();
+    } else if (status === 'denied') {
+      // The user may have unblocked location in the browser settings
+      // since (the blocked-help card tells them to reload) — retry
+      // quietly; if it is still blocked this fails silently.
+      captureGps(false);
     } else if (status === 'pending') {
       let asked = false;
       try { asked = localStorage.getItem(PROMPT_DONE_KEY) === '1'; } catch {}
@@ -219,13 +245,16 @@ export async function startSessionTracking(profile: any, session: any): Promise<
   } catch {}
 }
 
-export async function stopSessionTracking(deleteRow: boolean = true): Promise<void> {
+export async function stopSessionTracking(markEnded: boolean = true): Promise<void> {
   if (heartbeatTimer) { clearInterval(heartbeatTimer); heartbeatTimer = null; }
   if (realtimeChannel) { try { supabase.removeChannel(realtimeChannel); } catch {} realtimeChannel = null; }
   const sid = activeSessionId;
   activeSessionId = null;
   currentRow = null;
-  if (deleteRow && sid) {
-    try { await supabase.from('user_sessions').delete().eq('session_id', sid); } catch {}
+  if (markEnded && sid) {
+    // Keep the row as history for the admin Logged Out Users list —
+    // just stamp when this session ended.
+    const now = new Date().toISOString();
+    try { await supabase.from('user_sessions').update({ ended_at: now, last_seen_at: now }).eq('session_id', sid); } catch {}
   }
 }
