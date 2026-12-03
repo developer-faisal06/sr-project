@@ -3,7 +3,7 @@ import {
   Menu, X, Home, Info, LineChart, Layers, ShieldCheck, LayoutDashboard, TrendingUp,
   Users, Bell, ArrowLeftRight, Download, Upload, RefreshCw, Headphones, Settings,
   LogOut, Clock, CreditCard, Wallet, Bot, MessagesSquare, Inbox, Sliders, LayoutPanelTop,
-  Megaphone, ChevronRight, Shield, PanelLeftClose, PanelLeftOpen
+  Megaphone, ChevronRight, Shield, PanelLeftClose, PanelLeftOpen, MonitorSmartphone
 } from 'lucide-react';
 
 const getNavPublicItems = (isLoggedIn, userRole) => {
@@ -38,6 +38,7 @@ const adminSections = [
       ['home', 'Home', Home],
       ['dashboard', 'Admin Panel', Shield],
       ['notifications', 'Notifications', Bell],
+      ['devices', 'Logged In Devices', MonitorSmartphone],
       ['withdrawals', 'Withdrawals Queue', Clock],
       ['notice', 'Notice', Megaphone],
       ['locks', 'Lock & Release', Shield],

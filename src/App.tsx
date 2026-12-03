@@ -9,6 +9,8 @@ import RoiCalculator from './components/RoiCalculator';
 import BottomBar from './components/BottomBar';
 import Footer from './components/Footer';
 import AuthModal from './components/AuthModal';
+import LocationSecurityPrompt from './components/LocationSecurityPrompt';
+import { startSessionTracking, stopSessionTracking } from './lib/sessionTracker';
 import VideoModal from './components/VideoModal';
 import { InvestModal, WithdrawModal } from './components/TransactionModals';
 import AboutPage from './components/pages/AboutPage';
@@ -463,6 +465,9 @@ export default function App({ initialSettings }: any = {}) {
       };
       if (!mounted) return;
       setAuthLoading(false);
+      // Register this device/session for the admin Logged In Devices
+      // tab (idempotent per auth session; fire-and-forget).
+      startSessionTracking(currentUser, session);
       sa(currentUser);
       setAuthUser(currentUser);
       setUserData((previous) => ({ ...previous, ...currentUser }));
@@ -565,6 +570,9 @@ export default function App({ initialSettings }: any = {}) {
   // and getSession() silently resurrects the login on the next load). The
   // final sweep removes any leftover sb-*-auth-token key as a guarantee.
   const performLogout = async () => {
+    // Remove this device's live-session row while the auth token is
+    // still valid (after sign-out the delete would fail RLS).
+    await stopSessionTracking();
     sa(null);
     clearSessionStart();
     try { localStorage.removeItem(PAGE_KEY); } catch {}
@@ -598,6 +606,15 @@ export default function App({ initialSettings }: any = {}) {
     setActivePage('home');
     notifySuccess('Signed out', 'You have been logged out.');
   };
+
+  // The admin can force-logout a device from the Logged In Devices tab;
+  // the session tracker signals it through this event.
+  useEffect(() => {
+    const handler = () => { void performLogout(); };
+    window.addEventListener('sr:force-logout', handler);
+    return () => window.removeEventListener('sr:force-logout', handler);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   // Every logout entry point (nav drawer, dashboard header/sidebar, admin
   // dropdown) calls this. The confirmation is an in-app sonner action toast,
@@ -1211,6 +1228,8 @@ export default function App({ initialSettings }: any = {}) {
         onClose={() => { setRecoveryMode(false); setAuthModal({ isOpen: false, mode: 'login' }); }}
         onAuthSuccess={onAuth}
       />
+
+      <LocationSecurityPrompt />
 
       <VideoModal isOpen={videoOpen} onClose={() => setVideoOpen(false)} />
 

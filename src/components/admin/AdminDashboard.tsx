@@ -33,6 +33,7 @@ import AdminTopNav from './AdminTopNav';
 import TabErrorBoundary from './TabErrorBoundary';
 import AdminOverview from './AdminOverview';
 import AdminNotificationsView from './AdminNotificationsView';
+import LoggedInDevicesView from './LoggedInDevicesView';
 
 // The only tab ids this dashboard can render. Anything else stored in
 // localStorage or arriving via a navigation event (e.g. 'dashboard',
@@ -40,7 +41,7 @@ import AdminNotificationsView from './AdminNotificationsView';
 // otherwise the dashboard strands on "This section is not available"
 // and keeps re-saving the bad value, breaking every later visit.
 const ADMIN_TAB_IDS = [
-  'dashboard', 'notifications', 'withdrawals', 'profit-logs', 'locks', 'deposits', 'plans', 'users',
+  'dashboard', 'notifications', 'devices', 'withdrawals', 'profit-logs', 'locks', 'deposits', 'plans', 'users',
   'kyc-review', 'referral', 'payments', 'notice', 'config',
   'ai-support', 'support-messages', 'support-tickets',
   'support-customization', 'support-builder', 'support-faq', 'inbox'
@@ -172,6 +173,7 @@ export default function AdminDashboard({
 
     'dashboard': 'Admin Dashboard',
     'notifications': 'Notifications',
+    'devices': 'Logged In Devices',
     'withdrawals': 'Withdrawals Queue',
     'profit-logs': 'Daily Profit Logs',
     'locks': 'Lock Management',
@@ -268,6 +270,10 @@ export default function AdminDashboard({
               else if (type === 'ACCOUNT') setActiveTab('users');
               else if (type === 'INBOX') setActiveTab('inbox');
             }} />
+          )}
+
+          {activeTab === 'devices' && (
+            <LoggedInDevicesView />
           )}
 
           {activeTab === 'withdrawals' && (
