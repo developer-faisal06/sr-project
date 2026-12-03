@@ -12,11 +12,16 @@ export default function manifest(): MetadataRoute.Manifest {
     scope: '/',
     display: 'standalone',
     orientation: 'portrait',
-    // Self-reference so Chrome's getInstalledRelatedApps() can detect
-    // that this PWA is already installed on the device — the menus
-    // hide their "Install App" item when it is.
+    // Related apps so Chrome's getInstalledRelatedApps() can detect an
+    // existing install when "Install App" is tapped: the PWA itself
+    // (webapp self-reference) and the Android APK (platform "play" with
+    // the app's package id — detection works because the APK is linked
+    // to this site through /.well-known/assetlinks.json and its own
+    // asset statements). When either is found, the install popup says
+    // the app is already installed instead of downloading again.
     related_applications: [
-      { platform: 'webapp', url: 'https://srinvestmu.vercel.app/manifest.webmanifest' }
+      { platform: 'webapp', url: 'https://srinvestmu.vercel.app/manifest.webmanifest' },
+      { platform: 'play', id: 'com.srinvestment.app' }
     ],
     background_color: '#051330',
     theme_color: '#07193d',

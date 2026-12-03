@@ -1,86 +1,175 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { CheckCircle2, Download, FileDown, Globe, X } from 'lucide-react';
-import { APK_DOWNLOAD_URL, promptInstallWeb } from '../lib/installApp';
+import { CheckCircle2, Download, Loader2, X } from 'lucide-react';
+import { APK_DOWNLOAD_URL, detectAppInstalled } from '../lib/installApp';
 
-// Shown on Android when "Install App" is tapped: the SR Investment
-// APK download starts immediately (see startApkDownload in
-// installApp.ts) and this modal tells the visitor exactly what to do
-// with the downloaded file. The APK is a Trusted Web Activity shell
-// around the live site — website updates reach the app automatically,
-// and push notifications work through the phone's browser engine.
+// Android APK install popup — Noman's spec (2026-12-03), kept minimal
+// on purpose: no extra text, just the state of the install.
+//  1. Tap "Install App" → the popup first CHECKS whether the app is
+//     already installed on this device (detectAppInstalled — the
+//     browser's installed-apps check, linked to the APK through the
+//     site's assetlinks; no extra permission is needed for it).
+//  2. Already installed → the popup says so, with an Open App button.
+//  3. Not installed → the APK downloads INSIDE the popup with a live
+//     progress bar ("Downloading…") for exactly as long as the
+//     download takes; when it finishes, the file is saved to the
+//     device and the popup switches to a single Install button,
+//     which opens the downloaded file so Android's installer runs.
+type Phase = 'hidden' | 'checking' | 'downloading' | 'ready' | 'already' | 'error';
+
+const OPEN_APP_INTENT =
+  'intent://srinvestmu.vercel.app/#Intent;scheme=https;package=com.srinvestment.app;action=android.intent.action.VIEW;end';
+
 export default function ApkDownloadModal() {
-  const [open, setOpen] = useState(false);
+  const [phase, setPhase] = useState<Phase>('hidden');
   const [mounted, setMounted] = useState(false);
+  const [received, setReceived] = useState(0);
+  const [total, setTotal] = useState(0);
+  const abortRef = useRef<AbortController | null>(null);
+  const blobUrlRef = useRef<string | null>(null);
+  const phaseRef = useRef<Phase>('hidden');
+  phaseRef.current = phase;
 
   useEffect(() => { setMounted(true); }, []);
 
+  const close = () => {
+    abortRef.current?.abort();
+    if (blobUrlRef.current) { URL.revokeObjectURL(blobUrlRef.current); blobUrlRef.current = null; }
+    setPhase('hidden');
+  };
+
+  const saveBlob = (blob: Blob) => {
+    if (blobUrlRef.current) URL.revokeObjectURL(blobUrlRef.current);
+    const url = URL.createObjectURL(blob);
+    blobUrlRef.current = url;
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = 'sr-investment.apk';
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+  };
+
+  const startDownload = async () => {
+    setReceived(0);
+    setTotal(0);
+    setPhase('downloading');
+    const ctrl = new AbortController();
+    abortRef.current = ctrl;
+    try {
+      const res = await fetch(APK_DOWNLOAD_URL, { signal: ctrl.signal });
+      if (!res.ok || !res.body) throw new Error('download failed');
+      const len = Number(res.headers.get('content-length') || 0);
+      if (len > 0) setTotal(len);
+      const reader = res.body.getReader();
+      const chunks: BlobPart[] = [];
+      let got = 0;
+      for (;;) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        if (value) {
+          chunks.push(value as BlobPart);
+          got += value.byteLength;
+          setReceived(got);
+        }
+      }
+      if (phaseRef.current === 'hidden') return;
+      saveBlob(new Blob(chunks, { type: 'application/vnd.android.package-archive' }));
+      setPhase('ready');
+    } catch {
+      if (phaseRef.current !== 'hidden') setPhase('error');
+    }
+  };
+
+  const begin = async () => {
+    setPhase('checking');
+    let installed = false;
+    try { installed = await detectAppInstalled(); } catch { installed = false; }
+    if (phaseRef.current === 'hidden') return;
+    if (installed) {
+      setPhase('already');
+      return;
+    }
+    startDownload();
+  };
+
   useEffect(() => {
-    const onDownload = () => setOpen(true);
-    const onInstalled = () => setOpen(false);
-    window.addEventListener('sr:apk-download', onDownload);
+    const onStart = () => { begin(); };
+    const onInstalled = () => { if (phaseRef.current !== 'hidden') close(); };
+    window.addEventListener('sr:apk-install', onStart);
     window.addEventListener('sr:app-installed', onInstalled);
     return () => {
-      window.removeEventListener('sr:apk-download', onDownload);
+      window.removeEventListener('sr:apk-install', onStart);
       window.removeEventListener('sr:app-installed', onInstalled);
     };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  useEffect(() => {
-    if (!open) return;
-    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') setOpen(false); };
-    document.addEventListener('keydown', onKey);
-    return () => document.removeEventListener('keydown', onKey);
-  }, [open ]);
+  if (phase === 'hidden' || !mounted) return null;
 
-  if (!open || !mounted) return null;
-
-  const li = (num: string, body: React.ReactNode) => (
-    <li className="flex gap-2.5"><span className="font-black text-cyan-300">{num}.</span><span>{body}</span></li>
-  );
-  const b = (t: React.ReactNode) => <b className="text-white">{t}</b>;
+  const pct = total > 0 ? Math.min(100, Math.round((received / total) * 100)) : 0;
+  const mb = (n: number) => (n / 1048576).toFixed(1);
 
   return createPortal(
-    <div className="fixed inset-0 z-[245] flex items-center justify-center p-4 bg-black/70 backdrop-blur-sm" onClick={() => setOpen(false)} role="dialog" aria-modal="true" aria-label="Download the SR Investment app">
-      <div className="relative w-full max-w-md rounded-2xl border border-cyan-400/40 bg-[#07193d] shadow-2xl overflow-hidden" onClick={(e) => e.stopPropagation()}>
+    <div className="fixed inset-0 z-[245] flex items-center justify-center p-4 bg-black/70 backdrop-blur-sm" role="dialog" aria-modal="true" aria-label="Install the SR Investment app">
+      <div className="relative w-full max-w-sm rounded-2xl border border-cyan-400/40 bg-[#07193d] shadow-2xl overflow-hidden">
         <div className="h-1.5 w-full bg-gradient-to-r from-cyan-500 via-sky-400 to-blue-600" />
-        <div className="p-5 sm:p-6">
-          <div className="flex items-start justify-between gap-3 mb-3">
-            <span className="inline-flex items-center gap-2 px-2.5 py-1 rounded-full bg-cyan-400/10 border border-cyan-400/30 text-cyan-300 text-[10px] font-black uppercase tracking-wider">
-              <Download className="w-3.5 h-3.5" /> Android App
-            </span>
-            <button type="button" onClick={() => setOpen(false)} aria-label="Close" className="p-1.5 rounded-full bg-white/5 hover:bg-white/15 text-slate-300 cursor-pointer shrink-0">
-              <X className="w-4 h-4" />
-            </button>
-          </div>
+        <button type="button" onClick={close} aria-label="Close" className="absolute top-3 right-3 p-1.5 rounded-full bg-white/5 hover:bg-white/15 text-slate-300 cursor-pointer">
+          <X className="w-4 h-4" />
+        </button>
+        <div className="p-6 text-center">
+          {phase === 'checking' && (
+            <>
+              <Loader2 className="w-12 h-12 mx-auto text-cyan-300 animate-spin" />
+              <p className="mt-4 text-sm font-bold text-slate-200">Checking…</p>
+            </>
+          )}
 
-          <h3 className="text-base sm:text-lg font-black text-white flex items-center gap-2">
-            <FileDown className="w-5 h-5 text-emerald-400" /> Your app is downloading
-          </h3>
-          <p className="mt-2 text-sm leading-relaxed text-slate-300">
-            The <b className="text-white">SR Investment</b> app file (sr-investment.apk) is downloading now. Then:
-          </p>
+          {phase === 'downloading' && (
+            <>
+              <Download className="w-12 h-12 mx-auto text-cyan-300" />
+              <h3 className="mt-4 text-lg font-black text-white">Downloading…</h3>
+              <div className="mt-4 h-2.5 w-full rounded-full bg-white/10 overflow-hidden">
+                <div className="h-full rounded-full bg-gradient-to-r from-cyan-500 to-blue-500 transition-all duration-200" style={{ width: total > 0 ? `${pct}%` : '40%' }} />
+              </div>
+              <p className="mt-2.5 text-xs font-bold text-slate-300">
+                {total > 0 ? <>{pct}% · {mb(received)} MB / {mb(total)} MB</> : <>{mb(received)} MB</>}
+              </p>
+            </>
+          )}
 
-          <ol className="mt-4 space-y-2.5 text-sm text-slate-200 list-none">
-            {li('1', <>Open the downloaded file — tap the download notification, or find {b('sr-investment.apk')} in your {b('Downloads')} folder.</>)}
-            {li('2', <>Tap {b('“Install”')}. If Android asks to allow installs from your browser, tap {b('Allow')} once — that is Android's normal question for any app downloaded outside the Play Store.</>)}
-            {li('3', <>Tap {b('“Open”')} — SR Investment is now on your phone, with instant push alerts.</>)}
-          </ol>
+          {phase === 'ready' && (
+            <>
+              <CheckCircle2 className="w-12 h-12 mx-auto text-emerald-400" />
+              <h3 className="mt-4 text-lg font-black text-white">Download complete</h3>
+              <a
+                href={blobUrlRef.current || APK_DOWNLOAD_URL}
+                download="sr-investment.apk"
+                className="mt-5 flex items-center justify-center gap-2 w-full py-3 rounded-xl bg-emerald-500 text-slate-950 font-black text-sm hover:brightness-110 transition"
+              >
+                <Download className="w-4 h-4" /> Install
+              </a>
+            </>
+          )}
 
-          <p className="mt-4 flex items-start gap-2 rounded-xl border border-emerald-400/30 bg-emerald-400/10 px-3 py-2.5 text-xs leading-relaxed text-emerald-200">
-            <CheckCircle2 className="w-4 h-4 shrink-0 mt-0.5" />
-            <span>The app always shows the latest website — every update we publish appears in the app automatically. No re-install is ever needed.</span>
-          </p>
+          {phase === 'already' && (
+            <>
+              <CheckCircle2 className="w-12 h-12 mx-auto text-emerald-400" />
+              <h3 className="mt-4 text-base font-black text-white leading-snug">SR Investment is already installed on your device.</h3>
+              <a href={OPEN_APP_INTENT} className="mt-5 flex items-center justify-center gap-2 w-full py-3 rounded-xl bg-cyan-500 text-slate-950 font-black text-sm hover:brightness-110 transition">
+                Open App
+              </a>
+            </>
+          )}
 
-          <a href={APK_DOWNLOAD_URL} download="sr-investment.apk" className="mt-4 flex items-center justify-center gap-2 w-full py-2.5 rounded-xl bg-emerald-500 text-slate-950 font-black text-sm hover:brightness-110 transition">
-            <Download className="w-4 h-4" /> Download again
-          </a>
-          <button type="button" onClick={() => { setOpen(false); promptInstallWeb(); }} className="mt-2.5 flex items-center justify-center gap-2 w-full py-2.5 rounded-xl border border-cyan-400/40 text-cyan-300 font-bold text-xs hover:bg-cyan-400/10 transition cursor-pointer">
-            <Globe className="w-3.5 h-3.5" /> Install the web version instead (no file)
-          </button>
-          <button type="button" onClick={() => setOpen(false)} className="mt-2.5 w-full py-2.5 rounded-xl bg-cyan-500 text-slate-950 font-black text-sm hover:brightness-110 transition cursor-pointer">
-            Got it
-          </button>
+          {phase === 'error' && (
+            <>
+              <h3 className="mt-2 text-base font-black text-white">Download failed</h3>
+              <button type="button" onClick={startDownload} className="mt-5 w-full py-3 rounded-xl bg-cyan-500 text-slate-950 font-black text-sm hover:brightness-110 transition cursor-pointer">
+                Try again
+              </button>
+            </>
+          )}
         </div>
       </div>
     </div>,

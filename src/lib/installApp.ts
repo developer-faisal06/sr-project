@@ -61,15 +61,16 @@ export async function detectAppInstalled(): Promise<boolean> {
 }
 
 // React hook for menus: false = show "Install App", true = hide it.
-// Re-checks whenever an install completes in this session.
+// Per Noman's 2026-12-03 spec the item is hidden ONLY while running
+// inside the installed app itself (standalone) — when the app is
+// installed but the visitor is in a browser, the item stays visible
+// and tapping it reports "already installed" (the check runs inside
+// the install flow, see promptInstall / ApkDownloadModal).
 export function useAppInstalled(): boolean {
   const [installed, setInstalled] = useState(false);
   useEffect(() => {
     let alive = true;
-    const check = async () => {
-      const v = await detectAppInstalled();
-      if (alive) setInstalled(v);
-    };
+    const check = () => { if (alive) setInstalled(isRunningAsInstalledApp()); };
     check();
     const onInstalled = () => { if (alive) setInstalled(true); };
     window.addEventListener('sr:app-installed', onInstalled);
@@ -289,15 +290,13 @@ export function isAndroidDevice(): boolean {
 }
 
 export function startApkDownload(): void {
-  try {
-    const a = document.createElement('a');
-    a.href = APK_DOWNLOAD_URL;
-    a.download = 'sr-investment.apk';
-    document.body.appendChild(a);
-    a.click();
-    a.remove();
-  } catch { /* download still offered inside the modal */ }
-  window.dispatchEvent(new CustomEvent('sr:apk-download'));
+  // Opens the APK install popup, which first checks whether the app
+  // is already installed on this device (detectAppInstalled — the
+  // browser's installed-apps check, linked to the APK through
+  // assetlinks; no extra permission is needed) and only downloads
+  // when it is not, showing real download progress and then an
+  // Install button (Noman's spec, 2026-12-03).
+  window.dispatchEvent(new CustomEvent('sr:apk-install'));
 }
 
 export async function promptInstall(): Promise<void> {
