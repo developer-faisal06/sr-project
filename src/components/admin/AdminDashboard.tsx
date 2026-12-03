@@ -7,7 +7,7 @@ import {
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { notifySuccess, notifyError } from '../../lib/notify';
-import { updateProfileRecord, processEmailQueue } from '../../services/api';
+import { updateProfileRecord, processEmailQueue, processPushQueue } from '../../services/api';
 import UserManagement from './UserManagement';
 import DailyProfitLogs from './DailyProfitLogs';
 
@@ -124,6 +124,7 @@ export default function AdminDashboard({
   // referral commissions) whenever the admin panel opens.
   React.useEffect(() => {
     processEmailQueue().catch(() => {});
+    processPushQueue().catch(() => {});
   }, []);
 
   const pendingCount = withdrawals.filter((w) => w.status === 'Pending').length;

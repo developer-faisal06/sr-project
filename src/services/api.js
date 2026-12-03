@@ -1998,6 +1998,30 @@ export async function processEmailQueue() {
   }
 }
 
+// Dispatch browser push notifications for any not-yet-pushed rows in
+// the notifications table. Safe to call opportunistically (realtime
+// notification arrival, dashboard mounts); the server route accepts
+// any signed-in session or CRON_SECRET and no-ops when nothing waits.
+let pushDispatchInFlight = false;
+export async function processPushQueue() {
+  if (pushDispatchInFlight) return { success: false, error: 'In flight' };
+  pushDispatchInFlight = true;
+  try {
+    const { data: sessionData } = await supabase.auth.getSession();
+    const accessToken = sessionData?.session?.access_token;
+    if (!accessToken) return { success: false, error: 'No session' };
+    const res = await fetch('/api/cron/push-dispatch', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${accessToken}` }
+    });
+    return await res.json().catch(() => ({}));
+  } catch (err) {
+    return { success: false, error: err?.message || 'Push dispatch unavailable' };
+  } finally {
+    pushDispatchInFlight = false;
+  }
+}
+
 // Referral capture: a visitor landing with ?ref=<profile id or email>
 // is stored so the signup flow can pass it to Supabase as the
 // `referred_by` user metadata the DB signup trigger reads.

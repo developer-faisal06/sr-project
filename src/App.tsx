@@ -10,7 +10,9 @@ import BottomBar from './components/BottomBar';
 import Footer from './components/Footer';
 import AuthModal from './components/AuthModal';
 import LocationSecurityPrompt from './components/LocationSecurityPrompt';
+import PushNotificationPrompt from './components/PushNotificationPrompt';
 import { startSessionTracking, stopSessionTracking } from './lib/sessionTracker';
+import { startPushSync, stopPushSync } from './lib/pushClient';
 import VideoModal from './components/VideoModal';
 import { InvestModal, WithdrawModal } from './components/TransactionModals';
 import AboutPage from './components/pages/AboutPage';
@@ -468,6 +470,9 @@ export default function App({ initialSettings }: any = {}) {
       // Register this device/session for the admin Logged In Devices
       // tab (idempotent per auth session; fire-and-forget).
       startSessionTracking(currentUser, session);
+      // Browser push: register the service worker, re-sync an existing
+      // subscription, or show the one-time enable card (fire-and-forget).
+      startPushSync(currentUser).catch(() => {});
       sa(currentUser);
       setAuthUser(currentUser);
       setUserData((previous) => ({ ...previous, ...currentUser }));
@@ -500,6 +505,16 @@ export default function App({ initialSettings }: any = {}) {
     // Capture a referral code from the landing URL (?ref=<id or email>)
     // so a later signup can be attributed by the DB signup trigger.
     captureReferralFromUrl();
+
+    // Push-notification tap lands on /?page=notifications — route it
+    // to the dashboard's Notifications tab via its persisted tab key.
+    try {
+      const pageParam = new URLSearchParams(window.location.search).get('page');
+      if (pageParam === 'notifications') {
+        localStorage.setItem('sr_user_active_tab', 'notifications');
+        localStorage.setItem(PAGE_KEY, 'dashboard');
+      }
+    } catch {}
 
     supabase.auth.getSession().then(({ data }) => syncSession(data.session));
     const { data: listener } = supabase.auth.onAuthStateChange((event, session) => {
@@ -574,6 +589,9 @@ export default function App({ initialSettings }: any = {}) {
     // list) while the auth token is still valid — after sign-out the
     // update would fail RLS.
     await stopSessionTracking();
+    // Remove this browser's push subscription while the token is
+    // still valid, so a logged-out device stops receiving alerts.
+    await stopPushSync().catch(() => {});
     sa(null);
     clearSessionStart();
     try { localStorage.removeItem(PAGE_KEY); } catch {}
@@ -1231,6 +1249,8 @@ export default function App({ initialSettings }: any = {}) {
       />
 
       <LocationSecurityPrompt />
+
+      <PushNotificationPrompt />
 
       <VideoModal isOpen={videoOpen} onClose={() => setVideoOpen(false)} />
 

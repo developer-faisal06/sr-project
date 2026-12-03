@@ -1,7 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Bell, CheckCheck, ExternalLink } from 'lucide-react';
-import { fetchNotifications, markAllNotificationsRead, markNotificationRead, markNotificationSeen, markBroadcastsRead, withBroadcastReadState } from '../services/api';
+import { fetchNotifications, markAllNotificationsRead, markNotificationRead, markNotificationSeen, markBroadcastsRead, withBroadcastReadState, processPushQueue } from '../services/api';
 import { supabase } from '../lib/supabaseClient';
 import NotificationDetailModal from './NotificationDetailModal';
 
@@ -50,8 +50,15 @@ export default function NotificationCenter({ userId, isAdmin = false, onNavigate
 
   useEffect(() => {
     load();
+    // Catch up any notifications created while this user was offline
+    // (e.g. DB money events) — pushes them to their other devices.
+    processPushQueue().catch(() => {});
     if (!userId && !isAdmin) return undefined;
     const applyChange = (payload: any) => {
+      // A brand-new notification row also needs a browser push to its
+      // recipient(s) — trigger a dispatch pass (throttled server-side
+      // by the pushed_at watermark; the helper self-guards re-entry).
+      if (payload.eventType === 'INSERT') processPushQueue().catch(() => {});
       if (payload.eventType === 'DELETE') setItems((rows) => rows.filter((row) => row.id !== payload.old.id));
       else if (payload.eventType === 'INSERT' && !isOtpNotification(payload.new)) setItems((rows) => [withBroadcastReadState(payload.new), ...rows.filter((row) => row.id !== payload.new.id)]);
       else if (payload.eventType === 'UPDATE') setItems((rows) => rows.map((row) => row.id === payload.new.id ? withBroadcastReadState(payload.new) : row));
