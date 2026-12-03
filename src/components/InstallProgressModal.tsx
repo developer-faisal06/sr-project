@@ -1,8 +1,8 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { CheckCircle2, Loader2, X } from 'lucide-react';
-import { detectAppInstalled, guessBrowserKind, refineBrowserKind, type BrowserKind } from '../lib/installApp';
-import { InstallSteps } from './InstallHelpModal';
+import { detectAppInstalled, diagnoseInstall, guessBrowserKind, refineBrowserKind, type BrowserKind, type InstallDiagnosis } from '../lib/installApp';
+import { DiagnosisSummary, InstallSteps } from './InstallHelpModal';
 
 // The install overlay, driven by `sr:install-progress` events from
 // src/lib/installApp.ts. Noman's rules:
@@ -20,6 +20,7 @@ export default function InstallProgressModal() {
   const [state, setState] = useState<'hidden' | 'prompting' | 'installing' | 'manual' | 'done'>('hidden');
   const [mounted, setMounted] = useState(false);
   const [kind, setKind] = useState<BrowserKind>('desktop');
+  const [diagnosis, setDiagnosis] = useState<InstallDiagnosis | null>(null);
   const stateRef = useRef(state);
   stateRef.current = state;
   const manualWatchRef = useRef(false);
@@ -80,6 +81,8 @@ export default function InstallProgressModal() {
         if (s === 'installing') startPolling(45000);
       } else if (s === 'manual') {
         setState('manual');
+        setDiagnosis(null);
+        diagnoseInstall().then((d) => { setDiagnosis(d); setKind(d.kind); }).catch(() => {});
         startPolling(120000);
       } else if (s === 'manual-watch') {
         // The help modal is showing the steps; watch quietly so a
@@ -138,6 +141,7 @@ export default function InstallProgressModal() {
                 Your browser stopped the automatic install, so finish it from the menu — this window closes by
                 itself the moment the install completes:
               </p>
+              {diagnosis && <DiagnosisSummary diagnosis={diagnosis} />}
               <InstallSteps kind={kind} />
             </>
           ) : (

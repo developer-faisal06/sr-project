@@ -90,17 +90,158 @@ function progress(state: string) {
 // sync guess comes first, the async Brave check refines it. The
 // install steps differ per browser, and Brave has an extra gotcha:
 // its Shields can block the service worker an install depends on.
-export type BrowserKind = 'ios' | 'brave' | 'firefox' | 'samsung' | 'edge' | 'android' | 'desktop';
+export type BrowserKind = 'ios' | 'brave' | 'firefox' | 'opera' | 'samsung' | 'edge' | 'android' | 'desktop';
 
 export function guessBrowserKind(): BrowserKind {
   if (typeof navigator === 'undefined') return 'desktop';
   const ua = navigator.userAgent || '';
   if (/iphone|ipad|ipod/i.test(ua) || (/macintosh/i.test(ua) && 'ontouchend' in document)) return 'ios';
   if (/firefox/i.test(ua)) return 'firefox';
+  if (/opr\/|opera/i.test(ua)) return 'opera';
   if (/samsungbrowser/i.test(ua)) return 'samsung';
   if (/edg/i.test(ua)) return 'edge';
   if (/android/i.test(ua)) return 'android';
   return 'desktop';
+}
+
+export const BROWSER_LABELS: Record<BrowserKind, string> = {
+  ios: 'Safari (iPhone/iPad)',
+  brave: 'Brave',
+  firefox: 'Firefox',
+  opera: 'Opera',
+  samsung: 'Samsung Internet',
+  edge: 'Microsoft Edge',
+  android: 'Chrome',
+  desktop: 'Chrome / Chromium'
+};
+
+// ---------------------------------------------------------------------------
+// Live install diagnosis — Noman's requirement: when an install cannot
+// happen, the site itself must SAY why, naming the problem found in
+// the visitor's own browser ("your browser's X is why this won't
+// install") instead of failing silently. diagnoseInstall() checks, in
+// the visitor's real browser: service-worker state (blocked by Brave
+// Shields / private mode → the #1 silent killer), whether the app is
+// already installed, whether the browser has offered the one-tap
+// prompt, and which install route the browser family supports.
+// ---------------------------------------------------------------------------
+
+export interface InstallProblem {
+  code: string;
+  blocking: boolean;
+  title: string;
+  detail: string;
+  fix?: string;
+}
+
+export interface InstallDiagnosis {
+  kind: BrowserKind;
+  label: string;
+  promptReady: boolean;
+  swState: 'active' | 'waiting' | 'none' | 'unsupported';
+  alreadyInstalled: boolean;
+  standalone: boolean;
+  problems: InstallProblem[];
+}
+
+export async function diagnoseInstall(): Promise<InstallDiagnosis> {
+  const kind = await refineBrowserKind(guessBrowserKind());
+  const standalone = isRunningAsInstalledApp();
+  const alreadyInstalled = standalone || (await detectAppInstalled());
+
+  let swState: InstallDiagnosis['swState'] = 'unsupported';
+  if ('serviceWorker' in navigator) {
+    try {
+      let reg = await navigator.serviceWorker.getRegistration('/');
+      if (!reg) {
+        // Not registered (blocked at first load?) — try once more.
+        try { reg = await navigator.serviceWorker.register('/sw.js'); } catch { /* blocked */ }
+        if (reg) await new Promise((r) => setTimeout(r, 800));
+        reg = (await navigator.serviceWorker.getRegistration('/')) || reg;
+      }
+      swState = reg?.active ? 'active' : reg ? 'waiting' : 'none';
+    } catch {
+      swState = 'none';
+    }
+  }
+
+  const promptReady = hasNativeInstallPrompt();
+  const problems: InstallProblem[] = [];
+
+  if (!standalone && alreadyInstalled) {
+    problems.push({
+      code: 'already-installed',
+      blocking: true,
+      title: 'The app is already installed on this device',
+      detail: 'That is why the browser will not install it again. Look for the SR Investment icon in your app list (swipe up on the home screen) — it is already there.',
+    });
+  }
+
+  if (!standalone && (swState === 'none' || swState === 'unsupported')) {
+    problems.push({
+      code: 'sw-blocked',
+      blocking: true,
+      title: 'Your browser is blocking the app worker',
+      detail:
+        kind === 'brave'
+          ? 'The install needs a small background worker (a service worker). Brave Shields — or a private window — is preventing it from running on this site, so Brave cannot prepare the app.'
+          : 'The install needs a small background worker (a service worker), and your browser is preventing it from running on this site. This also happens in private / incognito windows.',
+      fix:
+        kind === 'brave'
+          ? 'Tap the lion (Shields) icon in the address bar → turn Shields DOWN for this site → reload the page → tap Install App again.'
+          : 'Open the site in a normal (non-private) browser window, allow site data/cookies for it, then try again.',
+    });
+  }
+
+  if (!standalone && !alreadyInstalled && swState === 'active' && !promptReady) {
+    if (kind === 'brave') {
+      problems.push({
+        code: 'brave-no-prompt',
+        blocking: true,
+        title: 'Brave has not offered the one-tap install',
+        detail: 'Everything on the site is ready, but Brave itself has not released its automatic install for this visit — with Shields up, Brave often withholds it.',
+        fix: 'Install from the ⋮ menu → “Install app”, or: lion icon → Shields DOWN → reload → tap Install App again.',
+      });
+    } else if (kind === 'firefox') {
+      problems.push({
+        code: 'menu-only',
+        blocking: false,
+        title: 'Firefox installs from its own menu',
+        detail: 'Firefox does not let websites start an install — the button lives in the browser menu. This site fully supports it: Firefox will offer “Install” because the site meets every requirement.',
+      });
+    } else if (kind === 'opera') {
+      problems.push({
+        code: 'menu-only',
+        blocking: false,
+        title: 'Opera installs from its own menu',
+        detail: 'Opera does not let websites start an install — use Opera’s menu as shown below and the app icon will be added to your home screen.',
+      });
+    } else if (kind === 'ios') {
+      problems.push({
+        code: 'menu-only',
+        blocking: false,
+        title: 'iPhone installs from the Share menu',
+        detail: 'Apple only allows the install from Safari’s Share sheet — no website can start it directly. Follow the three steps below.',
+      });
+    } else {
+      problems.push({
+        code: 'prompt-pending',
+        blocking: false,
+        title: 'One-tap install is not ready in this visit yet',
+        detail: 'Your browser offers the automatic install after the site has been open a short while. You can wait a few seconds and tap Install App again — or install right now from the browser menu below.',
+      });
+    }
+  }
+
+  return {
+    kind,
+    label: BROWSER_LABELS[kind],
+    promptReady,
+    swState,
+    alreadyInstalled,
+    standalone,
+    problems,
+  };
 }
 
 let braveCache: boolean | null = null;
