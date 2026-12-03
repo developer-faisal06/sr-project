@@ -1086,28 +1086,19 @@ export default function App({ initialSettings }: any = {}) {
 
   const isUserDashboard = activePage === 'dashboard' && !isAdmin;
   const isAdminDashboard = (activePage === 'admin' || (activePage === 'dashboard' && isAdmin)) && isAdmin;
-  const showTopNotice = !isAdminDashboard;
+  // The LIVE notice bar stays on the public pages only. The admin
+  // panel never had it, and per Noman (2026-12-03) the user
+  // dashboard drops it too — the header area looks cleaner without
+  // the bar sitting above it. Notices still reach users through
+  // the bell / Notifications tab broadcasts.
+  const showTopNotice = !isAdminDashboard && !isUserDashboard;
 
   return (
     <div className="min-h-screen w-full min-w-0 overflow-x-clip bg-[#040c1d] font-sans">
       <Toaster richColors position="top-center" theme="dark" closeButton />
       <InAppPromptHost />
       <MainNavigation activePage={activePage} isLoggedIn={isLoggedIn} userRole={userRole} user={authUser || userData} onNavigate={nav} onOpenAuth={(m) => setAuthModal({ isOpen: true, mode: m })} onLogout={onLogout} logoUrl={settingsReady ? (settings?.site_logo_url || '') : null} />
-      {showTopNotice && settingsReady && (
-        isUserDashboard ? (
-          // On the user dashboard the notice bar sits like the header card:
-          // same side padding, a small gap on top, rounded corners.
-          <div className="lg:pl-[var(--sr-sb-offset,18rem)] transition-[padding] duration-300">
-            <div className="px-2 sm:px-4 lg:px-6 pt-2 sm:pt-3">
-              <div className="rounded-2xl overflow-hidden border border-amber-500/25 shadow-lg">
-                <TopNoticeBar settings={settings} />
-              </div>
-            </div>
-          </div>
-        ) : (
-          <TopNoticeBar settings={settings} />
-        )
-      )}
+      {showTopNotice && settingsReady && <TopNoticeBar settings={settings} />}
       <main>
         {activePage === 'home' && (
           <>
