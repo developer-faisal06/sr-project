@@ -312,7 +312,7 @@ export default function DashboardPage({
     : maintRemainMs <= 0 ? 'The scheduled window has ended — access will be restored shortly.'
     : `${Math.floor(maintRemainMs / 3600000)}h ${Math.round((maintRemainMs % 3600000) / 60000)}m remaining`;
 
-  const cur = user.currency === 'BDT' ? '৳' : user.currency === 'EUR' ? '€' : '$';
+  const cur = user.currency === 'BDT' ? 'BDT ' : user.currency === 'EUR' ? '€' : '$';
   const fmt = (val) => `${cur}${Number(val || 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 
   const handleSaveProfile = async (profile) => {

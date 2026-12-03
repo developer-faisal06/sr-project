@@ -345,7 +345,7 @@ export default function UserManagement({ users = [], onToggleRole, onToggleStatu
             <label className="text-[11px] font-bold text-amber-300 block mb-1">Preferred Currency</label>
             <select value={form.currency} onChange={(e) => update('currency', e.target.value)} className="w-full px-3.5 py-2.5 bg-[#071738] border border-[#1b3f8a] rounded-xl text-white outline-none focus:border-amber-400 text-base sm:text-xs">
               <option value="USD">USD ($)</option>
-              <option value="BDT">BDT (৳)</option>
+              <option value="BDT">BDT</option>
               <option value="EUR">EUR (€)</option>
               <option value="GBP">GBP (£)</option>
               <option value="MYR">MYR (RM)</option>
@@ -597,7 +597,7 @@ export default function UserManagement({ users = [], onToggleRole, onToggleStatu
                     <label className="text-[11px] font-semibold text-slate-300 block mb-1">Preferred Currency</label>
                     <select value={(editForm as any).currency || 'USD'} onChange={(e) => updateEdit('currency', e.target.value)} className="w-full px-3.5 py-2.5 bg-[#071738] border border-[#1b3f8a] rounded-xl text-white outline-none focus:border-amber-400 text-base sm:text-xs">
                       <option value="USD">USD ($)</option>
-                      <option value="BDT">BDT (৳)</option>
+                      <option value="BDT">BDT</option>
                       <option value="EUR">EUR (€)</option>
                       <option value="GBP">GBP (£)</option>
                       <option value="MYR">MYR (RM)</option>

@@ -8,7 +8,7 @@ interface CurrencyRatesBannerProps {
 
 const CURRENCY_METADATA: Record<string, { name: string; flag: string; symbol: string }> = {
   USD: { name: 'US Dollar', flag: '🇺🇸', symbol: '$' },
-  BDT: { name: 'Bangladeshi Taka', flag: '🇧🇩', symbol: '৳' },
+  BDT: { name: 'Bangladeshi Taka', flag: '🇧🇩', symbol: 'BDT' },
   EUR: { name: 'Euro', flag: '🇪🇺', symbol: '€' },
   GBP: { name: 'British Pound', flag: '🇬🇧', symbol: '£' },
   MYR: { name: 'Malaysian Ringgit', flag: '🇲🇾', symbol: 'RM' },

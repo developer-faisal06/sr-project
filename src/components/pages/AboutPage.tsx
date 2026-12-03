@@ -14,13 +14,10 @@ export default function AboutPage({ onBackHome, minDeposit = 200 }: any) {
           <span>Our Approach &amp; Focus</span>
         </div>
         <h1 className="text-3xl sm:text-5xl font-black text-white">
-          About Us <span className="text-amber-400 font-normal text-2xl sm:text-3xl block mt-1">/ আমাদের সম্পর্কে</span>
+          About Us
         </h1>
         <p className="text-sm sm:text-base text-slate-300 max-w-3xl mx-auto">
           SR Investment is a gold and silver investment platform that gives members structured access to the XAUUSD and XAGUSD markets. Deposits start from ${minDeposit}, daily profit is credited on working days, and every balance, lock period and payout is tracked transparently from your personal dashboard.
-        </p>
-        <p className="text-xs sm:text-sm text-amber-200/90 font-medium max-w-2xl mx-auto">
-          SR Investment একটি গোল্ড ও সিলভার বিনিয়োগ প্ল্যাটফর্ম — সদস্যরা এখানে XAUUSD ও XAGUSD মার্কেটে কাঠামোবদ্ধভাবে বিনিয়োগ করতে পারেন, আর প্রতিটি ব্যালেন্স ও লেনদেন নিজের ড্যাশবোর্ড থেকে সরাসরি দেখতে পারেন।
         </p>
       </div>
 

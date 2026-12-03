@@ -287,7 +287,7 @@ export default function UserSettingsView({ user = {}, onSaveProfile, settings }:
                     {(() => {
                       const currencySymbols: Record<string, { symbol: string; flag: string }> = {
                         USD: { symbol: '$', flag: '🇺🇸' },
-                        BDT: { symbol: '৳', flag: '🇧🇩' },
+                        BDT: { symbol: 'BDT', flag: '🇧🇩' },
                         EUR: { symbol: '€', flag: '🇪🇺' },
                         GBP: { symbol: '£', flag: '🇬🇧' },
                         MYR: { symbol: 'RM', flag: '🇲🇾' },
