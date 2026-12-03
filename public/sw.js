@@ -17,8 +17,10 @@ self.addEventListener('push', (event) => {
   const title = data.title || 'SR Investment';
   const options = {
     body: data.body || '',
-    icon: '/favicon.svg',
-    badge: '/favicon.svg',
+    icon: '/icons/icon-512.png',
+    badge: '/icons/badge-96.png',
+    vibrate: [200, 100, 200],
+    renotify: !!data.tag,
     tag: data.tag || undefined,
     data: { url: data.url || '/?page=notifications' }
   };

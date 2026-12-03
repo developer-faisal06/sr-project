@@ -27,6 +27,66 @@ export function pushSupported(): boolean {
     && !!VAPID_PUBLIC_KEY;
 }
 
+// iOS Safari only delivers Web Push when the site is installed to the
+// Home Screen (Apple's rule, iOS 16.4+). In a plain Safari tab the
+// Push API does not exist, so an Enable button there would be dead —
+// detect that case and show Add-to-Home-Screen instructions instead.
+export function isIosNeedingInstall(): boolean {
+  if (typeof window === 'undefined') return false;
+  const ua = navigator.userAgent || '';
+  const isIos = /iphone|ipad|ipod/i.test(ua)
+    || (navigator.platform === 'MacIntel' && (navigator as any).maxTouchPoints > 1);
+  if (!isIos) return false;
+  const standalone = window.matchMedia?.('(display-mode: standalone)').matches
+    || (navigator as any).standalone === true;
+  return !standalone;
+}
+
+export type PushUiState = 'unsupported' | 'ios-install' | 'on' | 'off' | 'blocked';
+
+// Current push state for THIS browser/device, for the manual control
+// in the Notifications tab.
+export async function getPushUiState(): Promise<PushUiState> {
+  if (typeof window === 'undefined') return 'unsupported';
+  if (isIosNeedingInstall()) return 'ios-install';
+  if (!pushSupported()) return 'unsupported';
+  if (Notification.permission === 'denied') return 'blocked';
+  if (Notification.permission !== 'granted') return 'off';
+  try {
+    const reg = await navigator.serviceWorker.getRegistration('/sw.js');
+    const sub = await reg?.pushManager.getSubscription();
+    return sub ? 'on' : 'off';
+  } catch {
+    return 'off';
+  }
+}
+
+// Manual enable from the Notifications tab (works any time, including
+// after the one-time prompt card was dismissed with Not Now).
+export async function enablePushNow(profileId: string): Promise<PushUiState> {
+  if (!profileId) return getPushUiState();
+  currentProfileId = profileId;
+  if (isIosNeedingInstall()) return 'ios-install';
+  if (!pushSupported()) return 'unsupported';
+  try {
+    const permission = await Notification.requestPermission();
+    if (permission === 'denied') return 'blocked';
+    if (permission !== 'granted') return 'off';
+    // Permission granted but subscription missing (SW cleared, new
+    // device, rotated endpoint) — subscribeAndSave creates it fresh.
+    const ok = await subscribeAndSave(profileId);
+    return ok ? 'on' : 'off';
+  } catch {
+    return getPushUiState();
+  }
+}
+
+// Manual turn-off from the Notifications tab.
+export async function disablePushNow(): Promise<PushUiState> {
+  await stopPushSync();
+  return getPushUiState();
+}
+
 function urlBase64ToUint8Array(base64String: string): Uint8Array {
   const padding = '='.repeat((4 - (base64String.length % 4)) % 4);
   const base64 = (base64String + padding).replace(/-/g, '+').replace(/_/g, '/');
@@ -79,7 +139,22 @@ export function resolvePushPrompt(choice: 'enable' | 'skip') {
 
 // Starts after a successful login (guests are never prompted).
 export async function startPushSync(user: any) {
-  if (!pushSupported() || !user?.id) return;
+  if (!user?.id) return;
+  // iOS in a plain Safari tab: push cannot work until the site is on
+  // the Home Screen — show the install-instructions card once instead
+  // of silently doing nothing.
+  if (isIosNeedingInstall()) {
+    let doneIos = false;
+    try { doneIos = !!localStorage.getItem(PROMPT_DONE_KEY); } catch {}
+    if (doneIos) return;
+    await new Promise<'enable' | 'skip'>((resolve) => {
+      promptResolver = resolve;
+      window.dispatchEvent(new Event('sr:push-prompt'));
+      setTimeout(() => { if (promptResolver) { promptResolver = null; resolve('skip'); } }, 10 * 60 * 1000);
+    });
+    return;
+  }
+  if (!pushSupported()) return;
   currentProfileId = user.id;
   try {
     await navigator.serviceWorker.register('/sw.js');

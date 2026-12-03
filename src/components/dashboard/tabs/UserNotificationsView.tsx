@@ -1,8 +1,9 @@
 import React, { useEffect, useState, useMemo } from 'react';
-import { 
-  Bell, CheckCheck, RefreshCw, Clock, Shield, CreditCard, DollarSign, Users, Headphones, Sparkles, Inbox
+import {
+  Bell, BellRing, BellOff, CheckCheck, RefreshCw, Clock, Shield, CreditCard, DollarSign, Users, Headphones, Sparkles, Inbox
 } from 'lucide-react';
 import { fetchNotifications, markNotificationRead, markAllNotificationsRead, markNotificationSeen, markBroadcastsRead, withBroadcastReadState } from '../../../services/api';
+import { getPushUiState, enablePushNow, disablePushNow } from '../../../lib/pushClient';
 import { supabase } from '../../../lib/supabaseClient';
 import { notifySuccess, notifyError } from '../../../lib/notify';
 import NotificationDetailModal from '../../NotificationDetailModal';
@@ -25,6 +26,26 @@ export default function UserNotificationsView({ user, onNavigateTab, onWithdraw,
   const [filterRead, setFilterRead] = useState('ALL');
   const [searchQuery, setSearchQuery] = useState('');
   const [selected, setSelected] = useState(null);
+  // Device push (app-like alerts) manual control for THIS browser.
+  const [pushState, setPushState] = useState(null);
+  const [pushBusy, setPushBusy] = useState(false);
+
+  useEffect(() => { getPushUiState().then(setPushState).catch(() => setPushState('unsupported')); }, []);
+
+  const handleEnablePush = async () => {
+    setPushBusy(true);
+    try {
+      const state = await enablePushNow(user?.id);
+      setPushState(state);
+      if (state === 'on') notifySuccess('Notifications On', 'This device will now get app-style alerts, even when the site is closed.');
+      else if (state === 'blocked') notifyError('Blocked by Browser', 'Notifications are blocked for this site in your browser settings.');
+    } finally { setPushBusy(false); }
+  };
+
+  const handleDisablePush = async () => {
+    setPushBusy(true);
+    try { setPushState(await disablePushNow()); } finally { setPushBusy(false); }
+  };
 
   const load = async () => {
     if (!user?.id) return;
@@ -140,6 +161,48 @@ export default function UserNotificationsView({ user, onNavigateTab, onWithdraw,
           </button>
         </div>
       </div>
+
+      {pushState && pushState !== 'unsupported' && (
+        <div className="bg-[#051330] border border-[#173870] rounded-2xl p-4 sm:p-5 shadow-xl flex flex-col sm:flex-row sm:items-center gap-3">
+          <div className="flex items-start gap-3 min-w-0 flex-1">
+            <div className={`w-10 h-10 rounded-2xl border flex items-center justify-center shrink-0 ${pushState === 'on' ? 'border-emerald-500/40 bg-emerald-500/10 text-emerald-300' : 'border-[#173870] bg-[#030c1f] text-slate-300'}`}>
+              {pushState === 'on' ? <BellRing className="w-5 h-5" /> : <BellOff className="w-5 h-5" />}
+            </div>
+            <div className="min-w-0">
+              <p className="text-sm font-black text-white">
+                Device Push Alerts:{' '}
+                {pushState === 'on' && <span className="text-emerald-300">On</span>}
+                {pushState === 'off' && <span className="text-slate-300">Off</span>}
+                {pushState === 'blocked' && <span className="text-rose-300">Blocked</span>}
+                {pushState === 'ios-install' && <span className="text-amber-300">Needs App Install</span>}
+              </p>
+              <p className="text-[11px] leading-relaxed text-slate-400 mt-0.5">
+                {pushState === 'on' && 'This device receives app-style alerts even when the site is closed.'}
+                {pushState === 'off' && 'Turn on app-style alerts on this device — deposit decisions, daily profit and announcements, even when the site is closed.'}
+                {pushState === 'blocked' && 'Your browser is blocking notifications for this site. To unblock: open your browser’s site settings for this website, find Notifications, and choose Allow — then come back and tap Enable.'}
+                {pushState === 'ios-install' && 'On iPhone: tap Share in Safari → Add to Home Screen, then open SR Investment from the new icon and enable alerts there.'}
+              </p>
+            </div>
+          </div>
+          <div className="shrink-0">
+            {pushState === 'on' && (
+              <button onClick={handleDisablePush} disabled={pushBusy} className="px-4 py-2 rounded-xl bg-white/5 border border-white/15 hover:bg-white/10 text-slate-200 font-bold text-xs transition disabled:opacity-50">
+                Turn Off
+              </button>
+            )}
+            {pushState === 'off' && (
+              <button onClick={handleEnablePush} disabled={pushBusy} className="px-4 py-2 rounded-xl bg-amber-400 text-slate-950 font-black text-xs hover:brightness-110 transition disabled:opacity-50 flex items-center gap-1.5">
+                <BellRing className="w-3.5 h-3.5" /> Enable Notifications
+              </button>
+            )}
+            {pushState === 'blocked' && (
+              <button onClick={handleEnablePush} disabled={pushBusy} className="px-4 py-2 rounded-xl bg-[#030c1f] border border-[#173870] hover:border-amber-400 text-slate-200 font-bold text-xs transition disabled:opacity-50">
+                Check Again
+              </button>
+            )}
+          </div>
+        </div>
+      )}
 
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
         <div className="bg-[#051330] border border-[#173870] rounded-2xl p-4 shadow-xl">

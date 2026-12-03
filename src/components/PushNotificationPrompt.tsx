@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { BellRing, X } from 'lucide-react';
-import { resolvePushPrompt } from '../lib/pushClient';
+import { BellRing, X, Share, PlusSquare, Home } from 'lucide-react';
+import { resolvePushPrompt, isIosNeedingInstall } from '../lib/pushClient';
 
 // One-time, honest in-app card shown after login (guests never see
 // it). It explains exactly what enabling does; tapping "Enable
@@ -26,6 +26,42 @@ export default function PushNotificationPrompt() {
     setOpen(false);
     resolvePushPrompt(choice);
   };
+
+  // iPhone/iPad in a Safari tab: Web Push only works after installing
+  // the site to the Home Screen (Apple's rule). Show those steps
+  // instead of a dead Enable button.
+  if (isIosNeedingInstall()) {
+    return createPortal(
+      <div className="fixed inset-0 z-[225] flex items-center justify-center p-4 bg-black/70 backdrop-blur-sm" role="dialog" aria-modal="true" aria-label="Install app for notifications">
+        <div className="relative w-full max-w-md rounded-2xl border border-amber-400/40 bg-[#07193d] shadow-2xl overflow-hidden">
+          <div className="h-1.5 w-full bg-gradient-to-r from-amber-500 via-yellow-400 to-amber-500" />
+          <div className="p-5 sm:p-6">
+            <div className="flex items-start justify-between gap-3">
+              <span className="inline-flex items-center gap-2 px-2.5 py-1 rounded-full bg-emerald-400/10 border border-emerald-400/30 text-emerald-300 text-[10px] font-black uppercase tracking-wider">
+                <Home className="w-3.5 h-3.5" /> One Step First
+              </span>
+              <button type="button" onClick={() => choose('skip')} aria-label="Close" className="p-1.5 rounded-full bg-white/5 hover:bg-white/15 text-slate-300 cursor-pointer shrink-0">
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+            <h3 className="mt-4 text-lg font-black text-white">Add SR Investment to Your Home Screen</h3>
+            <p className="mt-2.5 text-sm leading-relaxed text-slate-300">
+              On iPhone, app-style notifications work only when the site is installed like an app. It takes a few seconds:
+            </p>
+            <ol className="mt-3 space-y-2.5 text-sm text-slate-200">
+              <li className="flex items-center gap-2.5"><Share className="w-4 h-4 text-amber-300 shrink-0" /> Tap the <strong className="text-white">Share</strong> button in Safari.</li>
+              <li className="flex items-center gap-2.5"><PlusSquare className="w-4 h-4 text-amber-300 shrink-0" /> Choose <strong className="text-white">Add to Home Screen</strong>, then Add.</li>
+              <li className="flex items-center gap-2.5"><Home className="w-4 h-4 text-amber-300 shrink-0" /> Open SR Investment from the new home-screen icon and log in — we will offer notifications there.</li>
+            </ol>
+            <button type="button" onClick={() => choose('skip')} className="mt-5 w-full py-3 rounded-xl bg-amber-400 text-slate-950 font-black text-sm hover:brightness-110 transition cursor-pointer">
+              Got It
+            </button>
+          </div>
+        </div>
+      </div>,
+      document.body
+    );
+  }
 
   return createPortal(
     <div className="fixed inset-0 z-[225] flex items-center justify-center p-4 bg-black/70 backdrop-blur-sm" role="dialog" aria-modal="true" aria-label="Enable push notifications">

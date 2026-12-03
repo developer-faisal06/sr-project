@@ -22,6 +22,10 @@ async function isAuthorized(req: NextRequest, admin: any) {
   const token = req.headers.get('authorization')?.replace(/^Bearer\s+/i, '');
   if (!token) return false;
   if (process.env.CRON_SECRET && token === process.env.CRON_SECRET) return true;
+  // Shared secret used by the Supabase DB trigger (pg_net) so a new
+  // notification row dispatches INSTANTLY, 24/7, with no client online.
+  // The same value lives only in Supabase Vault + this env var.
+  if (process.env.PUSH_DISPATCH_SECRET && token === process.env.PUSH_DISPATCH_SECRET) return true;
   // Any signed-in user may trigger a dispatch pass: it only delivers
   // already-created notification rows to their rightful recipients and
   // returns counts, never notification content.
@@ -42,12 +46,25 @@ async function processQueue(req: NextRequest) {
       return NextResponse.json({ success: false, error: 'Authentication required.' }, { status: 401 });
     }
 
-    const { data: rows, error } = await admin
+    // The DB trigger POSTs { notification_id } for an instant,
+    // single-row dispatch; cron/opportunistic calls omit it and sweep
+    // the whole unpushed queue as the backstop.
+    let targetId: any = null;
+    if (req.method === 'POST') {
+      try {
+        const body = await req.clone().json();
+        if (body?.notification_id) targetId = body.notification_id;
+      } catch {}
+    }
+
+    let query = admin
       .from('notifications')
       .select('id, recipient_id, recipient_type, title, message, created_at')
       .is('pushed_at', null)
       .order('created_at', { ascending: true })
       .limit(100);
+    if (targetId) query = query.eq('id', targetId);
+    const { data: rows, error } = await query;
     if (error) throw error;
 
     let pushed = 0, skippedStale = 0, deadRemoved = 0, failed = 0;
@@ -95,7 +112,11 @@ async function processQueue(req: NextRequest) {
 
       try {
         const res = await sendPushToSubscriptions(targets, {
-          title: row.title || 'SR Investment',
+          // App-like presentation: the site name prefixes the alert
+          // title, e.g. "SR Investment · Deposit Approved".
+          title: row.title
+            ? (row.title.startsWith('SR Investment') ? row.title : `SR Investment · ${row.title}`)
+            : 'SR Investment',
           body: row.message || '',
           url: '/?page=notifications',
           tag: `sr-notif-${row.id}`
