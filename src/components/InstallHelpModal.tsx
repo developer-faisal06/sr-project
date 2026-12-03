@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { AlertTriangle, CheckCircle2, Download, ExternalLink, Loader2, RefreshCw, Share, ShieldAlert, X } from 'lucide-react';
+import { AlertTriangle, Download, ExternalLink, Loader2, RefreshCw, Share, ShieldAlert, X } from 'lucide-react';
 import { diagnoseInstall, guessBrowserKind, refineBrowserKind, type BrowserKind, type InstallDiagnosis } from '../lib/installApp';
 
 // Compact rendering of the problems a live diagnosis found in the
@@ -211,19 +211,14 @@ export default function InstallHelpModal() {
                   <Loader2 className="w-4 h-4 animate-spin text-cyan-300" /> Checking your browser…
                 </p>
               ) : diagnosis ? (
-                <>
-                  {diagnosis.problems.some((p) => p.blocking) ? (
-                    <DiagnosisSummary diagnosis={diagnosis} />
-                  ) : (
-                    <p className="mt-3 flex items-start gap-2 rounded-xl border border-emerald-400/30 bg-emerald-400/10 px-3 py-2.5 text-xs leading-relaxed text-emerald-200">
-                      <CheckCircle2 className="w-4 h-4 shrink-0 mt-0.5" />
-                      <span>Your browser ({diagnosis.label}) passed every check — nothing is blocking the install. {diagnosis.problems[0]?.detail || 'Follow the steps below.'}</span>
-                    </p>
-                  )}
-                  {diagnosis.problems.filter((p) => !p.blocking).map((p) => (
-                    <p key={p.code} className="mt-2.5 text-xs leading-relaxed text-slate-400">{p.detail}</p>
-                  ))}
-                </>
+                // Only real blocking problems are named here. The old
+                // "passed every check" reassurance text and the
+                // non-blocking detail lines were removed at Noman's
+                // request (2026-12-03) — when nothing blocks, the
+                // steps below speak for themselves.
+                diagnosis.problems.some((p) => p.blocking) ? (
+                  <DiagnosisSummary diagnosis={diagnosis} />
+                ) : null
               ) : (
                 <p className="mt-2 text-sm text-slate-300">
                   Get the app on your {isPhone ? 'phone' : 'computer'} — full screen, fast, with instant alerts. It takes a few seconds:
