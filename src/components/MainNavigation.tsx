@@ -5,7 +5,7 @@ import {
   LogOut, Clock, CreditCard, Wallet, Bot, MessagesSquare, Inbox, Sliders, LayoutPanelTop,
   Megaphone, ChevronRight, Shield, PanelLeftClose, PanelLeftOpen, MonitorSmartphone
 } from 'lucide-react';
-import { promptInstall, useAppInstalled } from '../lib/installApp';
+import { promptInstall, useAppInstalled, isAndroidDevice } from '../lib/installApp';
 import InstallHelpModal from './InstallHelpModal';
 import InstallProgressModal from './InstallProgressModal';
 import ApkDownloadModal from './ApkDownloadModal';
@@ -164,12 +164,22 @@ export default function MainNavigation({ activePage, isLoggedIn, userRole, user,
     return () => document.body.classList.remove('sr-menu-locked');
   }, [open]);
 
+  // APK popup visibility — opened ONLY by the "Install App" click
+  // below (direct state, no window events), and the popup itself
+  // downloads nothing until its Download button is tapped.
+  const [apkOpen, setApkOpen] = useState(false);
+
   const navigate = (id) => {
     setOpen(false);
     if (id === 'install-app') {
-      // Not a page: triggers the PWA install prompt (or the
-      // instructions modal where the browser offers no prompt).
-      promptInstall();
+      // Not a page. Android: open the APK popup (it checks for an
+      // existing install, then offers a Download button). Everywhere
+      // else: the PWA install prompt / instructions modal.
+      if (isAndroidDevice()) {
+        setApkOpen(true);
+      } else {
+        promptInstall();
+      }
       return;
     }
     if (id === 'home') {
@@ -263,6 +273,6 @@ export default function MainNavigation({ activePage, isLoggedIn, userRole, user,
     <aside className={`sr-main-nav-drawer clay-sidebar fixed inset-y-0 left-0 z-[65] w-[86vw] max-w-[330px] shadow-2xl overflow-hidden ${open ? 'is-open' : ''}`}>{panel}</aside>
     <InstallHelpModal />
     <InstallProgressModal />
-    <ApkDownloadModal />
+    <ApkDownloadModal open={apkOpen} onClose={() => setApkOpen(false)} />
   </>;
 }

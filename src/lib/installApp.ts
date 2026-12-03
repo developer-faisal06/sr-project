@@ -289,25 +289,13 @@ export function isAndroidDevice(): boolean {
   return /android/i.test(navigator.userAgent || '');
 }
 
-export function startApkDownload(): void {
-  // Opens the APK install popup, which first checks whether the app
-  // is already installed on this device (detectAppInstalled — the
-  // browser's installed-apps check, linked to the APK through
-  // assetlinks; no extra permission is needed) and only downloads
-  // when it is not, showing real download progress and then an
-  // Install button (Noman's spec, 2026-12-03).
-  window.dispatchEvent(new CustomEvent('sr:apk-install'));
-}
-
 export async function promptInstall(): Promise<void> {
-  if (isRunningAsInstalledApp()) {
-    window.dispatchEvent(new CustomEvent('sr:install-help', { detail: { reason: 'already-installed' } }));
-    return;
-  }
-  if (isAndroidDevice()) {
-    startApkDownload();
-    return;
-  }
+  // PWA install flow (iOS / desktop / in-browser). Android never
+  // reaches this function: MainNavigation's "Install App" click opens
+  // the APK popup directly (ApkDownloadModal) on Android instead —
+  // and that popup downloads nothing until its own Download button
+  // is tapped (Noman's final spec, 2026-12-03: the website behaves
+  // like a website; a download happens only on an explicit tap).
   return promptInstallWeb();
 }
 
