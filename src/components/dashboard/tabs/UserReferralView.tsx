@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
-import { Users, Copy, Check, Share2, Award, ArrowUpRight } from 'lucide-react';
+import { Users, Copy, Check, Share2, Award, ArrowUpRight, TrendingUp, Lock, Wallet } from 'lucide-react';
 import { notifySuccess, notifyWarning } from '../../../lib/notify';
-import { fetchReferralCommissionLocks, fetchDownlineMembers } from '../../../services/api';
+import { fetchReferralCommissionLocks, fetchDownlineMembers, fetchMyReferralSummary } from '../../../services/api';
 
 export default function UserReferralView({ user, fmt, settings }) {
   // Commission rates come from the live DB settings (system_settings
@@ -13,15 +13,30 @@ export default function UserReferralView({ user, fmt, settings }) {
   const [copied, setCopied] = useState(false);
   const [lockedCommissions, setLockedCommissions] = useState([]);
   const [downline, setDownline] = useState([]);
+  const [summary, setSummary] = useState(null);
 
   React.useEffect(() => {
     let active = true;
     if (user?.id) {
       fetchReferralCommissionLocks(user.id).then((rows) => { if (active) setLockedCommissions(rows); }).catch(() => {});
       fetchDownlineMembers(user.id).then((rows) => { if (active) setDownline(rows); }).catch(() => {});
+      fetchMyReferralSummary(user.id).then((row) => { if (active) setSummary(row); }).catch(() => {});
     }
     return () => { active = false; };
   }, [user?.id]);
+
+  // Summary figures (Noman's pick, 2026-12-03): one-glance cards at
+  // the top of the Referral page. Earned/withdrawn/team counters come
+  // from the user's own profile row; the locked total is summed from
+  // the live commission locks; available = earned − withdrawn −
+  // still locked.
+  const totalEarned = Number(summary?.referral_earned ?? user?.referral ?? user?.referral_earned ?? 0);
+  const totalWithdrawn = Number(summary?.referral_withdrawn ?? 0);
+  const lockedTotal = lockedCommissions
+    .filter((item) => item.status === 'LOCKED' || item.status === 'PENDING')
+    .reduce((sum, item) => sum + Number(item.commission_amount || 0), 0);
+  const availableTotal = Math.max(0, totalEarned - totalWithdrawn - lockedTotal);
+  const teamTotal = downline.length || Number(summary?.team_members ?? user?.team_members ?? summary?.total_referrals ?? 0);
 
   const origin = typeof window !== 'undefined' ? window.location.origin : 'https://srinvestment.com';
   const referralCode = user?.id || '';
@@ -79,6 +94,25 @@ export default function UserReferralView({ user, fmt, settings }) {
             )}
           </div>
         </div>
+      </div>
+
+      {/* Summary Cards — one-glance referral totals */}
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+        {[
+          { label: 'Total Team', value: String(teamTotal), note: 'Members in 4 levels', Icon: Users, color: 'text-sky-300 border-sky-400/40 from-sky-500/20 to-blue-500/10' },
+          { label: 'Total Earned', value: fmt(totalEarned), note: 'All-time commission', Icon: TrendingUp, color: 'text-emerald-300 border-emerald-400/40 from-emerald-500/20 to-teal-500/10' },
+          { label: 'Locked Now', value: fmt(lockedTotal), note: 'In 45-day lock', Icon: Lock, color: 'text-amber-300 border-amber-400/40 from-amber-500/20 to-yellow-500/10' },
+          { label: 'Available', value: fmt(availableTotal), note: 'Ready to withdraw', Icon: Wallet, color: 'text-fuchsia-300 border-fuchsia-400/40 from-fuchsia-500/20 to-purple-500/10' }
+        ].map(({ label, value, note, Icon, color }) => (
+          <div key={label} className={`bg-gradient-to-br ${color} border rounded-2xl p-4 shadow-lg`}>
+            <div className="flex items-center justify-between">
+              <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400">{label}</span>
+              <Icon className="w-4 h-4 opacity-80" />
+            </div>
+            <span className="text-xl sm:text-2xl font-black text-white block mt-1.5 truncate">{value}</span>
+            <span className="text-[10px] text-slate-400 mt-0.5 block">{note}</span>
+          </div>
+        ))}
       </div>
 
       {/* 4 Levels Grid */}

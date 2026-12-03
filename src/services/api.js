@@ -1534,6 +1534,39 @@ export async function fetchDownlineMembers(userId) {
   return [];
 }
 
+// Own-profile referral counters for the user Referral summary cards
+// (profiles are own-readable, so a plain select is safe here).
+export async function fetchMyReferralSummary(userId) {
+  if (!userId) return null;
+  const { data, error } = await supabase
+    .from('profiles')
+    .select('referral_earned, referral_withdrawn, total_referrals, team_members, active_referrals')
+    .eq('id', userId)
+    .maybeSingle();
+  if (error) throw error;
+  return data;
+}
+
+// Admin Network Tree: any user's full 4-level downline via the
+// admin-only RPC (migration 20261203110000). Returns flat rows with
+// parent_id so the panel can render a nested tree.
+export async function fetchAdminDownlineTree(rootId) {
+  if (!rootId) return [];
+  const { data, error } = await supabase.rpc('admin_get_downline_tree', { root_id: rootId });
+  if (error) throw error;
+  return (data || []).map((r) => ({
+    id: r.referred_id,
+    parentId: r.parent_id,
+    name: r.name || r.referred_id,
+    email: r.email || '',
+    level: Number(r.level || 1),
+    invested: Number(r.invested || 0),
+    commission: Number(r.commission_earned || 0),
+    status: r.status || 'Active',
+    joinedAt: r.joined_at || null
+  }));
+}
+
 export function subscribeToUserRealtime(userId, handlers = {}) {
   if (!userId) return () => {};
   const channel = supabase.channel(`user-${userId}-realtime-${Math.random().toString(36).slice(2, 9)}`)

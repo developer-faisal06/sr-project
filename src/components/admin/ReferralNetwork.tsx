@@ -1,6 +1,31 @@
 ﻿import React, { useState, useEffect } from 'react';
-import { Users, DollarSign, Clock, CheckCircle2, Save } from 'lucide-react';
+import { Users, DollarSign, Clock, CheckCircle2, Save, Network, Loader2 } from 'lucide-react';
 import { notifySuccess, notifyWarning } from '../../lib/notify';
+import { fetchAdminDownlineTree } from '../../services/api';
+
+// One node of the admin Network Tree. Children are rendered nested
+// under their direct parent (parent = the member's level-1 referrer),
+// with a guide line so the 4-level structure reads at a glance.
+function TreeNode({ node, childrenMap, fmtNum }) {
+  const kids = childrenMap[node.id] || [];
+  return (
+    <li>
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-lg bg-[#071738] border border-[#173b7d] px-3 py-2">
+        <span className="font-bold text-white">{node.name}</span>
+        <span className="font-mono text-[10px] text-slate-500">{node.id}</span>
+        <span className="px-1.5 py-0.5 rounded bg-amber-400/15 border border-amber-400/40 text-amber-300 text-[9px] font-black">L{node.level}</span>
+        <span className="text-slate-400">Invested <b className="text-slate-200">${fmtNum(node.invested)}</b></span>
+        <span className="text-slate-400">Commission <b className="text-emerald-400">+${fmtNum(node.commission)}</b></span>
+        <span className={`px-1.5 py-0.5 rounded text-[9px] font-bold ${node.status === 'Active' ? 'text-emerald-400 bg-emerald-500/10' : 'text-rose-400 bg-rose-500/10'}`}>{node.status}</span>
+      </div>
+      {kids.length > 0 && (
+        <ul className="ml-4 pl-3 mt-1.5 space-y-1.5 border-l border-[#173b7d]">
+          {kids.map((k) => <TreeNode key={k.id} node={k} childrenMap={childrenMap} fmtNum={fmtNum} />)}
+        </ul>
+      )}
+    </li>
+  );
+}
 
 export default function ReferralNetwork({ users, settings, onSaveSettings }) {
   const [formData, setFormData] = useState({
@@ -27,6 +52,37 @@ export default function ReferralNetwork({ users, settings, onSaveSettings }) {
   const totalReferralEarnings = users?.reduce((acc, u) => acc + (u.referral_earned || 0), 0) || 0;
   const totalReferralWithdrawn = users?.reduce((acc, u) => acc + (u.referral_withdrawn || 0), 0) || 0;
   const totalReferralAvailable = totalReferralEarnings - totalReferralWithdrawn;
+
+  // ---- Network Tree explorer (admin) ----
+  const [treeRootId, setTreeRootId] = useState('');
+  const [treeRows, setTreeRows] = useState([]);
+  const [treeLoading, setTreeLoading] = useState(false);
+  const [treeLoaded, setTreeLoaded] = useState(false);
+
+  const teamSize = (u) => Number(u?.team_members ?? u?.total_referrals ?? 0);
+  const pickerUsers = [...(users || [])].sort((a, b) => teamSize(b) - teamSize(a) || String(a.name || '').localeCompare(String(b.name || '')));
+
+  useEffect(() => {
+    if (!treeRootId) { setTreeRows([]); setTreeLoaded(false); return; }
+    let active = true;
+    setTreeLoading(true);
+    fetchAdminDownlineTree(treeRootId)
+      .then((rows) => { if (active) { setTreeRows(rows); setTreeLoaded(true); } })
+      .catch(() => { if (active) { setTreeRows([]); setTreeLoaded(true); } })
+      .finally(() => { if (active) setTreeLoading(false); });
+    return () => { active = false; };
+  }, [treeRootId]);
+
+  const fmtNum = (n) => Number(n || 0).toLocaleString('en-US', { maximumFractionDigits: 2 });
+  const treeIds = new Set(treeRows.map((r) => r.id));
+  const childrenMap = {};
+  treeRows.forEach((r) => {
+    const parent = r.parentId && treeIds.has(r.parentId) ? r.parentId : treeRootId;
+    (childrenMap[parent] = childrenMap[parent] || []).push(r);
+  });
+  const treeRoots = childrenMap[treeRootId] || [];
+  const levelCounts = [1, 2, 3, 4].map((l) => treeRows.filter((r) => r.level === l).length);
+  const treeInvested = treeRows.reduce((s, r) => s + Number(r.invested || 0), 0);
 
   const handleSave = async (e) => {
     e.preventDefault();
@@ -121,6 +177,47 @@ export default function ReferralNetwork({ users, settings, onSaveSettings }) {
           <span>Save Referral Settings to Database</span>
         </button>
       </form>
+
+      {/* Network Tree explorer — pick a user, see their whole 4-level tree */}
+      <div className="bg-[#030a1a] border border-[#173b7d] rounded-2xl p-4 space-y-3">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <span className="font-bold text-amber-400 text-xs flex items-center gap-1.5">
+            <Network className="w-4 h-4" /> Network Tree
+          </span>
+          <select
+            value={treeRootId}
+            onChange={(e) => setTreeRootId(e.target.value)}
+            className="max-w-full sm:max-w-xs w-full sm:w-auto p-2 rounded-lg bg-[#071738] border border-[#173b7d] text-white text-xs font-bold"
+          >
+            <option value="">Select a user to explore…</option>
+            {pickerUsers.map((u) => (
+              <option key={u.id} value={u.id}>
+                {u.name || u.id} ({u.id}){teamSize(u) > 0 ? ` — team ${teamSize(u)}` : ''}
+              </option>
+            ))}
+          </select>
+        </div>
+
+        {!treeRootId && <p className="text-slate-500">Choose a user above to see everyone under them, level by level.</p>}
+        {treeRootId && treeLoading && <p className="text-slate-400 flex items-center gap-2"><Loader2 className="w-3.5 h-3.5 animate-spin" /> Loading tree…</p>}
+        {treeRootId && !treeLoading && treeLoaded && treeRows.length === 0 && (
+          <p className="text-slate-500">This user has no downline members yet.</p>
+        )}
+        {treeRootId && !treeLoading && treeRows.length > 0 && (
+          <>
+            <div className="flex flex-wrap gap-1.5">
+              <span className="px-2 py-1 rounded-lg bg-[#071738] border border-[#173b7d] text-slate-300 font-bold">Total {treeRows.length}</span>
+              {levelCounts.map((c, i) => (
+                <span key={i} className="px-2 py-1 rounded-lg bg-[#071738] border border-[#173b7d] text-slate-300 font-bold">L{i + 1}: {c}</span>
+              ))}
+              <span className="px-2 py-1 rounded-lg bg-[#071738] border border-[#173b7d] text-emerald-300 font-bold">Tree invested ${fmtNum(treeInvested)}</span>
+            </div>
+            <ul className="space-y-1.5">
+              {treeRoots.map((n) => <TreeNode key={n.id} node={n} childrenMap={childrenMap} fmtNum={fmtNum} />)}
+            </ul>
+          </>
+        )}
+      </div>
 
       <div className="bg-[#030a1a] border border-[#173b7d] rounded-2xl p-4 space-y-4">
         <div className="flex justify-between items-center pb-2 border-b border-[#173b7d]">
