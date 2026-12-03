@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { X, Lock, Mail, User, ArrowRight, UserPlus, LogIn, KeyRound, Eye, EyeOff, Check } from 'lucide-react';
-import { supabase } from '../lib/supabaseClient';
+import { supabase, clearAuthStorage } from '../lib/supabaseClient';
 import { notifyError, notifySuccess } from '../lib/notify';
 import { offerCredentialSave } from '../lib/credentialSave';
 import { sendEmailVerificationOtp, verifyEmailOtp, verifyPasswordResetOtp, sendPhoneVerificationOtp, verifyPhoneOtp, dispatchApprovalEmail, captureReferralFromUrl, getStoredReferrer } from '../services/api';
@@ -227,17 +227,12 @@ export default function AuthModal({ isOpen, mode, recoveryMode = false, onClose,
 
     try {
       if (isLogin) {
-        // Strict Login Verification with stale session purge
+        // Strict Login Verification with stale session purge — clears
+        // every storage layer (localStorage + cookie mirrors) so an old
+        // session can never leak into the new login.
         try {
           await supabase.auth.signOut({ scope: 'local' });
-          if (typeof window !== 'undefined') {
-            for (let i = localStorage.length - 1; i >= 0; i--) {
-              const k = localStorage.key(i);
-              if (k && k.includes('sb-') && k.includes('-auth-token')) {
-                localStorage.removeItem(k);
-              }
-            }
-          }
+          clearAuthStorage();
         } catch {}
 
         const { data: authData, error: authError } = await supabase.auth.signInWithPassword({

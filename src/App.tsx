@@ -1,6 +1,6 @@
 import { Toaster, toast as sonnerToast } from 'sonner';
 import React, { useState, useEffect } from 'react';
-import { supabase } from './lib/supabaseClient';
+import { supabase, clearAuthStorage } from './lib/supabaseClient';
 import TopNoticeBar from './components/TopNoticeBar';
 import Hero from './components/Hero';
 import FeatureBar from './components/FeatureBar';
@@ -332,9 +332,14 @@ export default function App({ initialSettings }: any = {}) {
       // First sight of this account's session starts its clock.
       const sessionDays = Math.max(1, Number((loadCachedSettings() as any)?.session_duration_days ?? (initialSettings as any)?.session_duration_days ?? 30) || 30);
       const marker = readSessionStart();
-      if (!marker || marker.email !== email) {
+      const startedAt = Number(marker?.at || 0);
+      if (!marker || marker.email !== email || !Number.isFinite(startedAt) || startedAt <= 0 || startedAt > Date.now()) {
+        // No marker, a different account, or a corrupt/impossible
+        // timestamp (a damaged marker in some browsers read as epoch 0
+        // and expired brand-new logins on the spot): (re)start this
+        // login's clock — never expire a session over a broken marker.
         markSessionStart(email);
-      } else if (Date.now() - Number(marker.at || 0) > sessionDays * 86400000) {
+      } else if (Date.now() - startedAt > sessionDays * 86400000) {
         clearSessionStart();
         try { await supabase.auth.signOut({ scope: 'local' }); } catch {}
         if (mounted) {
@@ -382,17 +387,64 @@ export default function App({ initialSettings }: any = {}) {
         return;
       }
       if (!profile) {
-        // The query SUCCEEDED and there is no profile row: this Auth account
-        // no longer exists in the database, so the session cannot be used.
-        await supabase.auth.signOut();
-        if (mounted) {
-          setAuthLoading(false);
-          setAuthUser(null);
-          setUserData((prev: any) => ({ ...prev, id: '', email: '' }));
-          setActivePage('home');
-          sa(null);
+        // The query SUCCEEDED but returned no profile row. Before treating
+        // that as "account deleted" and destroying the session, confirm
+        // it: on some browsers (Brave is the reported case) the first
+        // profile read can run before the client's auth token has
+        // attached to outgoing requests, so RLS hides the row and the
+        // query "succeeds" with nothing — the exact shape of the
+        // login-then-instant-logout complaint. Retry over a few seconds
+        // and cross-check the auth user; sign out only when the profile
+        // is STILL missing while the auth account is confirmed to exist.
+        let recovered: any = null;
+        let networkTrouble = false;
+        for (let attempt = 0; attempt < 3 && !recovered; attempt++) {
+          await new Promise((r) => setTimeout(r, 1200));
+          const retry = await supabase
+            .from('profiles')
+            .select('*')
+            .eq('auth_user_id', sessionUser.id)
+            .maybeSingle();
+          if (retry.data) recovered = retry.data;
+          else if (retry.error) networkTrouble = true;
         }
-        return;
+        if (recovered) {
+          profile = recovered;
+        } else {
+          let authConfirmed = false;
+          if (!networkTrouble) {
+            try {
+              const { data: u } = await supabase.auth.getUser();
+              authConfirmed = Boolean(u?.user);
+            } catch { authConfirmed = false; }
+          }
+          if (!authConfirmed) {
+            // The account's disappearance could not be proven (network
+            // trouble, or the auth check itself failed): keep the
+            // session alive with the cached profile, exactly like a
+            // failed profile query above.
+            if (mounted) {
+              setAuthLoading(false);
+              if (cached?.email && email && cached.email.toLowerCase() === email) {
+                setAuthUser(cached);
+                setUserData((prev: any) => ({ ...prev, ...cached }));
+              }
+            }
+            return;
+          }
+          // Confirmed: the Auth account exists but its profile row is
+          // gone — the account no longer exists in the database, so the
+          // session cannot be used.
+          await supabase.auth.signOut();
+          if (mounted) {
+            setAuthLoading(false);
+            setAuthUser(null);
+            setUserData((prev: any) => ({ ...prev, id: '', email: '' }));
+            setActivePage('home');
+            sa(null);
+          }
+          return;
+        }
       }
       if (profile.status === 'Suspended') {
         await supabase.auth.signOut();
@@ -518,11 +570,9 @@ export default function App({ initialSettings }: any = {}) {
     try { localStorage.removeItem(PAGE_KEY); } catch {}
     setAuthUser(null);
     try { await supabase.auth.signOut({ scope: 'local' }); } catch {}
-    try {
-      Object.keys(localStorage)
-        .filter((k) => k.startsWith('sb-') && k.includes('-auth-token'))
-        .forEach((k) => localStorage.removeItem(k));
-    } catch {}
+    // Sweep every stored auth artifact — localStorage keys AND their
+    // cookie mirrors — so no layer can resurrect this session.
+    clearAuthStorage();
     const stored = loadStoredUsers();
     const defaultUser = stored[0] || {
       name: 'Investor',
