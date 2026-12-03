@@ -73,9 +73,6 @@ export default function Sidebar({
             <div className="w-12 h-2.5 bg-gradient-to-r from-amber-600 to-yellow-400 rounded-xs shadow absolute top-0.5 right-1 transform rotate-6"></div>
           </div>
         </div>
-        <button onClick={onBackHome} className="mt-1 w-full py-1 rounded bg-amber-400/15 border border-amber-400/40 text-[10px] font-bold text-amber-300 flex items-center justify-center space-x-1">
-          <ArrowLeft className="w-3 h-3" /><span>Back to Home</span>
-        </button>
       </div>
     </aside>
   ); */

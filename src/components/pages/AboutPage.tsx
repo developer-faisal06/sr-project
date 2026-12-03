@@ -1,19 +1,9 @@
 import React from 'react';
-import { ArrowLeft, ShieldAlert, Compass, Clock, CheckCircle2 } from 'lucide-react';
+import { ShieldAlert, Compass, Clock, CheckCircle2 } from 'lucide-react';
 
 export default function AboutPage({ onBackHome, minDeposit = 200 }: any) {
   return (
     <div className="py-12 px-4 sm:px-6 lg:px-8 max-w-5xl mx-auto space-y-8">
-      
-      <div>
-        <button 
-          onClick={onBackHome}
-          className="inline-flex items-center space-x-2 px-5 py-2.5 rounded-full bg-[#071738] border border-amber-400/40 text-amber-300 hover:text-white text-xs font-bold transition-all shadow-md"
-        >
-          <ArrowLeft className="w-4 h-4" />
-          <span>Back to home</span>
-        </button>
-      </div>
 
       <div className="text-center space-y-3">
         <div className="inline-flex items-center space-x-2 px-3.5 py-1 rounded-full bg-amber-500/10 border border-amber-400/30 text-amber-300 text-xs font-black uppercase">

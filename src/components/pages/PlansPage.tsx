@@ -15,15 +15,6 @@ export default function PlansPage({ onBackHome, onOpenAuth, onInvest, plans = de
 
   return (
     <div className="py-12 px-4 sm:px-6 lg:px-8 max-w-5xl mx-auto space-y-10">
-      <div>
-        <button 
-          onClick={onBackHome}
-          className="inline-flex items-center space-x-2 px-5 py-2.5 rounded-full bg-[#071738] border border-amber-400/40 text-amber-300 hover:text-white text-xs font-bold transition-all"
-        >
-          <ArrowLeft className="w-4 h-4" />
-          <span>Back to home</span>
-        </button>
-      </div>
 
       <div className="text-center space-y-2">
         <span className="text-xs font-black text-amber-400 uppercase tracking-wider">INVESTMENT PLANS</span>
