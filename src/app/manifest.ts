@@ -8,7 +8,7 @@ export default function manifest(): MetadataRoute.Manifest {
     name: 'SR Investment',
     short_name: 'SR Invest',
     description: 'SR Investment platform — deposits, daily profit, referrals and instant alerts.',
-    start_url: '/?page=notifications',
+    start_url: '/',
     scope: '/',
     display: 'standalone',
     orientation: 'portrait',

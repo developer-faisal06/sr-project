@@ -5,6 +5,8 @@ import {
   LogOut, Clock, CreditCard, Wallet, Bot, MessagesSquare, Inbox, Sliders, LayoutPanelTop,
   Megaphone, ChevronRight, Shield, PanelLeftClose, PanelLeftOpen, MonitorSmartphone
 } from 'lucide-react';
+import { promptInstall } from '../lib/installApp';
+import InstallHelpModal from './InstallHelpModal';
 
 const getNavPublicItems = (isLoggedIn, userRole) => {
   const base = [
@@ -12,9 +14,9 @@ const getNavPublicItems = (isLoggedIn, userRole) => {
     ['about', 'About', Info],
     ['markets', 'Markets', LineChart],
     ['plans', 'Plans', Layers],
-    ['privacy', 'Privacy', ShieldCheck],
     ['terms', 'Terms', Shield],
-    ['contact', 'Contact', Headphones]
+    ['contact', 'Contact', Headphones],
+    ['install-app', 'Install App', Download]
   ];
   if (isLoggedIn) {
     if (userRole === 'admin') {
@@ -26,6 +28,7 @@ const getNavPublicItems = (isLoggedIn, userRole) => {
   return base;
 };
 const userItems = [
+  ['install-app', 'Install App', Download],
   ['dashboard', 'Dashboard', LayoutDashboard], ['investments', 'My Investments', TrendingUp], ['referral', 'Referral', Users],
   ['kyc', 'KYC Verification', ShieldCheck], ['notifications', 'Notifications', Bell], ['transactions', 'Transactions', ArrowLeftRight],
   ['deposit', 'Deposit', Download], ['withdraw', 'Withdrawal', Upload], ['reinvestment', 'Reinvestment', RefreshCw],
@@ -151,6 +154,12 @@ export default function MainNavigation({ activePage, isLoggedIn, userRole, user,
 
   const navigate = (id) => {
     setOpen(false);
+    if (id === 'install-app') {
+      // Not a page: triggers the PWA install prompt (or the
+      // instructions modal where the browser offers no prompt).
+      promptInstall();
+      return;
+    }
     if (id === 'home') {
       onNavigate('home');
       return;
@@ -240,5 +249,6 @@ export default function MainNavigation({ activePage, isLoggedIn, userRole, user,
     )}
     <button type="button" aria-label="Close main navigation" onClick={() => setOpen(false)} className={`sr-main-nav-backdrop fixed inset-0 z-[60] bg-slate-950/80 backdrop-blur-sm ${open ? 'is-open' : ''}`} />
     <aside className={`sr-main-nav-drawer clay-sidebar fixed inset-y-0 left-0 z-[65] w-[86vw] max-w-[330px] shadow-2xl overflow-hidden ${open ? 'is-open' : ''}`}>{panel}</aside>
+    <InstallHelpModal />
   </>;
 }

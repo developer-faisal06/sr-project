@@ -89,6 +89,16 @@ export default function App({ initialSettings }: any = {}) {
       if (activePage) localStorage.setItem(PAGE_KEY, activePage);
     } catch {}
   }, [activePage]);
+
+  // Register the service worker for EVERY visitor (not only after
+  // login): the PWA install prompt and offline handling need the worker
+  // active on public pages too. Push subscription sync still happens
+  // separately in pushClient after login; registration is idempotent.
+  useEffect(() => {
+    if ('serviceWorker' in navigator) {
+      navigator.serviceWorker.register('/sw.js').catch(() => {});
+    }
+  }, []);
   const [authLoading, setAuthLoading] = useState(true);
 
   const [authModal, setAuthModal] = useState({ isOpen: false, mode: 'login' });

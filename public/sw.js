@@ -9,6 +9,27 @@ self.addEventListener('activate', (event) => {
   event.waitUntil(self.clients.claim());
 });
 
+// PWA installability + offline resilience: navigations go to the
+// network first (the app is always fresh); only when the network is
+// unreachable do we answer with a small branded offline page. API and
+// asset requests are never intercepted.
+self.addEventListener('fetch', (event) => {
+  const { request } = event;
+  if (request.method !== 'GET' || request.mode !== 'navigate') return;
+  event.respondWith(
+    fetch(request).catch(
+      () =>
+        new Response(
+          '<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>SR Investment — Offline</title></head>' +
+            '<body style="margin:0;font-family:system-ui,sans-serif;background:#051330;color:#e2e8f0;display:flex;min-height:100vh;align-items:center;justify-content:center;text-align:center;padding:24px">' +
+            '<div><div style="font-size:20px;font-weight:900;color:#fff">SR INVESTMENT</div>' +
+            '<p style="color:#94a3b8;font-size:14px;line-height:1.6">You are offline right now.<br>Check your internet connection and open the app again.</p></div></body></html>',
+          { headers: { 'Content-Type': 'text/html; charset=utf-8' } }
+        )
+    )
+  );
+});
+
 self.addEventListener('push', (event) => {
   let data = {};
   try { data = event.data ? event.data.json() : {}; } catch (e) {
