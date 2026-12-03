@@ -1,9 +1,10 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import {
-  MonitorSmartphone, RefreshCw, MapPin, Globe, LogOut, Smartphone, Clock, ShieldCheck, Navigation, UserCheck, UserX
+  MonitorSmartphone, RefreshCw, MapPin, Globe, LogOut, Smartphone, Clock, ShieldCheck, Navigation, UserCheck, UserX, Eye
 } from 'lucide-react';
 import { supabase } from '../../lib/supabaseClient';
 import { notifySuccess, notifyError } from '../../lib/notify';
+import SessionUserDetailModal from './SessionUserDetailModal';
 
 // Admin "Logged In Devices" tab: every live auth session, straight
 // from public.user_sessions with realtime updates. A session counts as
@@ -57,6 +58,7 @@ export default function LoggedInDevicesView() {
   const [sessions, setSessions] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [subTab, setSubTab] = useState<'in' | 'out'>('in');
+  const [viewSession, setViewSession] = useState<any>(null);
   const [search, setSearch] = useState('');
   const [, setTick] = useState(0);
 
@@ -156,7 +158,10 @@ export default function LoggedInDevicesView() {
         </div>
       </div>
       <div className="shrink-0 lg:w-52"><LocationCell s={s} /></div>
-      <div className="shrink-0">
+      <div className="shrink-0 flex items-center gap-2">
+        <button type="button" onClick={() => setViewSession(s)} title="View" aria-label="View user details" className="p-2 rounded-xl bg-[#030c1f] border border-[#173870] hover:border-amber-400 text-slate-300 hover:text-white transition">
+          <Eye className="w-4 h-4" />
+        </button>
         {isOnline(s) && !s.force_logout && (
           <button type="button" onClick={() => forceLogout(s)} className="px-3 py-1.5 rounded-xl bg-rose-500/10 border border-rose-500/40 hover:bg-rose-500/20 text-rose-300 text-xs font-bold transition flex items-center gap-1.5">
             <LogOut className="w-3.5 h-3.5" /> Force Logout
@@ -236,16 +241,25 @@ export default function LoggedInDevicesView() {
                     <p className="text-[10px] text-slate-500 font-mono">{s.user_id}</p>
                   </div>
                 </div>
-                <p className="text-[11px] text-slate-400 text-right shrink-0">
-                  {s.ended_at
-                    ? <>Logged out<br /><span className="text-slate-200 font-bold">{new Date(s.ended_at).toLocaleString()}</span></>
-                    : <>Last active<br /><span className="text-slate-200 font-bold">{s.last_seen_at ? new Date(s.last_seen_at).toLocaleString() : '—'}</span></>}
-                </p>
+                <div className="flex items-center gap-3 shrink-0">
+                  <p className="text-[11px] text-slate-400 text-right">
+                    {s.ended_at
+                      ? <>Logged out<br /><span className="text-slate-200 font-bold">{new Date(s.ended_at).toLocaleString()}</span></>
+                      : <>Last active<br /><span className="text-slate-200 font-bold">{s.last_seen_at ? new Date(s.last_seen_at).toLocaleString() : '—'}</span></>}
+                  </p>
+                  <button type="button" onClick={() => setViewSession(s)} title="View" aria-label="View user details" className="p-2 rounded-xl bg-[#030c1f] border border-[#173870] hover:border-amber-400 text-slate-300 hover:text-white transition">
+                    <Eye className="w-4 h-4" />
+                  </button>
+                </div>
               </div>
             ))}
           </div>
         )}
       </div>
+
+      {viewSession && (
+        <SessionUserDetailModal session={viewSession} online={isOnline(viewSession)} onClose={() => setViewSession(null)} />
+      )}
     </div>
   );
 }
