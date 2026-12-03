@@ -11,6 +11,8 @@
 // before. If the browser offers no prompt (iOS Safari, Firefox), an
 // instructions modal opens instead via `sr:install-help`.
 
+import { useEffect, useState } from 'react';
+
 let deferredPrompt: any = null;
 
 if (typeof window !== 'undefined') {
@@ -22,6 +24,48 @@ if (typeof window !== 'undefined') {
     deferredPrompt = null;
     window.dispatchEvent(new CustomEvent('sr:app-installed'));
   });
+}
+
+// Is the app already installed on this device? True when we KNOW it
+// is: either the visitor is running inside the installed app
+// (standalone display mode), or Chrome's getInstalledRelatedApps
+// finds it (the manifest carries a `related_applications` webapp
+// entry pointing at itself for exactly this check). iOS Safari has
+// no detection API — there only the standalone case is knowable.
+export async function detectAppInstalled(): Promise<boolean> {
+  if (typeof window === 'undefined') return false;
+  if (isRunningAsInstalledApp()) return true;
+  try {
+    const nav: any = window.navigator as any;
+    if (typeof nav?.getInstalledRelatedApps === 'function') {
+      const related = await nav.getInstalledRelatedApps();
+      if (Array.isArray(related) && related.length > 0) return true;
+    }
+  } catch {
+    /* API unavailable — treat as not installed */
+  }
+  return false;
+}
+
+// React hook for menus: false = show "Install App", true = hide it.
+// Re-checks whenever an install completes in this session.
+export function useAppInstalled(): boolean {
+  const [installed, setInstalled] = useState(false);
+  useEffect(() => {
+    let alive = true;
+    const check = async () => {
+      const v = await detectAppInstalled();
+      if (alive) setInstalled(v);
+    };
+    check();
+    const onInstalled = () => { if (alive) setInstalled(true); };
+    window.addEventListener('sr:app-installed', onInstalled);
+    return () => {
+      alive = false;
+      window.removeEventListener('sr:app-installed', onInstalled);
+    };
+  }, []);
+  return installed;
 }
 
 export function isRunningAsInstalledApp(): boolean {

@@ -5,7 +5,7 @@ import {
   LogOut, Clock, CreditCard, Wallet, Bot, MessagesSquare, Inbox, Sliders, LayoutPanelTop,
   Megaphone, ChevronRight, Shield, PanelLeftClose, PanelLeftOpen, MonitorSmartphone
 } from 'lucide-react';
-import { promptInstall } from '../lib/installApp';
+import { promptInstall, useAppInstalled } from '../lib/installApp';
 import InstallHelpModal from './InstallHelpModal';
 import InstallProgressModal from './InstallProgressModal';
 
@@ -40,6 +40,7 @@ const adminSections = [
     title: 'OVERVIEW',
     items: [
       ['home', 'Home', Home],
+      ['install-app', 'Install App', Download],
       ['dashboard', 'Admin Panel', Shield],
       ['notifications', 'Notifications', Bell],
       ['devices', 'Logged In Devices', MonitorSmartphone],
@@ -76,13 +77,14 @@ const adminSections = [
 ];
 
 // Real AdminDashboard tab ids (adminSections minus 'home', which leaves
-// the panel). Only these may ever be written to sr_admin_active_tab or
+// the panel, and minus 'install-app', which is an action, not a tab).
+// Only these may ever be written to sr_admin_active_tab or
 // dispatched to the dashboard — any other value strands the panel on
 // its "section is not available" fallback and poisons the saved tab
 // for every later visit. Note the "Admin Panel" menu item carries the
 // id 'dashboard': it opens the Admin Dashboard overview tab.
 const ADMIN_TAB_IDS = new Set(
-  adminSections.flatMap((sec) => sec.items.map(([id]) => id)).filter((id) => id !== 'home')
+  adminSections.flatMap((sec) => sec.items.map(([id]) => id)).filter((id) => id !== 'home' && id !== 'install-app')
 );
 
 export default function MainNavigation({ activePage, isLoggedIn, userRole, user, onNavigate, onOpenAuth, onLogout, logoUrl }) {
@@ -109,6 +111,14 @@ export default function MainNavigation({ activePage, isLoggedIn, userRole, user,
   const desktopSidebar = isAdminView || isUserView;
   const items = isAdminView ? null : isUserView ? userItems : getNavPublicItems(isLoggedIn, userRole);
   const sections = isAdminView ? adminSections : null;
+  // "Install App" hides itself once the app is known to be installed
+  // on this device (Noman's rule: installed → no button, not
+  // installed → button shows).
+  const appInstalled = useAppInstalled();
+  const visibleItems = appInstalled && items ? items.filter(([id]) => id !== 'install-app') : items;
+  const visibleSections = appInstalled && sections
+    ? sections.map((sec) => ({ ...sec, items: sec.items.filter(([id]) => id !== 'install-app') }))
+    : sections;
   const activeId = isAdminView || isUserView ? activeSubtab : activePage;
 
   const [showNav, setShowNav] = useState(true);
@@ -185,7 +195,7 @@ export default function MainNavigation({ activePage, isLoggedIn, userRole, user,
     } else onNavigate(id);
   };
 
-  const menu = useMemo(() => items ? items.map(([id, label, Icon]) => ({ id, label, Icon })) : [], [items]);
+  const menu = useMemo(() => visibleItems ? visibleItems.map(([id, label, Icon]) => ({ id, label, Icon })) : [], [visibleItems]);
   const menuBtn = (id, label, Icon) => {
     const isActive = activeId === id;
     return (
@@ -227,7 +237,7 @@ export default function MainNavigation({ activePage, isLoggedIn, userRole, user,
         </div>
       </div>
       <nav className="min-h-0 flex-1 space-y-3 overflow-y-auto overscroll-contain pr-1">
-        {sections ? sections.map((sec, idx) => (
+        {visibleSections ? visibleSections.map((sec, idx) => (
           <div key={idx} className="space-y-1.5">
             <p className="px-3 pt-2 pb-1 text-[10px] font-black uppercase tracking-widest text-cyan-400/90">{sec.title}</p>
             {sec.items.map(([id, label, Icon]) => menuBtn(id, label, Icon))}

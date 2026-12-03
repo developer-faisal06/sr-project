@@ -12,6 +12,12 @@ export default function manifest(): MetadataRoute.Manifest {
     scope: '/',
     display: 'standalone',
     orientation: 'portrait',
+    // Self-reference so Chrome's getInstalledRelatedApps() can detect
+    // that this PWA is already installed on the device — the menus
+    // hide their "Install App" item when it is.
+    related_applications: [
+      { platform: 'webapp', url: 'https://srinvestmu.vercel.app/manifest.webmanifest' }
+    ],
     background_color: '#051330',
     theme_color: '#07193d',
     icons: [
