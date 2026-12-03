@@ -502,23 +502,14 @@ export async function createInvestmentOrder(order) {
   if (error) throw error;
 
   // Insert notification for Admin when a new deposit order is placed
-  try {
-    await supabase.from('notifications').insert({
-      recipient_id: 'ADMIN',
-      recipient_type: 'ADMIN',
-      category: 'DEPOSIT',
-      event_type: 'NEW_DEPOSIT_ORDER',
-      title: 'New Deposit Submitted',
-      message: `User ${order.user_id} submitted a deposit of ${order.amount} ${order.currency || 'USD'} (${order.gateway_code || 'Gateway'})`,
-      related_id: data.id ? String(data.id) : null,
-      related_type: 'DEPOSIT',
-      is_read: false,
-      is_seen: false,
-      created_at: new Date().toISOString()
-    });
-  } catch (notifErr) {
-    console.error('Failed to create admin notification for deposit:', notifErr);
-  }
+  await notifyAdmin({
+    category: 'DEPOSIT',
+    eventType: 'NEW_DEPOSIT_ORDER',
+    title: 'New Deposit Submitted',
+    message: `User ${order.user_id} submitted a deposit of ${order.amount} ${order.currency || 'USD'} (${order.gateway_code || 'Gateway'})`,
+    relatedId: data.id ? String(data.id) : null,
+    relatedType: 'DEPOSIT'
+  });
 
   // User-facing "deposit received / under review" email (trigger-gated
   // in the mailer). Admin gets NO email for deposits — only the in-app
@@ -742,6 +733,16 @@ export async function submitKycProfile(profile) {
     submitted_at: new Date().toISOString(),
     updated_at: new Date().toISOString()
   }, { onConflict: 'user_id' }).select().maybeSingle();
+
+  // Admin alert: a KYC submission is waiting for review.
+  await notifyAdmin({
+    category: 'KYC',
+    eventType: 'KYC_SUBMITTED',
+    title: 'KYC Submitted for Review',
+    message: `User ${profile.user_id} submitted KYC documents${profile.legal_name ? ` under the name ${profile.legal_name}` : ''}. Please review them in KYC Review.`,
+    relatedId: profile.user_id,
+    relatedType: 'KYC'
+  });
   return data || profile;
 }
 
@@ -791,6 +792,16 @@ export async function fetchWithdrawalsForAdmin({ status = null, limit = 200 } = 
 export async function submitWithdrawal({ userId, amount, gatewayCode, account }) {
   const { data, error } = await supabase.rpc('submit_withdrawal', { target_user_id: userId, target_amount: Number(amount), target_gateway_code: gatewayCode, target_account: account });
   if (error) throw error;
+
+  // Admin alert: a withdrawal request needs admin review.
+  await notifyAdmin({
+    category: 'WITHDRAWAL',
+    eventType: 'NEW_WITHDRAWAL_REQUEST',
+    title: 'New Withdrawal Request',
+    message: `User ${userId} requested a withdrawal of ${Number(amount)} USD (${gatewayCode || 'Gateway'}) to ${account || 'saved account'}.`,
+    relatedId: (data && typeof data === 'object' && data.id) ? data.id : null,
+    relatedType: 'WITHDRAWAL'
+  });
 
   // User-facing "withdrawal request received" email (trigger-gated).
   try {
@@ -1100,6 +1111,15 @@ export async function createSupportTicket(ticket, firstMessage) {
       throw new Error(`Ticket message could not be saved: ${messageError.message}`);
     }
   }
+  // Admin alert: a new support ticket was opened.
+  await notifyAdmin({
+    category: 'TICKET',
+    eventType: 'NEW_SUPPORT_TICKET',
+    title: 'New Support Ticket',
+    message: `User ${ticket.user_id} opened a support ticket: "${ticket.subject || 'Support request'}"${ticket.category ? ` (${ticket.category})` : ''}.`,
+    relatedId: data.id,
+    relatedType: 'TICKET'
+  });
   return data;
 }
 
@@ -1570,6 +1590,33 @@ export async function markAllNotificationsRead({ recipientId = null, isAdmin = f
   else return;
   const { error } = await query;
   if (error) throw error;
+}
+
+// Fire-and-forget alert for the admin side: every meaningful user
+// action (deposit, withdrawal request, KYC submission, support
+// ticket, ...) lands as one row addressed to recipient 'ADMIN' in the
+// notifications table. The admin bell and the admin Notifications tab
+// both read those rows. Never throws — a failed alert must not break
+// the user's own action.
+export async function notifyAdmin({ category = 'SYSTEM', eventType = 'USER_ACTIVITY', title, message, relatedId = null, relatedType = null } = {}) {
+  if (!title) return;
+  try {
+    await supabase.from('notifications').insert({
+      recipient_id: 'ADMIN',
+      recipient_type: 'ADMIN',
+      category,
+      event_type: eventType,
+      title,
+      message: message || '',
+      related_id: relatedId != null ? String(relatedId) : null,
+      related_type: relatedType,
+      is_read: false,
+      is_seen: false,
+      created_at: new Date().toISOString()
+    });
+  } catch (e) {
+    console.error('Failed to notify admin:', e);
+  }
 }
 
 export async function createNotification(notification) {

@@ -32,6 +32,7 @@ import KycManagement from './KycManagement';
 import AdminTopNav from './AdminTopNav';
 import TabErrorBoundary from './TabErrorBoundary';
 import AdminOverview from './AdminOverview';
+import AdminNotificationsView from './AdminNotificationsView';
 
 // The only tab ids this dashboard can render. Anything else stored in
 // localStorage or arriving via a navigation event (e.g. 'dashboard',
@@ -39,7 +40,7 @@ import AdminOverview from './AdminOverview';
 // otherwise the dashboard strands on "This section is not available"
 // and keeps re-saving the bad value, breaking every later visit.
 const ADMIN_TAB_IDS = [
-  'dashboard', 'withdrawals', 'profit-logs', 'locks', 'deposits', 'plans', 'users',
+  'dashboard', 'notifications', 'withdrawals', 'profit-logs', 'locks', 'deposits', 'plans', 'users',
   'kyc-review', 'referral', 'payments', 'notice', 'config',
   'ai-support', 'support-messages', 'support-tickets',
   'support-customization', 'support-builder', 'support-faq', 'inbox'
@@ -170,6 +171,7 @@ export default function AdminDashboard({
   const tabLabels: Record<string, string> = {
 
     'dashboard': 'Admin Dashboard',
+    'notifications': 'Notifications',
     'withdrawals': 'Withdrawals Queue',
     'profit-logs': 'Daily Profit Logs',
     'locks': 'Lock Management',
@@ -254,6 +256,18 @@ export default function AdminDashboard({
 
           {activeTab === 'dashboard' && (
             <AdminOverview users={users} withdrawals={withdrawals} onGoTab={setActiveTab} />
+          )}
+
+          {activeTab === 'notifications' && (
+            <AdminNotificationsView onNavigate={(type: string) => {
+              if (type === 'DEPOSIT') setActiveTab('deposits');
+              else if (type === 'WITHDRAWAL') setActiveTab('withdrawals');
+              else if (type === 'KYC') setActiveTab('kyc-review');
+              else if (type === 'TICKET') setActiveTab('support-tickets');
+              else if (type === 'SUPPORT') setActiveTab('support-messages');
+              else if (type === 'ACCOUNT') setActiveTab('users');
+              else if (type === 'INBOX') setActiveTab('inbox');
+            }} />
           )}
 
           {activeTab === 'withdrawals' && (

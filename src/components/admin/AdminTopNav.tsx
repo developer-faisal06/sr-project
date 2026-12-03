@@ -152,10 +152,15 @@ export default function AdminTopNav({
             <NotificationCenter 
               userId={currentUser?.id || 'admin'} 
               isAdmin 
+              onOpenNotificationsTab={() => setActiveTab('notifications')}
               onNavigate={(type) => { 
-                if (type === 'SUPPORT' || type === 'TICKET') setActiveTab('support-messages'); 
+                if (type === 'SUPPORT') setActiveTab('support-messages'); 
+                if (type === 'TICKET') setActiveTab('support-tickets'); 
                 if (type === 'INBOX') setActiveTab('inbox'); 
                 if (type === 'WITHDRAWAL') setActiveTab('withdrawals'); 
+                if (type === 'DEPOSIT') setActiveTab('deposits'); 
+                if (type === 'KYC') setActiveTab('kyc-review'); 
+                if (type === 'ACCOUNT') setActiveTab('users'); 
               }} 
             />
           </div>

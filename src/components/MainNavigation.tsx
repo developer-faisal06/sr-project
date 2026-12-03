@@ -37,6 +37,7 @@ const adminSections = [
     items: [
       ['home', 'Home', Home],
       ['dashboard', 'Admin Panel', Shield],
+      ['notifications', 'Notifications', Bell],
       ['withdrawals', 'Withdrawals Queue', Clock],
       ['notice', 'Notice', Megaphone],
       ['locks', 'Lock & Release', Shield],

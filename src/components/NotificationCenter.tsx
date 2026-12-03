@@ -5,7 +5,7 @@ import { fetchNotifications, markAllNotificationsRead, markNotificationRead, mar
 import { supabase } from '../lib/supabaseClient';
 import NotificationDetailModal from './NotificationDetailModal';
 
-const ICONS: Record<string, string> = { SUPPORT: '💬', TICKET: '🎫', DEPOSIT: '💳', WITHDRAWAL: '💸', INVESTMENT: '📈', INBOX: '✉️', ACCOUNT: '👤', SYSTEM: '🔔' };
+const ICONS: Record<string, string> = { SUPPORT: '💬', TICKET: '🎫', DEPOSIT: '💳', WITHDRAWAL: '💸', INVESTMENT: '📈', INBOX: '✉️', ACCOUNT: '👤', KYC: '🪪', SYSTEM: '🔔' };
 const isOtpNotification = (item: any) => ['EMAIL_OTP', 'PHONE_OTP', 'PASSWORD_RESET_OTP', 'VERIFICATION_CODE', 'OTP'].includes(String(item?.event_type || item?.related_type || '').toUpperCase());
 
 export default function NotificationCenter({ userId, isAdmin = false, onNavigate, onOpenNotificationsTab }: any) {
@@ -157,7 +157,7 @@ export default function NotificationCenter({ userId, isAdmin = false, onNavigate
               </button>
             ))}
           </div>
-          {!isAdmin && onOpenNotificationsTab && (
+          {onOpenNotificationsTab && (
             <button type='button' onClick={() => { setOpen(false); onOpenNotificationsTab(); }} className='w-full py-2.5 text-center text-xs font-black text-amber-300 bg-[#0c265e]/70 hover:bg-[#0c265e] border-t border-[#173a78] cursor-pointer'>
               View All
             </button>

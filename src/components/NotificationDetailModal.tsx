@@ -2,7 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Bell, Clock, X } from 'lucide-react';
 
-const ICONS: Record<string, string> = { SUPPORT: '💬', TICKET: '🎫', DEPOSIT: '💳', WITHDRAWAL: '💸', INVESTMENT: '📈', INBOX: '✉️', ACCOUNT: '👤', SYSTEM: '🔔', REFERRAL: '👥' };
+const ICONS: Record<string, string> = { SUPPORT: '💬', TICKET: '🎫', DEPOSIT: '💳', WITHDRAWAL: '💸', INVESTMENT: '📈', INBOX: '✉️', ACCOUNT: '👤', KYC: '🪪', SYSTEM: '🔔', REFERRAL: '👥' };
 
 // Full-notification popup: shows one notification completely — title,
 // full message and time — when a user taps it in the bell dropdown or
