@@ -270,7 +270,49 @@ export async function refineBrowserKind(kind: BrowserKind): Promise<BrowserKind>
   return kind;
 }
 
+// ---------------------------------------------------------------------------
+// Android APK (TWA) — Noman's decision 2026-12-03: on Android, "Install
+// App" downloads the real SR Investment APK (a Trusted Web Activity
+// shell around this site, signed with the project's release key and
+// verified through /.well-known/assetlinks.json). The app renders the
+// LIVE website, so every site update reaches app users automatically
+// with no APK re-release, and web push / location work through the
+// phone's browser engine with notification delegation enabled.
+// iOS and desktop keep the PWA flow (promptInstallWeb).
+// ---------------------------------------------------------------------------
+
+export const APK_DOWNLOAD_URL = '/downloads/sr-investment.apk';
+
+export function isAndroidDevice(): boolean {
+  if (typeof navigator === 'undefined') return false;
+  return /android/i.test(navigator.userAgent || '');
+}
+
+export function startApkDownload(): void {
+  try {
+    const a = document.createElement('a');
+    a.href = APK_DOWNLOAD_URL;
+    a.download = 'sr-investment.apk';
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+  } catch { /* download still offered inside the modal */ }
+  window.dispatchEvent(new CustomEvent('sr:apk-download'));
+}
+
 export async function promptInstall(): Promise<void> {
+  if (isRunningAsInstalledApp()) {
+    window.dispatchEvent(new CustomEvent('sr:install-help', { detail: { reason: 'already-installed' } }));
+    return;
+  }
+  if (isAndroidDevice()) {
+    startApkDownload();
+    return;
+  }
+  return promptInstallWeb();
+}
+
+export async function promptInstallWeb(): Promise<void> {
   if (isRunningAsInstalledApp()) {
     window.dispatchEvent(new CustomEvent('sr:install-help', { detail: { reason: 'already-installed' } }));
     return;

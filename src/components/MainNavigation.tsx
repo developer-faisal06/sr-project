@@ -8,6 +8,7 @@ import {
 import { promptInstall, useAppInstalled } from '../lib/installApp';
 import InstallHelpModal from './InstallHelpModal';
 import InstallProgressModal from './InstallProgressModal';
+import ApkDownloadModal from './ApkDownloadModal';
 
 const getNavPublicItems = (isLoggedIn, userRole) => {
   const base = [
@@ -262,5 +263,6 @@ export default function MainNavigation({ activePage, isLoggedIn, userRole, user,
     <aside className={`sr-main-nav-drawer clay-sidebar fixed inset-y-0 left-0 z-[65] w-[86vw] max-w-[330px] shadow-2xl overflow-hidden ${open ? 'is-open' : ''}`}>{panel}</aside>
     <InstallHelpModal />
     <InstallProgressModal />
+    <ApkDownloadModal />
   </>;
 }
