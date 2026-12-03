@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { AlertTriangle, CheckCircle2, Chrome, Download, Loader2, RefreshCw, Share, ShieldAlert, X } from 'lucide-react';
+import { AlertTriangle, CheckCircle2, Download, ExternalLink, Loader2, RefreshCw, Share, ShieldAlert, X } from 'lucide-react';
 import { diagnoseInstall, guessBrowserKind, refineBrowserKind, type BrowserKind, type InstallDiagnosis } from '../lib/installApp';
 
 // Compact rendering of the problems a live diagnosis found in the
@@ -39,7 +39,7 @@ export function OpenInChromeButton({ kind }: { kind: BrowserKind }) {
       href={intent}
       className="mt-4 flex items-center justify-center gap-2 w-full py-2.5 rounded-xl bg-emerald-500 text-slate-950 font-black text-sm hover:brightness-110 transition"
     >
-      <Chrome className="w-4 h-4" /> Open in Chrome &amp; install there
+      <ExternalLink className="w-4 h-4" /> Open in Chrome &amp; install there
     </a>
   );
 }
