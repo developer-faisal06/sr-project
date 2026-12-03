@@ -85,12 +85,50 @@ function progress(state: string) {
   window.dispatchEvent(new CustomEvent('sr:install-progress', { detail: { state } }));
 }
 
+// Which browser family is this? Brave hides its name from the user
+// agent (privacy), so it is detected through navigator.brave — the
+// sync guess comes first, the async Brave check refines it. The
+// install steps differ per browser, and Brave has an extra gotcha:
+// its Shields can block the service worker an install depends on.
+export type BrowserKind = 'ios' | 'brave' | 'firefox' | 'samsung' | 'edge' | 'android' | 'desktop';
+
+export function guessBrowserKind(): BrowserKind {
+  if (typeof navigator === 'undefined') return 'desktop';
+  const ua = navigator.userAgent || '';
+  if (/iphone|ipad|ipod/i.test(ua) || (/macintosh/i.test(ua) && 'ontouchend' in document)) return 'ios';
+  if (/firefox/i.test(ua)) return 'firefox';
+  if (/samsungbrowser/i.test(ua)) return 'samsung';
+  if (/edg/i.test(ua)) return 'edge';
+  if (/android/i.test(ua)) return 'android';
+  return 'desktop';
+}
+
+let braveCache: boolean | null = null;
+export async function refineBrowserKind(kind: BrowserKind): Promise<BrowserKind> {
+  try {
+    const nav: any = window.navigator as any;
+    if (nav?.brave) {
+      if (braveCache === null) braveCache = !!(await nav.brave.isBrave());
+      if (braveCache) return 'brave';
+    }
+  } catch {
+    /* not Brave / API unavailable */
+  }
+  return kind;
+}
+
 export async function promptInstall(): Promise<void> {
   if (isRunningAsInstalledApp()) {
     window.dispatchEvent(new CustomEvent('sr:install-help', { detail: { reason: 'already-installed' } }));
     return;
   }
   if (!deferredPrompt) {
+    // No programmatic prompt in this browser (Brave with Shields up,
+    // Firefox, iOS…): the instructions modal opens, and the progress
+    // watcher keeps an eye out — if the visitor completes the install
+    // from the browser menu, the success state still shows and the
+    // popups close by themselves.
+    progress('manual-watch');
     window.dispatchEvent(new CustomEvent('sr:install-help', { detail: { reason: 'manual' } }));
     return;
   }
@@ -112,9 +150,13 @@ export async function promptInstall(): Promise<void> {
   }
 
   if (outcome !== 'accepted') {
-    // The user cancelled the browser dialog — nothing is installing,
-    // so the overlay closes.
-    progress('close');
+    // The browser reports the dialog as dismissed. That can mean a
+    // real cancel — but in Brave it also happens when the browser
+    // silently declines to run the programmatic install. Per Noman's
+    // rule the popup must NOT just vanish: it switches to the manual
+    // steps for this browser and keeps watching for a completed
+    // install (menu install → success → auto-close).
+    progress('manual');
     return;
   }
 

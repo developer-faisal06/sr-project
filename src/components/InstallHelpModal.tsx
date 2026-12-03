@@ -1,24 +1,102 @@
 import React, { useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { Download, Share, X } from 'lucide-react';
+import { Download, Share, ShieldAlert, X } from 'lucide-react';
+import { guessBrowserKind, refineBrowserKind, type BrowserKind } from '../lib/installApp';
 
-// Shown when the browser offers no one-tap install prompt (iOS Safari,
-// Firefox) or the app is already installed. Opened via the
-// `sr:install-help` window event dispatched by src/lib/installApp.ts.
+// The exact install steps for the visitor's browser. Brave gets an
+// extra note: its Shields can block the service worker an install
+// depends on, so if the menu has no working "Install app", lowering
+// Shields for this site is the fix.
+export function InstallSteps({ kind }: { kind: BrowserKind }) {
+  const n = (t: React.ReactNode) => <span className="font-black text-cyan-300">{t}</span>;
+  const b = (t: React.ReactNode) => <b className="text-white">{t}</b>;
+  const li = (num: string, body: React.ReactNode) => (
+    <li className="flex gap-2.5"><span className="font-black text-cyan-300">{num}.</span><span>{body}</span></li>
+  );
+
+  if (kind === 'ios') {
+    return (
+      <ol className="mt-4 space-y-2.5 text-sm text-slate-200 list-none">
+        {li('1', <>Tap the <Share className="inline w-4 h-4 -mt-0.5 text-cyan-300" /> {b('Share')} button in Safari.</>)}
+        {li('2', <>Scroll down and tap {b('“Add to Home Screen”')}.</>)}
+        {li('3', <>Tap {b('“Add”')} — the SR Investment icon appears on your home screen.</>)}
+      </ol>
+    );
+  }
+  if (kind === 'brave') {
+    return (
+      <>
+        <ol className="mt-4 space-y-2.5 text-sm text-slate-200 list-none">
+          {li('1', <>Tap the {b('⋮ menu')} at the top right of Brave.</>)}
+          {li('2', <>Tap {b('“Install app”')} (or {b('“Add to Home screen”')}).</>)}
+          {li('3', <>Tap {b('“Install”')} and wait a few seconds — the icon lands in your app list.</>)}
+        </ol>
+        <p className="mt-4 flex gap-2 rounded-xl border border-amber-400/30 bg-amber-400/10 px-3 py-2.5 text-xs leading-relaxed text-amber-200">
+          <ShieldAlert className="w-4 h-4 shrink-0 mt-0.5" />
+          <span>
+            No “Install app” in the menu, or it still fails? Tap the <b>lion (Shields) icon</b> in the address bar,
+            turn <b>Shields DOWN</b> for this site, reload the page, then try again — Shields can block the worker
+            the install needs.
+          </span>
+        </p>
+      </>
+    );
+  }
+  if (kind === 'firefox') {
+    return (
+      <ol className="mt-4 space-y-2.5 text-sm text-slate-200 list-none">
+        {li('1', <>Tap the {b('⋮ menu')} at the top right of Firefox.</>)}
+        {li('2', <>Tap {b('“Add to Home screen”')}.</>)}
+        {li('3', <>Tap {b('“Add”')} — the SR Investment shortcut appears on your home screen.</>)}
+      </ol>
+    );
+  }
+  if (kind === 'android' || kind === 'samsung' || kind === 'edge') {
+    return (
+      <ol className="mt-4 space-y-2.5 text-sm text-slate-200 list-none">
+        {li('1', <>Tap the {b('⋮ menu')} in your browser (top right).</>)}
+        {li('2', <>Tap {b('“Install app”')} (or {b('“Add to Home screen”')}).</>)}
+        {li('3', <>Tap {b('“Install”')} — done, the icon is in your app list and home screen.</>)}
+      </ol>
+    );
+  }
+  return (
+    <ol className="mt-4 space-y-2.5 text-sm text-slate-200 list-none">
+      {li('1', <>Look for the <Download className="inline w-4 h-4 -mt-0.5 text-cyan-300" /> {b('install icon')} at the right end of the address bar.</>)}
+      {li('2', <>Or open the browser {b('⋮ menu')} and choose {b('“Install SR Investment”')}.</>)}
+      {li('3', <>Click {b('“Install”')} — the app opens in its own window and appears in your apps.</>)}
+    </ol>
+  );
+}
+
+// Shown when the browser offers no one-tap install prompt (iOS
+// Safari, Firefox, Brave without a captured prompt…). Opened via the
+// `sr:install-help` window event from src/lib/installApp.ts. If the
+// visitor completes the install from the browser menu while this is
+// open, it closes itself (the progress modal shows the success).
 export default function InstallHelpModal() {
   const [open, setOpen] = useState(false);
   const [reason, setReason] = useState<'manual' | 'already-installed'>('manual');
   const [mounted, setMounted] = useState(false);
+  const [kind, setKind] = useState<BrowserKind>('desktop');
 
   useEffect(() => { setMounted(true); }, []);
 
   useEffect(() => {
     const onHelp = (e: any) => {
       setReason(e?.detail?.reason === 'already-installed' ? 'already-installed' : 'manual');
+      const guess = guessBrowserKind();
+      setKind(guess);
+      refineBrowserKind(guess).then(setKind);
       setOpen(true);
     };
+    const onInstalled = () => setOpen(false);
     window.addEventListener('sr:install-help', onHelp);
-    return () => window.removeEventListener('sr:install-help', onHelp);
+    window.addEventListener('sr:app-installed', onInstalled);
+    return () => {
+      window.removeEventListener('sr:install-help', onHelp);
+      window.removeEventListener('sr:app-installed', onInstalled);
+    };
   }, []);
 
   useEffect(() => {
@@ -30,9 +108,7 @@ export default function InstallHelpModal() {
 
   if (!open || !mounted) return null;
 
-  const ua = typeof navigator !== 'undefined' ? navigator.userAgent : '';
-  const isIOS = /iphone|ipad|ipod/i.test(ua) || (/macintosh/i.test(ua) && 'ontouchend' in document);
-  const isAndroid = /android/i.test(ua);
+  const isPhone = kind === 'ios' || kind === 'android' || kind === 'brave' || kind === 'firefox' || kind === 'samsung';
 
   return createPortal(
     <div className="fixed inset-0 z-[240] flex items-center justify-center p-4 bg-black/70 backdrop-blur-sm" onClick={() => setOpen(false)} role="dialog" aria-modal="true" aria-label="Install the SR Investment app">
@@ -60,27 +136,9 @@ export default function InstallHelpModal() {
             <>
               <h3 className="text-base sm:text-lg font-black text-white">Install SR Investment</h3>
               <p className="mt-2 text-sm text-slate-300">
-                Get the app on your {isAndroid || isIOS ? 'phone' : 'computer'} — full screen, fast, with instant alerts. It takes a few seconds:
+                Get the app on your {isPhone ? 'phone' : 'computer'} — full screen, fast, with instant alerts. It takes a few seconds:
               </p>
-              {isIOS ? (
-                <ol className="mt-4 space-y-2.5 text-sm text-slate-200 list-none">
-                  <li className="flex gap-2.5"><span className="font-black text-cyan-300">1.</span><span>Tap the <Share className="inline w-4 h-4 -mt-0.5 text-cyan-300" /> <b className="text-white">Share</b> button in Safari.</span></li>
-                  <li className="flex gap-2.5"><span className="font-black text-cyan-300">2.</span><span>Scroll down and tap <b className="text-white">“Add to Home Screen”</b>.</span></li>
-                  <li className="flex gap-2.5"><span className="font-black text-cyan-300">3.</span><span>Tap <b className="text-white">“Add”</b> — the SR Investment icon appears on your home screen.</span></li>
-                </ol>
-              ) : isAndroid ? (
-                <ol className="mt-4 space-y-2.5 text-sm text-slate-200 list-none">
-                  <li className="flex gap-2.5"><span className="font-black text-cyan-300">1.</span><span>Tap the <b className="text-white">⋮ menu</b> in your browser (top right).</span></li>
-                  <li className="flex gap-2.5"><span className="font-black text-cyan-300">2.</span><span>Tap <b className="text-white">“Install app”</b> (or “Add to Home screen”).</span></li>
-                  <li className="flex gap-2.5"><span className="font-black text-cyan-300">3.</span><span>Tap <b className="text-white">“Install”</b> — done, the icon is on your home screen.</span></li>
-                </ol>
-              ) : (
-                <ol className="mt-4 space-y-2.5 text-sm text-slate-200 list-none">
-                  <li className="flex gap-2.5"><span className="font-black text-cyan-300">1.</span><span>Look for the <Download className="inline w-4 h-4 -mt-0.5 text-cyan-300" /> <b className="text-white">install icon</b> at the right end of the address bar.</span></li>
-                  <li className="flex gap-2.5"><span className="font-black text-cyan-300">2.</span><span>Or open the browser <b className="text-white">⋮ menu</b> and choose <b className="text-white">“Install SR Investment”</b>.</span></li>
-                  <li className="flex gap-2.5"><span className="font-black text-cyan-300">3.</span><span>Click <b className="text-white">“Install”</b> — the app opens in its own window and appears in your apps.</span></li>
-                </ol>
-              )}
+              <InstallSteps kind={kind} />
             </>
           )}
 
