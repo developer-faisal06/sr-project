@@ -1,9 +1,12 @@
 import React from 'react';
 import { AlertTriangle, ShieldCheck } from 'lucide-react';
+import PageTitleBar from '../PageTitleBar';
 
 export default function TermsPage({ onBackHome, minDeposit = 200 }: any) {
   return (
-    <div className="py-12 px-4 sm:px-6 lg:px-8 max-w-4xl mx-auto space-y-8">
+    <>
+      <PageTitleBar title="Terms & Conditions" onBackHome={onBackHome} />
+      <div className="py-12 px-4 sm:px-6 lg:px-8 max-w-4xl mx-auto space-y-8">
 
       <div className="text-center space-y-2">
         <span className="text-xs font-black text-amber-400 uppercase tracking-wider">COMPLIANCE &amp; DISCLOSURE</span>
@@ -46,6 +49,7 @@ export default function TermsPage({ onBackHome, minDeposit = 200 }: any) {
         </div>
 
       </div>
-    </div>
+      </div>
+    </>
   );
 }

@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { Clock, Send, MessageSquare, MapPin } from 'lucide-react';
 import { notifySuccess } from '../../lib/notify';
 import { submitContactInquiry } from '../../services/api';
+import PageTitleBar from '../PageTitleBar';
 
 export default function ContactPage({ onBackHome }) {
   const [submitted, setSubmitted] = useState(false);
@@ -21,7 +22,9 @@ export default function ContactPage({ onBackHome }) {
   };
 
   return (
-    <div className="py-12 px-4 sm:px-6 lg:px-8 max-w-4xl mx-auto space-y-8">
+    <>
+      <PageTitleBar title="Contact" onBackHome={onBackHome} />
+      <div className="py-12 px-4 sm:px-6 lg:px-8 max-w-4xl mx-auto space-y-8">
 
       <div className="text-center space-y-2">
         <span className="text-xs font-black text-amber-400 uppercase tracking-wider">COMMUNICATION DESK</span>
@@ -102,6 +105,7 @@ export default function ContactPage({ onBackHome }) {
         </div>
 
       </div>
-    </div>
+      </div>
+    </>
   );
 }

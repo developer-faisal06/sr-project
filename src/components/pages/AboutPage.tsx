@@ -1,9 +1,12 @@
 import React from 'react';
 import { ShieldAlert, Compass, Clock, CheckCircle2 } from 'lucide-react';
+import PageTitleBar from '../PageTitleBar';
 
 export default function AboutPage({ onBackHome, minDeposit = 200 }: any) {
   return (
-    <div className="py-12 px-4 sm:px-6 lg:px-8 max-w-5xl mx-auto space-y-8">
+    <>
+      <PageTitleBar title="About Us" onBackHome={onBackHome} />
+      <div className="py-12 px-4 sm:px-6 lg:px-8 max-w-5xl mx-auto space-y-8">
 
       <div className="text-center space-y-3">
         <div className="inline-flex items-center space-x-2 px-3.5 py-1 rounded-full bg-amber-500/10 border border-amber-400/30 text-amber-300 text-xs font-black uppercase">
@@ -92,6 +95,7 @@ export default function AboutPage({ onBackHome, minDeposit = 200 }: any) {
         </button>
       </div>
 
-    </div>
+      </div>
+    </>
   );
 }

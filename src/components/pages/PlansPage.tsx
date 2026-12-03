@@ -1,6 +1,7 @@
 import React from 'react';
 import { ArrowLeft } from 'lucide-react';
 import { defaultPlans, getSiteMinDeposit } from '../../services/api';
+import PageTitleBar from '../PageTitleBar';
 
 export default function PlansPage({ onBackHome, onOpenAuth, onInvest, plans = defaultPlans, referralRates, settings }: any) {
   const activePlans = plans && plans.length > 0 ? plans : defaultPlans;
@@ -14,7 +15,9 @@ export default function PlansPage({ onBackHome, onOpenAuth, onInvest, plans = de
   const lvl4 = ratesSource?.lvl4_commission ?? ratesSource?.lvl4 ?? 1;
 
   return (
-    <div className="py-12 px-4 sm:px-6 lg:px-8 max-w-5xl mx-auto space-y-10">
+    <>
+      <PageTitleBar title="Investment Plans" onBackHome={onBackHome} />
+      <div className="py-12 px-4 sm:px-6 lg:px-8 max-w-5xl mx-auto space-y-10">
 
       <div className="text-center space-y-2">
         <span className="text-xs font-black text-amber-400 uppercase tracking-wider">INVESTMENT PLANS</span>
@@ -96,7 +99,8 @@ export default function PlansPage({ onBackHome, onOpenAuth, onInvest, plans = de
         </div>
       </div>
 
-    </div>
+      </div>
+    </>
   );
 }
 

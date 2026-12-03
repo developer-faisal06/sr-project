@@ -1,9 +1,12 @@
 import React from 'react';
 import { ShieldCheck, Lock, EyeOff, FileText } from 'lucide-react';
+import PageTitleBar from '../PageTitleBar';
 
 export default function PrivacyPage({ onBackHome }) {
   return (
-    <div className="py-12 px-4 sm:px-6 lg:px-8 max-w-4xl mx-auto space-y-8">
+    <>
+      <PageTitleBar title="Privacy Policy" onBackHome={onBackHome} />
+      <div className="py-12 px-4 sm:px-6 lg:px-8 max-w-4xl mx-auto space-y-8">
 
       <div className="text-center space-y-2">
         <span className="text-xs font-black text-amber-400 uppercase tracking-wider">LEGAL DOCUMENTATION</span>
@@ -37,6 +40,7 @@ export default function PrivacyPage({ onBackHome }) {
           <strong>Questions?</strong> If you have any questions about this policy or how your data is handled, contact our team through Live Support inside your dashboard or via the Contact page.
         </div>
       </div>
-    </div>
+      </div>
+    </>
   );
 }

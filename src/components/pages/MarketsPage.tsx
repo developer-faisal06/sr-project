@@ -1,11 +1,14 @@
 import React, { useState } from 'react';
 import { Clock } from 'lucide-react';
+import PageTitleBar from '../PageTitleBar';
 
 export default function MarketsPage({ onBackHome }) {
   const [activeTab, setActiveTab] = useState('gold');
 
   return (
-    <div className="py-12 px-4 sm:px-6 lg:px-8 max-w-5xl mx-auto space-y-8">
+    <>
+      <PageTitleBar title="Markets" onBackHome={onBackHome} />
+      <div className="py-12 px-4 sm:px-6 lg:px-8 max-w-5xl mx-auto space-y-8">
 
       <div className="text-center space-y-2">
         <span className="text-xs font-black text-amber-400 uppercase tracking-wider">
@@ -101,6 +104,7 @@ export default function MarketsPage({ onBackHome }) {
           </div>
         </div>
       </div>
-    </div>
+      </div>
+    </>
   );
 }
