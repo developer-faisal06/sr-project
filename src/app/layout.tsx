@@ -1,6 +1,7 @@
 import '../index.css';
 import './globals.css';
 import { parseFaviconSet } from '../lib/favicon';
+import { faviconRouteUrl } from '../lib/branding';
 
 // The favicon comes from the DATABASE (System Config → Favicon), so the
 // very first page response already carries the admin's icon. Fetched
@@ -22,17 +23,22 @@ async function fetchFaviconIcons() {
     });
     if (!res.ok) return fallback;
     const rows = await res.json();
-    const set = parseFaviconSet(Array.isArray(rows) ? rows[0]?.favicon_url : null);
+    const raw = Array.isArray(rows) ? rows[0]?.favicon_url : null;
+    const set = parseFaviconSet(raw);
     if (!set) return fallback;
+    // Short cached route URLs, NOT the data-URIs themselves: the set
+    // is ~384 KB of base64 and embedding it in every page's <head>
+    // (plus the RSC payload) inflated the document to ~3.7 MB.
     const icons: any[] = [];
-    if (set['16']) icons.push({ url: set['16'], sizes: '16x16', type: 'image/png' });
-    if (set['32']) icons.push({ url: set['32'], sizes: '32x32', type: 'image/png' });
-    if (set['192']) icons.push({ url: set['192'], sizes: '192x192', type: 'image/png' });
-    if (set['512']) icons.push({ url: set['512'], sizes: '512x512', type: 'image/png' });
+    for (const size of [16, 32, 192, 512]) {
+      if (set[String(size) as keyof typeof set]) {
+        icons.push({ url: faviconRouteUrl(raw, size), sizes: `${size}x${size}`, type: 'image/png' });
+      }
+    }
     if (!icons.length) return fallback;
     return {
       icon: icons,
-      apple: set['180'] || set['192'] || '/icons/apple-touch-icon.png'
+      apple: (set['180'] || set['192']) ? faviconRouteUrl(raw, 180) : '/icons/apple-touch-icon.png'
     };
   } catch {
     return fallback;

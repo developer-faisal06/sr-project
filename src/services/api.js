@@ -1,4 +1,5 @@
 ﻿import { supabase } from '../lib/supabaseClient';
+import { logoRouteUrl } from '../lib/branding';
 
 export const defaultSettings = {
   site_logo_url: '',
@@ -223,14 +224,25 @@ export async function fetchSystemSettings() {
       fromName: data.email_from_name || 'SR Investment'
     };
 
-    return { 
-      ...defaultSettings, 
+    const result = {
+      ...defaultSettings,
       ...data,
       smtp_config: restoredSmtp,
       sms_intl_config: parsedFallback.sms_intl_config || undefined,
       email_templates: parsedFallback.templates || undefined,
       email_triggers_config: parsedFallback.triggers || undefined
     };
+    // Browser only: hand the UI the cached /branding/logo URL instead
+    // of the ~500 KB data-URI, so the logo is a normal cacheable image
+    // everywhere it renders. Server-side callers (email logo CID
+    // embedding) keep the stored value untouched. The blob snapshot
+    // above keeps the RAW value, and updatePlatformSettings strips
+    // route URLs from save payloads, so this can never be written
+    // back into the database.
+    if (typeof window !== 'undefined') {
+      result.site_logo_url = logoRouteUrl(result.site_logo_url);
+    }
+    return result;
   } catch (err) {
     console.error('Database Fetch Error (Settings):', err.message);
     return defaultSettings;
@@ -969,6 +981,14 @@ export async function updatePlatformSettings(settings) {
   delete payload.email_templates;
   delete payload.email_triggers_config;
   delete payload.min_deposit;
+
+  // A /branding/ route URL is our own presentation-layer stand-in for
+  // a stored image blob (see fetchSystemSettings) — it must NEVER be
+  // written back as the stored value. Drop it from the payload; the
+  // stored blob stays exactly as it is.
+  for (const k of ['site_logo_url', 'favicon_url']) {
+    if (typeof payload[k] === 'string' && payload[k].startsWith('/branding/')) delete payload[k];
+  }
 
   // Skip re-uploading UNCHANGED image blobs: the upsert only updates
   // the columns it is given, so omitting an unchanged ~500 KB logo /

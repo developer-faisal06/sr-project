@@ -1,4 +1,5 @@
 import { defaultSettings, SYSTEM_SETTINGS_PUBLIC_COLUMNS } from '../services/api';
+import { logoRouteUrl } from '../lib/branding';
 import AppClient from './AppClient';
 
 // Fetch the platform settings on the SERVER so the real logo and notice are
@@ -46,6 +47,15 @@ async function fetchInitialSettings() {
     delete merged.sms_provider_secret_name;
     delete merged.whatsapp_secret_name;
     delete merged.ai_secret_name;
+    // Never ship the IMAGE BLOBS in the page HTML either: the logo
+    // (~500 KB base64) and the favicon set (~384 KB) were serialized
+    // into this document several times over, inflating it to ~3.7 MB
+    // so the site barely opened on phone connections (2026-12-03).
+    // The logo becomes its cached /branding/logo URL; the favicon is
+    // applied by the client from its own settings fetch (layout.tsx
+    // already puts the /branding/favicon URLs in the head).
+    merged.site_logo_url = logoRouteUrl(merged.site_logo_url);
+    merged.favicon_url = '';
     return merged;
   } catch {
     return null;

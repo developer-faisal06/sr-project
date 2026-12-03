@@ -9,6 +9,8 @@
 // settings update from another admin session) changes the browser-tab
 // icon immediately, with no reload.
 
+import { faviconRouteUrl } from './branding';
+
 export interface FaviconSet {
   '512'?: string;
   '192'?: string;
@@ -66,11 +68,13 @@ export function applyFaviconToDocument(value: any): void {
     }
     // Hide the static defaults while custom ones are managed here:
     // browsers use the LAST matching link, and ours are appended last.
-    if (set['32']) add('icon', set['32'], '32x32');
-    if (set['16']) add('icon', set['16'], '16x16');
-    if (set['192']) add('icon', set['192'], '192x192');
-    if (set['512']) add('icon', set['512'], '512x512');
-    if (set['180'] || set['192']) add('apple-touch-icon', (set['180'] || set['192']) as string, '180x180');
+    // Hrefs are the cached /branding/favicon route URLs (the stored
+    // data-URIs are ~384 KB and must not be inlined anywhere).
+    if (set['32']) add('icon', faviconRouteUrl(value, 32), '32x32');
+    if (set['16']) add('icon', faviconRouteUrl(value, 16), '16x16');
+    if (set['192']) add('icon', faviconRouteUrl(value, 192), '192x192');
+    if (set['512']) add('icon', faviconRouteUrl(value, 512), '512x512');
+    if (set['180'] || set['192']) add('apple-touch-icon', faviconRouteUrl(value, 180), '180x180');
   } catch {}
 }
 
