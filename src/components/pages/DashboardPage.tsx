@@ -198,6 +198,7 @@ export default function DashboardPage({
             if (invData && invData.length > 0) {
               setPortfolio(invData.map((inv: any) => ({
                 id: `INV-${inv.id}`,
+                name: (plans || []).find((p: any) => p.id === inv.plan_id)?.name || '',
                 date_str: new Date(inv.start_date || Date.now()).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }),
                 amount: Number(inv.invested_amount || 0),
                 current_value: Number(inv.invested_amount || 0) + Number(inv.profit || 0),
@@ -261,6 +262,7 @@ export default function DashboardPage({
           if (invData && invData.length > 0) {
             setPortfolio(invData.map((inv: any) => ({
               id: `INV-${inv.id}`,
+              name: (plans || []).find((p: any) => p.id === inv.plan_id)?.name || '',
               date_str: new Date(inv.start_date || Date.now()).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }),
               amount: Number(inv.invested_amount || 0),
               current_value: Number(inv.invested_amount || 0) + Number(inv.profit || 0),
@@ -434,7 +436,8 @@ export default function DashboardPage({
                 holidays={holidays}
               />
 
-              <BottomGridComponent settings={settings} 
+              <BottomGridComponent settings={settings}
+                holidays={holidays}
                 user={user}
                 fmt={fmt}
                 cur={cur}
