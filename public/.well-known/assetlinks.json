@@ -1,0 +1,12 @@
+[
+  {
+    "relation": ["delegate_permission/common.handle_all_urls"],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "com.srinvestment.app",
+      "sha256_cert_fingerprints": [
+        "709FED1F6DA2BB348760584F8410AF1F09D1E902B37F55C87E3B47645C2D23FD"
+      ]
+    }
+  }
+]
