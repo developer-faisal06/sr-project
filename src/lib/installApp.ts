@@ -3,11 +3,13 @@
 // Chrome/Edge fire `beforeinstallprompt` when the site is installable;
 // we capture it here (module scope, registered on first import) so any
 // "Install App" menu item can trigger the native install dialog later —
-// the event is single-use and cannot be re-created on demand. When no
-// native prompt is available (iOS Safari, Firefox, already installed,
-// or the browser has not offered one yet) we fall back to an
-// instructions modal via the `sr:install-help` window event, which
-// InstallHelpModal listens for.
+// the event is single-use and cannot be re-created on demand.
+//
+// UX contract (Noman's spec): once the native install is accepted, an
+// "Installing…" overlay stays on screen and closes ONLY when the
+// install has actually finished (the `appinstalled` event) — never
+// before. If the browser offers no prompt (iOS Safari, Firefox), an
+// instructions modal opens instead via `sr:install-help`.
 
 let deferredPrompt: any = null;
 
@@ -18,6 +20,7 @@ if (typeof window !== 'undefined') {
   });
   window.addEventListener('appinstalled', () => {
     deferredPrompt = null;
+    window.dispatchEvent(new CustomEvent('sr:app-installed'));
   });
 }
 
@@ -34,20 +37,45 @@ export function hasNativeInstallPrompt(): boolean {
   return !!deferredPrompt;
 }
 
+function progress(state: string) {
+  window.dispatchEvent(new CustomEvent('sr:install-progress', { detail: { state } }));
+}
+
 export async function promptInstall(): Promise<void> {
   if (isRunningAsInstalledApp()) {
     window.dispatchEvent(new CustomEvent('sr:install-help', { detail: { reason: 'already-installed' } }));
     return;
   }
-  if (deferredPrompt) {
-    try {
-      await deferredPrompt.prompt();
-      await deferredPrompt.userChoice;
-    } catch {
-      /* user dismissed or the prompt was already consumed */
-    }
-    deferredPrompt = null;
+  if (!deferredPrompt) {
+    window.dispatchEvent(new CustomEvent('sr:install-help', { detail: { reason: 'manual' } }));
     return;
   }
-  window.dispatchEvent(new CustomEvent('sr:install-help', { detail: { reason: 'manual' } }));
+
+  const promptEvent = deferredPrompt;
+  deferredPrompt = null;
+
+  // Show the Installing overlay BEFORE the browser dialog so it is
+  // already on screen while the user confirms, and stays up during
+  // the actual installation.
+  progress('prompting');
+  let outcome = 'dismissed';
+  try {
+    await promptEvent.prompt();
+    const choice = await promptEvent.userChoice;
+    outcome = choice?.outcome || 'dismissed';
+  } catch {
+    outcome = 'dismissed';
+  }
+
+  if (outcome !== 'accepted') {
+    // The user cancelled the browser dialog — nothing is installing,
+    // so the overlay closes.
+    progress('close');
+    return;
+  }
+
+  progress('installing');
+  // From here the overlay closes only via:
+  //  - `sr:app-installed` (InstallProgressModal listens and finishes), or
+  //  - the modal's own long-wait fallback if the event never arrives.
 }

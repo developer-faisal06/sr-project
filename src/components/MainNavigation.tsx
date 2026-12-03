@@ -7,6 +7,7 @@ import {
 } from 'lucide-react';
 import { promptInstall } from '../lib/installApp';
 import InstallHelpModal from './InstallHelpModal';
+import InstallProgressModal from './InstallProgressModal';
 
 const getNavPublicItems = (isLoggedIn, userRole) => {
   const base = [
@@ -250,5 +251,6 @@ export default function MainNavigation({ activePage, isLoggedIn, userRole, user,
     <button type="button" aria-label="Close main navigation" onClick={() => setOpen(false)} className={`sr-main-nav-backdrop fixed inset-0 z-[60] bg-slate-950/80 backdrop-blur-sm ${open ? 'is-open' : ''}`} />
     <aside className={`sr-main-nav-drawer clay-sidebar fixed inset-y-0 left-0 z-[65] w-[86vw] max-w-[330px] shadow-2xl overflow-hidden ${open ? 'is-open' : ''}`}>{panel}</aside>
     <InstallHelpModal />
+    <InstallProgressModal />
   </>;
 }
