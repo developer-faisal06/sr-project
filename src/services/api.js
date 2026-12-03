@@ -186,10 +186,26 @@ export const defaultPlans = [
 ];
 
 // Fetch System Settings strictly from Supabase Database
+// The settings row carries two big base64 image blobs (site_logo_url
+// ~500 KB, favicon_url ~384 KB). Re-uploading them on EVERY settings
+// save made admin saves take seconds on mobile data (Noman's report,
+// 2026-12-03). We remember the values the database is known to hold
+// and skip re-sending a blob that has not changed — a partial upsert
+// leaves untouched columns alone. Seeded by fetchSystemSettings and
+// refreshed after every successful save.
+const settingsBlobSnapshot = { site_logo_url: undefined, favicon_url: undefined };
+function noteSettingsBlobs(obj) {
+  if (!obj) return;
+  for (const k of ['site_logo_url', 'favicon_url']) {
+    if (typeof obj[k] === 'string') settingsBlobSnapshot[k] = obj[k];
+  }
+}
+
 export async function fetchSystemSettings() {
   try {
     const { data, error } = await supabase.from('system_settings').select(SYSTEM_SETTINGS_PUBLIC_COLUMNS).eq('id', 'global_config').maybeSingle();
     if (error || !data) return defaultSettings;
+    noteSettingsBlobs(data);
 
     let parsedFallback = {};
     if (data.email_fallback_provider) {
@@ -954,11 +970,20 @@ export async function updatePlatformSettings(settings) {
   delete payload.email_triggers_config;
   delete payload.min_deposit;
 
+  // Skip re-uploading UNCHANGED image blobs: the upsert only updates
+  // the columns it is given, so omitting an unchanged ~500 KB logo /
+  // ~384 KB favicon keeps the stored value and shrinks a typical
+  // settings save from ~900 KB to a few KB.
+  for (const k of ['site_logo_url', 'favicon_url']) {
+    if (typeof payload[k] === 'string' && settingsBlobSnapshot[k] === payload[k]) delete payload[k];
+  }
+
   // No .select() returning: the secret columns are revoked for this role,
   // so a returning * would be rejected. The saved object is rebuilt from
   // the payload that was written.
   const { error } = await supabase.from('system_settings').upsert(payload);
   if (error) throw error;
+  noteSettingsBlobs(settings);
   if (Object.values(secretValues).some(Boolean)) {
     const { error: secretError } = await supabase.rpc('admin_set_settings_secrets', secretValues);
     if (secretError) throw secretError;
@@ -966,6 +991,8 @@ export async function updatePlatformSettings(settings) {
   return {
     ...defaultSettings,
     ...payload,
+    ...(typeof settings.site_logo_url === 'string' ? { site_logo_url: settings.site_logo_url } : {}),
+    ...(typeof settings.favicon_url === 'string' ? { favicon_url: settings.favicon_url } : {}),
     smtp_config: settings.smtp_config,
     sms_intl_config: settings.sms_intl_config,
     email_templates: settings.email_templates,

@@ -856,9 +856,15 @@ export default function App({ initialSettings }: any = {}) {
 
   const savePl = async (p) => {
     try {
-      await savePlan(p);
-      const updatedPlans = await fetchPlans();
-      setPlans(updatedPlans);
+      // Merge the saved row locally instead of refetching every plan
+      // from the database after each save (one less round trip).
+      const saved = await savePlan(p);
+      setPlans((previous) => {
+        const exists = previous.some((item) => item.id === saved.id);
+        return exists
+          ? previous.map((item) => (item.id === saved.id ? { ...item, ...saved } : item))
+          : [...previous, saved].sort((a, b) => (Number(a.sort_order) || 0) - (Number(b.sort_order) || 0));
+      });
       notifySuccess('Saved to Database!', `"${p.name}" has been updated in database.`);
       broadcastNotification({ title: 'Investment Plans Updated', message: `The "${p.name}" investment plan was updated by the admin. Check the Plans page for the latest rates and limits.`, eventType: 'PLANS_UPDATED', category: 'INVESTMENT' }).catch(() => {});
     } catch (err) {
@@ -871,8 +877,7 @@ export default function App({ initialSettings }: any = {}) {
     if (!await notifyConfirm('Delete?', 'Remove this plan from database?', 'Delete')) return;
     try {
       await deletePlan(planId);
-      const updatedPlans = await fetchPlans();
-      setPlans(updatedPlans);
+      setPlans((previous) => previous.filter((item) => item.id !== planId));
       notifySuccess('Deleted from Database', 'Plan removed from database.');
       broadcastNotification({ title: 'Investment Plans Updated', message: 'An investment plan was removed by the admin. Check the Plans page for the current plans.', eventType: 'PLANS_UPDATED', category: 'INVESTMENT' }).catch(() => {});
     } catch (err) {
