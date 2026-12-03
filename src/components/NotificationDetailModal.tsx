@@ -7,7 +7,7 @@ const ICONS: Record<string, string> = { SUPPORT: '💬', TICKET: '🎫', DEPOSIT
 // Full-notification popup: shows one notification completely — title,
 // full message and time — when a user taps it in the bell dropdown or
 // in the Notifications tab.
-export default function NotificationDetailModal({ item, onClose, onAction }: any) {
+export default function NotificationDetailModal({ item, onClose, onAction, actionLabel = 'Open related page', actionNeedsRelated = true }: any) {
   // Rendered through a portal at body level: inside the sticky
   // dashboard header the popup would otherwise be trapped in the
   // header's stacking context and clipped/misplaced on mobile.
@@ -48,9 +48,9 @@ export default function NotificationDetailModal({ item, onClose, onAction }: any
             {item.created_at ? new Date(item.created_at).toLocaleString() : ''}
             {item.recipient_type === 'ALL' ? ' · Sent to all users' : ''}
           </p>
-          {onAction && item.related_type && (
+          {onAction && (!actionNeedsRelated || item.related_type) && (
             <button type="button" onClick={() => { onAction(item); onClose?.(); }} className="mt-5 w-full py-2.5 rounded-xl bg-amber-400 text-slate-950 font-black text-sm hover:brightness-110 transition cursor-pointer">
-              Open related page
+              {actionLabel}
             </button>
           )}
         </div>

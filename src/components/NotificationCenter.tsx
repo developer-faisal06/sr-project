@@ -175,7 +175,9 @@ export default function NotificationCenter({ userId, isAdmin = false, onNavigate
         <NotificationDetailModal
           item={selected}
           onClose={() => setSelected(null)}
-          onAction={isAdmin ? (item: any) => { if (item.related_type && onNavigate) onNavigate(item.related_type, item.related_id); } : undefined}
+          onAction={onOpenNotificationsTab ? () => { setOpen(false); onOpenNotificationsTab(); } : undefined}
+          actionLabel="View All"
+          actionNeedsRelated={false}
         />
       )}
     </div>
