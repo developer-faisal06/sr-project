@@ -321,7 +321,7 @@ export default function UserWithdrawView({ user, fmt, cur, settings = {} }) {
             <span className={`text-xs font-black ${isSelected ? 'text-amber-300' : 'text-white'}`}>{acc.account_name}</span>
             <span className="text-[9px] px-1.5 py-0.5 rounded bg-[#071738] text-slate-400 border border-[#173870] font-bold">{gw?.name || acc.gateway_code}</span>
           </div>
-          <span className="text-[11px] font-mono text-slate-300 block truncate mt-0.5">{acc.account_number}</span>
+          <span className="text-[11px] font-mono text-slate-300 block break-all mt-0.5">{acc.account_number}</span>
         </div>
         <button type="button" onClick={(e) => { e.stopPropagation(); handleDeleteAccount(acc.id); }} className="p-1.5 rounded-lg text-slate-600 hover:text-rose-400 hover:bg-rose-500/10 transition opacity-0 group-hover:opacity-100" title="Remove">
           <Trash2 className="w-3.5 h-3.5" />
