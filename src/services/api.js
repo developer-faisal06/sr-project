@@ -1452,6 +1452,25 @@ export async function fetchReferralCommissionLocks(userId) {
 export async function fetchDownlineMembers(userId) {
   if (!userId) return [];
   try {
+    // 0. Preferred path: get_my_downline() RPC (migration
+    // 20261203100000). Profiles are own/admin-only and
+    // referral_network has no user SELECT policy since the RLS
+    // hardening, so the panel reads the caller's own downline
+    // through this narrow SECURITY DEFINER function — it returns
+    // only name, level, invested, commission, status, join date.
+    const { data: rpcRows, error: rpcError } = await supabase.rpc('get_my_downline');
+    if (!rpcError && Array.isArray(rpcRows) && rpcRows.length > 0) {
+      return rpcRows.map((r) => ({
+        id: r.referred_id,
+        name: r.name || r.referred_id,
+        level: `Level ${r.level || 1}`,
+        invested: Number(r.invested || 0),
+        commission: Number(r.commission_earned || 0),
+        status: r.status || 'Active',
+        joinedAt: r.joined_at || null
+      }));
+    }
+
     // 1. Check referral_network
     const { data: network, error } = await supabase
       .from('referral_network')
